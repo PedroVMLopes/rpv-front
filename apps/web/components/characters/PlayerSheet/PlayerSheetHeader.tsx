@@ -69,7 +69,7 @@ function CombatStatsBlock({
             <div className="flex w-full flex-col justify-center gap-2 sm:w-auto">
                 <div className="flex w-full items-stretch gap-2">
                     <div
-                        className="flex min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-2xl sm:border-3 sm:bg-accent sm:text-accent-foreground px-3 py-2 sm:min-w-16 sm:flex-none"
+                        className="flex min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-2xl sm:border-3 sm:bg-card sm:text-card-foreground px-3 py-2 sm:min-w-16 sm:flex-none"
                         aria-label={`${tCombat("ac")} ${ac}`}
                     >
                         <span className="flex items-center gap-1 text-xs font-semibold uppercase">
@@ -84,7 +84,7 @@ function CombatStatsBlock({
                     </div>
 
                     <div
-                        className="flex min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-2xl sm:border-3 sm:bg-accent sm:text-accent-foreground px-3 py-2 sm:min-w-16 sm:flex-none"
+                        className="flex min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-2xl sm:border-3 sm:bg-card sm:text-card-foreground px-3 py-2 sm:min-w-16 sm:flex-none"
                         aria-label={`${tCharacter("initiative")} ${formatModifier(initiative)}`}
                     >
                         <span className="text-sm font-semibold font-serif">
@@ -98,7 +98,7 @@ function CombatStatsBlock({
 
                 {walkSpeed !== undefined ? (
                     <div
-                        className="flex w-full flex-row items-center justify-center rounded-2xl sm:border-3 sm:bg-accent sm:text-accent-foreground px-3 py-2 gap-1"
+                        className="flex w-full flex-row items-center justify-center rounded-2xl sm:border-3 sm:bg-card sm:text-card-foreground px-3 py-2 gap-1"
                         aria-label={`${t("speed")} ${t("speedValue", { speed: walkSpeed })}`}
                     >
                         <span className="text-sm font-semibold font-serif">
