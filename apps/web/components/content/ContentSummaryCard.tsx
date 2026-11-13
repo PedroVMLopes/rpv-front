@@ -49,7 +49,7 @@ export function ContentSummaryCard({
     const showBody = showUse || Boolean(shortDescription) || Boolean(afterContent);
 
     return (
-        <div className="flex h-full flex-col overflow-hidden rounded-lg border-custom shadow-xs bg-popover text-popover-foreground">
+        <div className="flex h-full flex-col overflow-hidden rounded-lg border-3 border-border shadow-xs bg-popover text-popover-foreground">
             <div className="flex items-start justify-between p-2">
                 <div className="flex min-w-0 flex-col">
                     <h3 className="min-w-0 flex-1 text-base font-semibold leading-tight">

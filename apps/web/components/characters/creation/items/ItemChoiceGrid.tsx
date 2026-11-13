@@ -189,7 +189,7 @@ export function ItemChoiceGrid({
                                         key={`${choice.key}-${option.value}`}
                                         data-testid={`item-option-${choice.key}-${option.value}`}
                                         className={cn(
-                                            "flex flex-col gap-2 rounded-xl border-custom bg-popover text-popover-foreground p-3 transition-colors",
+                                            "flex flex-col gap-2 rounded-xl border-3 border-border bg-popover text-popover-foreground p-3 transition-colors",
                                             isSelected
                                                 ? "bg-primary text-primary-foreground"
                                                 : "",

@@ -89,7 +89,7 @@ export function ExclusiveBranchChoice({
                             key={branch.branchId}
                             data-testid={`exclusive-branch-${branch.branchId}`}
                             className={cn(
-                                "flex flex-col gap-2 rounded-xl border-custom bg-popover text-popover-foreground p-3 transition-colors",
+                                "flex flex-col gap-2 rounded-xl border-3 border-border bg-popover text-popover-foreground p-3 transition-colors",
                                 isSelected
                                     ? "bg-primary text-primary-foreground"
                                     : ""

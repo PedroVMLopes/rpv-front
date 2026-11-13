@@ -204,10 +204,10 @@ export function SpellChoiceGrid({
                                             <div
                                                 key={`${pool.poolKey}-${option.value}`}
                                                 className={cn(
-                                                    "flex flex-col gap-2 rounded-xl border-custom p-3 transition-colors",
+                                                    "flex flex-col gap-2 rounded-xl border-3 border-border p-3 transition-colors",
                                                     isSelected
                                                         ? "ring-1 bg-card text-card-foreground"
-                                                        : "border-border bg-accent text-accent-foreground",
+                                                        : "bg-accent text-accent-foreground",
                                                     disabled &&
                                                         !isSelected &&
                                                         "opacity-40"

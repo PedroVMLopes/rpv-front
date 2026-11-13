@@ -31,12 +31,12 @@ export function PressableSelectionCard({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                "flex items-center gap-2 rounded-xl border-custom p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "flex items-center gap-2 rounded-xl border-3 border-border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 disabled
-                    ? "cursor-not-allowed opacity-50 border-border bg-popover text-popover-foreground"
+                    ? "cursor-not-allowed opacity-50 bg-popover text-popover-foreground"
                     : selected
                       ? "cursor-pointer ring-1 ring-primary/20 bg-primary text-primary-foreground hover:bg-primary/50 hover:text-primary-foreground shadow-xs"
-                      : "cursor-pointer border-border bg-popover text-popover-foreground hover:bg-primary/50 hover:shadow-xs",
+                      : "cursor-pointer bg-popover text-popover-foreground hover:bg-primary/50 hover:shadow-xs",
                 className
             )}
         >
