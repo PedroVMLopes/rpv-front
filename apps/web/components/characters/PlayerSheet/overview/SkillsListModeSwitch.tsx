@@ -2,7 +2,6 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { sheetInset } from "../playerSheetSurfaces";
 import { cn } from "@/lib/utils";
 
 export type SkillsListMode = "proficient" | "all";
@@ -44,7 +43,7 @@ export function SkillsListModeSwitch({
         <div
             role="radiogroup"
             aria-label={t("skillsListModeLabel")}
-            className={cn("relative isolate inline-flex rounded-lg p-0.5 border-3 border-accent bg-accent text-accent-foreground")}
+            className={cn("relative isolate inline-flex rounded-lg p-0.5 border-3 bg-accent text-accent-foreground")}
         >
             {thumbRect ? (
                 <div

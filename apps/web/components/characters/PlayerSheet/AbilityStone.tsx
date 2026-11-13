@@ -59,7 +59,7 @@ export function AbilityStone({
     );
 
     const stoneClassName = cn(
-        "relative flex flex-col items-center rounded-xl bg-accent px-1.5 text-accent-foreground shadow-xs border-custom border-background",
+        "relative flex flex-col items-center rounded-xl bg-accent px-1.5 text-accent-foreground shadow-xs border-3",
         compact
             ? "size-19 shrink-0 justify-end gap-1 pb-1.5"
             : "min-h-24 pb-2 pt-3",

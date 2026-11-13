@@ -116,7 +116,7 @@ export function AbilitiesSection({ stored }: AbilitiesSectionProps) {
             <div className="mt-2 flex flex-col gap-1 text-sm">
                 <div
                     className={cn(
-                        "flex flex-row gap-1.5 rounded-lg bg-accent p-2 text-accent-foreground shadow-xs border-custom border-background"
+                        "flex flex-row gap-1.5 rounded-lg bg-accent p-2 text-accent-foreground shadow-xs border-3"
                     )}
                 >
                     <span className="text-accent-foreground/70">

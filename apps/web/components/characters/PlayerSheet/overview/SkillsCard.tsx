@@ -104,7 +104,7 @@ export function SkillsCard({ stored }: SkillsCardProps) {
                                         proficient={skill.proficient}
                                         proficiencyScale={skill.proficiencyScale}
                                         abilityHint={`[${tAbilitiesShort(skill.ability)}]`}
-                                        className="bg-popover text-popover-foreground border-custom border-accent shadow-xs rounded-lg"
+                                        className="bg-popover text-popover-foreground border-2 border-border shadow-xs rounded-lg"
                                         onRoll={() =>
                                             openRollRequest(
                                                 buildSkillRollRequest(
