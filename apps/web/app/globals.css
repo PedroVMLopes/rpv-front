@@ -19,7 +19,7 @@
   --accent-foreground: oklch(0.3740 0.0100 67.5580);
   --destructive: oklch(0.5523 0.1637 24.2125);
   --destructive-foreground: oklch(0.9865 0.0036 76.6355);
-  --border: oklch(0.7090 0.0100 56.2590);
+  --border: oklch(0.444 0.011 73.639);
   --input: oklch(0.8927 0.0174 76.5512);
   --ring: oklch(0.4440 0.0110 73.6390);
   --chart-1: oklch(0.5905 0.0949 60.5274);
@@ -33,7 +33,7 @@
   --sidebar-primary-foreground: oklch(0.9540 0.0380 75.1640);
   --sidebar-accent: oklch(0.8690 0.0050 56.3660);
   --sidebar-accent-foreground: oklch(0.3740 0.0100 67.5580);
-  --sidebar-border: oklch(0.7090 0.0100 56.2590);
+  --sidebar-border: oklch(0.444 0.011 73.639);
   --sidebar-ring: oklch(0.4440 0.0110 73.6390);
   --font-sans: Outfit, ui-sans-serif, sans-serif, system-ui;
   --font-serif: Gabriela, ui-serif, serif;
