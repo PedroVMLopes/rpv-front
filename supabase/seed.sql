@@ -1,0 +1,14 @@
+-- Seed for local development only (`supabase db reset` applies this after
+-- migrations). Supabase's local stack is never used in production, and
+-- this file must not contain real user data.
+--
+-- Intentionally empty for Etapa -1:
+--   * Test users are created by pgTAP tests (supabase/tests/) or via
+--     the Auth UI / signup flow in Studio — not by inserting into
+--     auth.users here (no passwords, no PII in version control).
+--   * The default solo campaign/session bootstrap is an app concern
+--     (P0 Etapa 5, after sign-in), not seed data.
+--
+-- Example (local dev only, do not commit real credentials):
+--   -- insert into public.profiles (id, display_name) values
+--   --   ('<auth-user-uuid>', 'Local Dev');
