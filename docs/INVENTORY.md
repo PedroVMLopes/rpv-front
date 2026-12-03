@@ -272,7 +272,37 @@ e moeda quando picks de starting equipment mudam.
 Overlap entre camadas é intencional; duplicatas idênticas foram podadas (provenance
 dedup mantido em `buildCharacter.test.ts`).
 
-**Próximo passo:** attunement; charges em mais itens do catálogo; efeitos mecânicos de exhaustion.
+**Próximo passo:** charges em mais itens do catálogo; efeitos mecânicos de exhaustion; sintonia por instância.
+
+---
+
+## Attunement (sintonia) — implementado
+
+Itens com `ItemEntry.requiresAttunement` só aplicam seus **grants/modifiers** quando o
+personagem está **sintonizado**. É um gate sobre a camada derivada; posse e equip
+continuam como antes.
+
+| Aspecto | Regra |
+|---------|-------|
+| Estado | `CharacterInventory.attuned?: string[]` — slugs (granularidade por **slug**, não por instância), em ordem de sintonia; omitido quando vazio. `schemaVersion` continua **1**. |
+| Definição | `ItemEntry.requiresAttunement?` + `attunementDetail?` (Open5e `requires_attunement` / `attunement_detail` via `mapOpen5eItem`, ou overlay). Itens piloto: `rpv_*-of-warding`. |
+| Limite | `SystemRules.attunement?: { maxAttuned }` (D&D = 3). Sistema sem a regra ignora `requiresAttunement` (item sempre ativo). |
+| Posse | Basta possuir (bag com qty > 0 ou equipado). **Desequipar mantém** a sintonia e ela continua contando no limite; apagar o item a remove. |
+| Gate | `activeItemSlugs(inventory, system)` alimenta `collectGrantSources`: equipado single + (não exige sintonia **ou** sintonizado). |
+| Fora do gate | AC de armadura (`equippedArmorAc`), ataques de arma e consumíveis/charges da bag (ex. wand/staff `carried`). |
+| Sanitize | `sanitizeInventory` descarta slugs desconhecidos, sem `requiresAttunement`, sem posse, duplicados e o excedente do limite (mantém os primeiros). |
+
+Helpers em [`inventory.ts`](../apps/web/lib/character/inventory.ts):
+`getAttunementLimit`, `itemRequiresAttunement`, `isAttuned`, `countAttuned`,
+`canAttuneItem` (`not_attunable` | `not_owned` | `already` | `limit_reached`),
+`attuneItem`, `unattuneItem`, `activeItemSlugs`. Store: `attuneItem` / `unattuneItem`.
+
+UI (aba Mochila): `InventoryAttuneButton` no card, badges (Requer sintonia /
+Sintonizado / Sem sintonia — efeitos inativos), linha de detalhe e contador `n/max`
+no painel Equipamento. Ao atingir o limite, um toast avisa em vez de trocar.
+
+Limitações: sintonia é instantânea (sem descanso de 1h); dois itens idênticos
+compartilham o mesmo slug; wands/staffs `carried` não respeitam sintonia.
 
 ---
 

@@ -402,6 +402,18 @@
     "rpv_belt-of-constitution": {
       "name": "Cinto de Constituição"
     },
+    "rpv_amulet-of-warding": {
+      "name": "Amuleto de Proteção"
+    },
+    "rpv_ring-of-warding": {
+      "name": "Anel de Proteção"
+    },
+    "rpv_cloak-of-warding": {
+      "name": "Manto de Proteção"
+    },
+    "rpv_boots-of-warding": {
+      "name": "Botas de Proteção"
+    },
     "srd_longsword": {
       "name": "Espada Longa"
     },

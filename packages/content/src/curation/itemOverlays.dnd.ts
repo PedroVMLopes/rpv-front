@@ -6,7 +6,63 @@ import type { ItemEntry } from "../item/item.types";
  * Extra slugs use the `rpv_` namespace. Overrides keyed by catalog slug.
  */
 
+/**
+ * Attunement pilots: grants only apply while the character is attuned.
+ * Four items so the per-system attunement limit (D&D: 3) can be exercised.
+ */
+function attunementPilotItem(
+    slug: string,
+    name: string,
+    categoryKey: "ring" | "wondrous-item",
+    hitPoints: number
+): ItemEntry {
+    return {
+        slug,
+        system: "dnd",
+        name,
+        description: `A ward-marked trinket that fortifies the attuned wearer (+${hitPoints} max HP). Requires attunement.`,
+        category:
+            categoryKey === "ring"
+                ? { name: "Ring", key: "ring" }
+                : { name: "Wondrous Item", key: "wondrous-item" },
+        weapon: null,
+        armor: null,
+        weight: null,
+        weightUnit: null,
+        cost: null,
+        stackable: false,
+        requiresAttunement: true,
+        grants: [
+            {
+                grantType: "stat_modifier",
+                choose: 0,
+                targetStat: "hitPoints",
+                amount: hitPoints,
+            },
+        ],
+    };
+}
+
 export const rpvExtraItems: ItemEntry[] = [
+    attunementPilotItem(
+        "rpv_amulet-of-warding",
+        "Amulet of Warding",
+        "wondrous-item",
+        4
+    ),
+    attunementPilotItem("rpv_ring-of-warding", "Ring of Warding", "ring", 4),
+    attunementPilotItem(
+        "rpv_cloak-of-warding",
+        "Cloak of Warding",
+        "wondrous-item",
+        4
+    ),
+    attunementPilotItem(
+        "rpv_boots-of-warding",
+        "Boots of Warding",
+        "wondrous-item",
+        4
+    ),
     {
         slug: "rpv_scroll-of-fire-bolt",
         system: "dnd",

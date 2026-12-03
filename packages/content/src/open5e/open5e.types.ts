@@ -131,8 +131,9 @@ export interface Open5eV2Item {
 
 /**
  * Open5e API v2 `/magicitems/` entry.
- * Shares the item identity fields used by `mapOpen5eItem`; rarity/attunement
- * are preserved on the fixture for future overlays but ignored by the mapper.
+ * Shares the item identity fields used by `mapOpen5eItem`; `requires_attunement`
+ * and `attunement_detail` map onto `ItemEntry.requiresAttunement` /
+ * `attunementDetail`. Rarity is preserved on the fixture but ignored.
  */
 export interface Open5eV2MagicItem extends Open5eV2Item {
     rarity?: Open5eV2NamedKey & { rank?: number };

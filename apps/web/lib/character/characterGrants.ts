@@ -24,7 +24,7 @@ import {
     collectPendingChoiceGrants,
     type PendingChoiceGrant,
 } from "./grantChoices";
-import { equippedItemSlugs } from "./inventory";
+import { activeItemSlugs } from "./inventory";
 
 export type GrantSourceEntry = {
     source: ModifierSource;
@@ -80,7 +80,7 @@ export function collectGrantSources(
         });
     }
 
-    for (const itemSlug of equippedItemSlugs(selections.inventory)) {
+    for (const itemSlug of activeItemSlugs(selections.inventory, system)) {
         sources.push({
             source: { type: "item", id: itemSlug },
             grants: getItemGrants(itemSlug),

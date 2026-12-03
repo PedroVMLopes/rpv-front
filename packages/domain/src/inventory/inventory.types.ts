@@ -23,6 +23,12 @@ export type CharacterInventory = {
     equipped: Record<string, string>;
     /** Multi-item slots (slotId → slugs). Roleplay/cosmetic; does not feed grants. */
     equippedMulti: Record<string, string[]>;
+    /**
+     * Attuned item slugs, in attunement order. Subset of owned items (bag or
+     * equipped). Optional and omitted when empty. Whether an item needs
+     * attunement, and the limit, are decided by content/system rules.
+     */
+    attuned?: string[];
 };
 
 export function emptyInventory(): CharacterInventory {

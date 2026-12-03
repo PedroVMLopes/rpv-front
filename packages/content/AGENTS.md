@@ -235,6 +235,8 @@ interface ItemEntry {
   grants: Grant[];           // usually []; overlay for magic items
   stackable: boolean;        // legacy catalog flag (weapon/armor often false); bag qty is not clamped by this
   equipPolicy?: ItemEquipPolicy;  // optional override; see Item equip policy
+  requiresAttunement?: boolean;   // equipped grants only apply while attuned
+  attunementDetail?: string | null; // free-text restriction shown in the UI
 }
 ```
 
@@ -286,6 +288,14 @@ Full spec: [`docs/INVENTORY.md`](../../docs/INVENTORY.md).
 **Overrides:** set `equipPolicy` on `ItemEntry` or in `itemEntryOverrides`. Ability
 grants that only declare `useEffect` do **not** force `granted` policy
 (`hasEquippableGrants`).
+
+**Attunement authoring:** set `requiresAttunement: true` (and optionally
+`attunementDetail`) on the entry/overlay — `mapOpen5eItem` also fills both from
+Open5e `requires_attunement` / `attunement_detail`. It only gates the item's
+passive `grants` (see [`docs/INVENTORY.md`](../../docs/INVENTORY.md#attunement-sintonia--implementado));
+armor AC, weapon attacks, and bag consumables are unaffected. The limit lives in
+the system rules (`SystemRules.attunement`), never on the item. Pilots:
+`rpv_*-of-warding` in `itemOverlays.dnd.ts`.
 
 **Anti-patterns:**
 
@@ -583,7 +593,7 @@ and [`deriveStartingEquipmentFromForm.ts`](../../apps/web/lib/character/deriveSt
 
 - **`selectionFilter` item pools** — `itemCategory` / `itemTags` (v2).
 - **Dice-roll UI for starting gold** — optional button; fixed/choice amounts work today.
-- **Weight, attunement, consumable charges**, community publish API, moderation.
+- **Weight, per-instance attunement, more consumable charges**, community publish API, moderation.
 - **Full runtime for `apply_condition` / `deal_damage`** — kinds + overlays exist; automation later.
 - **Wand / staff charges** — instance state, not bag qty.
 - **HTTP API** — [`docs/API_INVENTORY.md`](../../docs/API_INVENTORY.md).

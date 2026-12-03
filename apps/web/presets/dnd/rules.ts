@@ -38,6 +38,7 @@ export const dndRules: SystemRules = {
     ac: dndAcRules,
     carrying: { deriveCapacity: deriveDndCarryingCapacity },
     vitality: dndVitality,
+    attunement: { maxAttuned: 3 },
     initiative: dndInitiative,
     passivePerception: dndPassivePerception,
     skills: dndSkills,

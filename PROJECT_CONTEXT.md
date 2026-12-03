@@ -24,7 +24,7 @@ flowchart TD
 1. **Form** — player create/edit pages collect race, class, subclass, level, grant picks.
 2. **`readLevelFromForm`** — reads `systemData.level`, coerces, floors, clamps **1–20** (default 1).
 3. **`sanitizeSelections`** — clears invalid subclass (wrong class or below `subclassLevel`), then prunes stale `grantPicks`.
-4. **`collectGrantSources`** — gathers `Grant[]` blocks from race, subrace, class, subclass (when unlocked), background, **equipped item slugs** (`selections.inventory.equipped`).
+4. **`collectGrantSources`** — gathers `Grant[]` blocks from race, subrace, class, subclass (when unlocked), background, **active item slugs** (`activeItemSlugs`: equipped single slots that either do not require attunement or are listed in `selections.inventory.attuned`).
 5. **`deriveCharacterGrants`** — resolves grants + `grantPicks` into domain `CharacterGrant[]`.
 6. **`deriveResourceTotals`** — sums `kind: "resource"` grants by `ref` into **maxima**.
 7. **`mergeSessionResources`** — writes `stored.resources` as **current** values: for each derived ref except HP, `current = clamp(existing ?? max, 0, max)`. HP is synced separately via `syncResourceHpToResolvedMax`. Hit dice (`hit-dice`) are injected from `SystemRules.vitality` (level = max); rebuild preserves remaining and credits `newMax - oldMax` on level-up. Rebuild / load therefore **preserves** spent slots, rage, ki, and hit dice.
@@ -43,6 +43,7 @@ Starting loot from class/background grants is materialized on every build via `m
 | `level` | `systemData.level` | Not in `CharacterSelections`; always read via `readLevelFromForm` |
 | Inventário (possuídos) | `selections.inventory.bag` | `{ slug, quantity }[]`; sanitizado no load/build |
 | Equipamento | `selections.inventory.equipped` | `slotId → slug`; só equipado gera grants/modifiers |
+| Sintonia | `selections.inventory.attuned` | `string[]` opcional (por slug, ordem de sintonia); itens com `requiresAttunement` só aplicam grants quando sintonizados; limite em `SystemRules.attunement` (D&D = 3) |
 | Moeda (bolsa) | `selections.currency` | `Record<ref, amount>`; semeada uma vez na criação; a ficha edita aqui |
 | Moeda concedida (preview) | `selections.grantedCurrency` | Starting wealth dos grants; rematerializada no wizard; **não** é o saldo da ficha |
 | Race, class, subclass, background | `selections` | Slugs; normalized on load |
@@ -265,7 +266,9 @@ Web tests are the primary integration coverage for the character pipeline.
 
 - **Inventory** — equip policy, Posses / Equipamento / Cosmético, add-item picker,
   consumable **Use** (scroll, heal potions, antitoxin/flasks), slot **swap**, and
-  charged pilots (`rpv_wand-of-magic-missiles`, `rpv_staff-of-healing`) are in place.
+  charged pilots (`rpv_wand-of-magic-missiles`, `rpv_staff-of-healing`) and
+  **attunement** (slug-level, grants-only gate, limit via `SystemRules`) are in place.
+  Remaining: per-instance attunement, more charged items.
   Roadmap: [docs/INVENTORY.md](docs/INVENTORY.md).
 - **Session UX (Phase B)** — SRD conditions + exhaustion tracker, display-only
   resistances/immunities. Exhaustion has no auto rules yet.

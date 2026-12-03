@@ -136,6 +136,7 @@ On load, `normalizeStoredCharacter` → `sanitizeInventory` inside
 | `bag` | `ItemStack[]` | Owned items: `{ slug, quantity, provenance?, instanceId?, charges? }`. Charged magic items use `instanceId` + `charges: { current, max }` and never merge. |
 | `equipped` | `Record<string, string>` | `slotId → item slug` (single occupancy; **feeds grants/AC/combat**) |
 | `equippedMulti` | `Record<string, string[]>` | Multi slots (`cosmetic`, legacy `usable`); **roleplay only — no grants** |
+| `attuned` | `string[]` (optional) | Attuned item slugs in order; omitted when empty. Subset of owned items that declare `requiresAttunement`; capped by the system limit (D&D: 3). Equipped items that require attunement only feed grants while listed here. |
 
 **Possession vs equip:** items in `bag` are carried gear (weight, visibility). Only
 `equipped` single slots apply item `grants` and weapon attacks. Full behavior model:
@@ -167,6 +168,9 @@ before persisting. Behavior matches
 | Duplicate bag stacks (same slug + same provenance) | Merged |
 | Duplicate bag stacks (same slug, different provenance) | Kept separate (manual vs granted) |
 | Bag ↔ equipped reconciliation | Each equipped slug consumes 1 unit from bag (`reconcileEquippedWithBag`) |
+| `attuned`: unknown slug, item without `requiresAttunement`, not owned (bag qty 0 and not equipped), duplicate | Entry dropped |
+| `attuned`: more entries than the system limit | First N kept (order preserved), rest dropped |
+| `attuned`: empty after sanitize | Key omitted from the response |
 
 **PATCH clients:** the response may differ from the request after sanitize. The
 API always returns the **canonical** post-sanitize inventory inside the rebuilt
@@ -192,7 +196,8 @@ Content-Type: application/json
 }
 ```
 
-- Replaces the entire `selections.inventory` object (no partial merge).
+- Replaces the entire `selections.inventory` object (no partial merge). Include
+  `attuned` (when non-empty) or it is cleared; the server sanitizes it like the rest.
 - Do **not** accept other `selections` fields on this endpoint (race, class, etc.).
 - Client must **not** send `modifiers`, `grants`, or derived `resources` as source of truth.
 
@@ -424,7 +429,7 @@ Response: item modifiers removed; max HP back to **12**; `hp` clamped if needed.
 ## Future extensions (not v1)
 
 - PATCH with incremental **ops** (`addToBag`, `removeFromBag`, `useInventoryItem`, `equip`, `unequip`)
-- Weight, attunement, unique instances
+- Weight, unique instances (attunement per instance; slug-level attunement is **done**)
 - **Consumable use from bag** — **done in web pilot** for scrolls (`useEffect: cast_spell`,
   `useInventoryItem` / `spendItemCharges`, Combat + inventory Use). Charged pilots +
   consumable `apply_condition` / `deal_damage` automation are in place.

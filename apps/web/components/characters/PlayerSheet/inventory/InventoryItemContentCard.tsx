@@ -28,6 +28,7 @@ import type { ContentUseActionSpec } from "@/lib/content/contentDetail.types";
 import { contentRepo } from "@/lib/content/contentRepository";
 import { itemLacksArmorProficiency } from "@/lib/character/armorProficiencyWarning";
 import { isInventorySlugEquippable } from "@/lib/character/inventoryEquipActions";
+import { isAttuned, itemRequiresAttunement } from "@/lib/character/inventory";
 import {
     buildWeaponAttackOnlyRollRequest,
     buildWeaponDamageRollRequest,
@@ -36,6 +37,7 @@ import { ContentActionCard } from "@/components/content/ContentActionCard";
 import { useRollAssistant } from "../roll/RollAssistantProvider";
 import { useCharacterStore } from "@/store/useCharacterStore";
 import { useContentLocale } from "@/store/useContentLocale";
+import { InventoryAttuneButton } from "./InventoryAttuneButton";
 import { InventoryEquipMenu } from "./InventoryEquipMenu";
 
 type InventoryItemContentCardProps = {
@@ -118,6 +120,7 @@ export function InventoryItemContentCard({
         () => ({
             missingValue: "—",
             useLabel: tCombat("use"),
+            requiresAttunementLabel: t("requiresAttunementBadge"),
             spell: {
                 tSpells: (key, values) => tSpells(key, values),
                 tAbilities: (key) => tAbilities(key),
@@ -127,7 +130,7 @@ export function InventoryItemContentCard({
                 missingValue: "—",
             },
         }),
-        [tAbilities, tCombat, tContentDetail, tSpells]
+        [t, tAbilities, tCombat, tContentDetail, tSpells]
     );
     const weaponFormatters = useMemo<WeaponContentFormatters>(
         () => ({
@@ -183,6 +186,25 @@ export function InventoryItemContentCard({
             itemLacksArmorProficiency(itemEntry, stored.grants ?? [])
     );
 
+    const needsAttunement = itemRequiresAttunement(row.slug, stored.system);
+    const attuned = isAttuned(inventory, row.slug);
+    const attunementInactive =
+        needsAttunement && row.equipped && !row.multiEquipped && !attuned;
+    const attunementBadges = useMemo<
+        Array<{ label: string; variant?: "default" | "muted" }>
+    >(() => {
+        if (!needsAttunement) {
+            return [];
+        }
+        if (attuned) {
+            return [{ label: t("attunedBadge") }];
+        }
+        if (attunementInactive) {
+            return [{ label: t("attunementInactive") }];
+        }
+        return [{ label: t("requiresAttunementBadge"), variant: "muted" }];
+    }, [attunementInactive, attuned, needsAttunement, t]);
+
     const { summary, detail } = useMemo(() => {
         const titled = (name: string) =>
             formatInventoryItemTitle(name, displayQuantity, row.charges);
@@ -214,12 +236,13 @@ export function InventoryItemContentCard({
                 ...(models.detail.sections[0]?.rows ?? []),
                 quantityRow,
             ];
-            const badges = lacksArmorProficiency
-                ? [
-                      ...models.summary.badges,
-                      { label: tCombat("armorNotProficient") },
-                  ]
-                : models.summary.badges;
+            const badges = [
+                ...models.summary.badges,
+                ...(lacksArmorProficiency
+                    ? [{ label: tCombat("armorNotProficient") }]
+                    : []),
+                ...attunementBadges,
+            ];
             return {
                 summary: { ...models.summary, title, badges },
                 detail: {
@@ -243,6 +266,7 @@ export function InventoryItemContentCard({
         if (lacksArmorProficiency) {
             badges.push({ label: tCombat("armorNotProficient") });
         }
+        badges.push(...attunementBadges);
 
         const catalogEntry =
             consumableAction?.spell != null
@@ -294,6 +318,7 @@ export function InventoryItemContentCard({
         weaponAction,
         weaponFormatters,
         lacksArmorProficiency,
+        attunementBadges,
         tCombat,
     ]);
 
@@ -391,22 +416,48 @@ export function InventoryItemContentCard({
         deleteInventoryItem(stored.id, { slug: row.slug });
     };
 
-    const equipMenuCard = showEquipMenu ? (
-        <InventoryEquipMenu
-            row={row}
-            stored={stored}
-            inventory={inventory}
-            size="card"
-        />
-    ) : undefined;
-    const equipMenuFooter = showEquipMenu ? (
-        <InventoryEquipMenu
-            row={row}
-            stored={stored}
-            inventory={inventory}
-            size="footer"
-        />
-    ) : undefined;
+    const equipMenuCard =
+        showEquipMenu || needsAttunement ? (
+            <>
+                {needsAttunement ? (
+                    <InventoryAttuneButton
+                        slug={row.slug}
+                        stored={stored}
+                        inventory={inventory}
+                        size="card"
+                    />
+                ) : null}
+                {showEquipMenu ? (
+                    <InventoryEquipMenu
+                        row={row}
+                        stored={stored}
+                        inventory={inventory}
+                        size="card"
+                    />
+                ) : null}
+            </>
+        ) : undefined;
+    const equipMenuFooter =
+        showEquipMenu || needsAttunement ? (
+            <>
+                {needsAttunement ? (
+                    <InventoryAttuneButton
+                        slug={row.slug}
+                        stored={stored}
+                        inventory={inventory}
+                        size="footer"
+                    />
+                ) : null}
+                {showEquipMenu ? (
+                    <InventoryEquipMenu
+                        row={row}
+                        stored={stored}
+                        inventory={inventory}
+                        size="footer"
+                    />
+                ) : null}
+            </>
+        ) : undefined;
 
     return (
         <ContentActionCard

@@ -1,4 +1,9 @@
-import type { Open5eV2Armor, Open5eV2Item, Open5eV2Weapon } from "../open5e/open5e.types";
+import type {
+    Open5eV2Armor,
+    Open5eV2Item,
+    Open5eV2MagicItem,
+    Open5eV2Weapon,
+} from "../open5e/open5e.types";
 import type { ItemArmor, ItemEntry, ItemWeapon } from "./item.types";
 
 const RANGE_PROPERTY_NAMES = new Set(["ammunition", "thrown"]);
@@ -88,9 +93,19 @@ function mapArmor(armor: Open5eV2Armor): ItemArmor {
  * Maps an Open5e v2 item into the catalog `ItemEntry`.
  * Canonical id: `slug === raw.key` (no prefix stripping).
  */
-export function mapOpen5eItem(raw: Open5eV2Item): ItemEntry {
+export function mapOpen5eItem(raw: Open5eV2Item | Open5eV2MagicItem): ItemEntry {
     const weapon = raw.weapon ? mapWeapon(raw.weapon) : null;
     const armor = raw.armor ? mapArmor(raw.armor) : null;
+    const magic = raw as Open5eV2MagicItem;
+    const attunement =
+        magic.requires_attunement === true
+            ? {
+                  requiresAttunement: true,
+                  ...(magic.attunement_detail
+                      ? { attunementDetail: magic.attunement_detail }
+                      : {}),
+              }
+            : {};
 
     return {
         slug: raw.key,
@@ -108,5 +123,6 @@ export function mapOpen5eItem(raw: Open5eV2Item): ItemEntry {
         cost: raw.cost,
         grants: [],
         stackable: weapon === null && armor === null,
+        ...attunement,
     };
 }

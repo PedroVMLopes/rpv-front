@@ -67,6 +67,14 @@ export interface ItemEntry {
     equipPolicy?: ItemEquipPolicy;
     /** Magic-item charges; bag stacks get instanceId + charges when added. */
     chargeProfile?: ItemChargeProfile;
+    /**
+     * When true, equipped grants/modifiers only apply while the character is
+     * attuned (see `CharacterInventory.attuned`). Ignored by systems that do
+     * not declare attunement rules.
+     */
+    requiresAttunement?: boolean;
+    /** Free-text restriction shown to the player (e.g. "by a spellcaster"). */
+    attunementDetail?: string | null;
 }
 
 export function isItemStackable(entry: ItemEntry): boolean {

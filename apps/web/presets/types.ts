@@ -95,6 +95,15 @@ export type CarryingRules = {
 };
 
 /**
+ * Optional item-attunement rule. Omit when the system has no attunement;
+ * `ItemEntry.requiresAttunement` is then ignored (items are always active).
+ */
+export type AttunementRules = {
+    /** Maximum number of simultaneously attuned items. */
+    maxAttuned: number;
+};
+
+/**
  * Optional table-vitality tracker (temp HP, death saves, hit dice).
  * Omit when the system has no such bookkeeping.
  */
@@ -121,6 +130,8 @@ export interface SystemRules {
     carrying?: CarryingRules;
     /** Optional; omit when the system has no temp HP / death saves / hit dice. */
     vitality?: VitalityRules;
+    /** Optional; omit when the system has no item attunement. */
+    attunement?: AttunementRules;
     initiative: (stats: Stats) => number;
     passivePerception: (
         skillModifiers: { slug: string; modifier: number }[]

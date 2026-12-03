@@ -7,6 +7,7 @@ import {
     isValidEquipmentSlot,
 } from "@rpv/content";
 import type { SystemKey } from "@/presets";
+import { getSystemRules } from "./systemRules";
 
 function coerceSlug(value: unknown): string | undefined {
     if (typeof value !== "string") {
@@ -434,11 +435,12 @@ export function sanitizeInventory(
 
     // Bag stacks are stored as post-reconcile remainders. Re-running reconcile
     // on an already-reconciled bag subtracts equipped units again.
-    if (options?.reconcileEquipped === false) {
-        return validated;
-    }
+    const result =
+        options?.reconcileEquipped === false
+            ? validated
+            : reconcileEquippedWithBag(bag, equipped, equippedMulti);
 
-    return reconcileEquippedWithBag(bag, equipped, equippedMulti);
+    return withSanitizedAttuned(result, inventory.attuned, system);
 }
 
 export function equippedItemSlugs(
@@ -449,6 +451,168 @@ export function equippedItemSlugs(
     }
 
     return [...new Set(Object.values(inventory.equipped ?? {}))];
+}
+
+/** Max simultaneously attuned items for the system, or undefined when none. */
+export function getAttunementLimit(system: SystemKey): number | undefined {
+    let limit: number | undefined;
+    try {
+        limit = getSystemRules(system)?.attunement?.maxAttuned;
+    } catch {
+        // Unknown / missing system key: treat as "no attunement rules".
+        return undefined;
+    }
+    if (typeof limit !== "number" || !Number.isFinite(limit)) {
+        return undefined;
+    }
+    return Math.max(0, Math.floor(limit));
+}
+
+/** True when the item needs attunement and the system supports attunement. */
+export function itemRequiresAttunement(
+    slug: string,
+    system: SystemKey
+): boolean {
+    if (getAttunementLimit(system) === undefined) {
+        return false;
+    }
+    const normalized = coerceSlug(slug);
+    if (!normalized) {
+        return false;
+    }
+    return getItem(normalized, system)?.requiresAttunement === true;
+}
+
+export function isAttuned(
+    inventory: CharacterInventory | undefined,
+    slug: string
+): boolean {
+    const normalized = coerceSlug(slug);
+    if (!normalized) {
+        return false;
+    }
+    return (inventory?.attuned ?? []).includes(normalized);
+}
+
+export function countAttuned(inventory: CharacterInventory | undefined): number {
+    return inventory?.attuned?.length ?? 0;
+}
+
+function isSlugOwned(inventory: CharacterInventory, slug: string): boolean {
+    return (
+        getBagQuantity(inventory.bag, slug) > 0 ||
+        isSlugEquippedAnywhere(
+            { ...inventory, equippedMulti: inventory.equippedMulti ?? {} },
+            slug
+        )
+    );
+}
+
+function withSanitizedAttuned(
+    inventory: CharacterInventory,
+    rawAttuned: unknown,
+    system: SystemKey
+): CharacterInventory {
+    const { attuned: _previous, ...rest } = inventory;
+    const limit = getAttunementLimit(system);
+    const next: string[] = [];
+
+    if (Array.isArray(rawAttuned) && limit !== undefined) {
+        for (const raw of rawAttuned) {
+            if (next.length >= limit) {
+                break;
+            }
+            const slug = coerceSlug(raw);
+            if (
+                !slug ||
+                next.includes(slug) ||
+                !itemRequiresAttunement(slug, system) ||
+                !isSlugOwned(inventory, slug)
+            ) {
+                continue;
+            }
+            next.push(slug);
+        }
+    }
+
+    return next.length > 0 ? { ...rest, attuned: next } : rest;
+}
+
+export type AttuneBlockReason =
+    | "not_attunable"
+    | "not_owned"
+    | "already"
+    | "limit_reached";
+
+export type CanAttuneResult =
+    | { ok: true }
+    | { ok: false; reason: AttuneBlockReason };
+
+export function canAttuneItem(
+    inventory: CharacterInventory,
+    slug: string,
+    system: SystemKey
+): CanAttuneResult {
+    const normalized = coerceSlug(slug);
+    if (!normalized || !itemRequiresAttunement(normalized, system)) {
+        return { ok: false, reason: "not_attunable" };
+    }
+    if (isAttuned(inventory, normalized)) {
+        return { ok: false, reason: "already" };
+    }
+    if (!isSlugOwned(inventory, normalized)) {
+        return { ok: false, reason: "not_owned" };
+    }
+    const limit = getAttunementLimit(system) ?? 0;
+    if (countAttuned(inventory) >= limit) {
+        return { ok: false, reason: "limit_reached" };
+    }
+    return { ok: true };
+}
+
+/** Attune an owned item. No-op (same reference) when not allowed. */
+export function attuneItem(
+    inventory: CharacterInventory,
+    slug: string,
+    system: SystemKey
+): CharacterInventory {
+    if (!canAttuneItem(inventory, slug, system).ok) {
+        return inventory;
+    }
+    const normalized = coerceSlug(slug)!;
+    return {
+        ...inventory,
+        attuned: [...(inventory.attuned ?? []), normalized],
+    };
+}
+
+/** End attunement. No-op (same reference) when the slug is not attuned. */
+export function unattuneItem(
+    inventory: CharacterInventory,
+    slug: string
+): CharacterInventory {
+    const normalized = coerceSlug(slug);
+    if (!normalized || !isAttuned(inventory, normalized)) {
+        return inventory;
+    }
+    const { attuned, ...rest } = inventory;
+    const remaining = (attuned ?? []).filter((entry) => entry !== normalized);
+    return remaining.length > 0 ? { ...rest, attuned: remaining } : rest;
+}
+
+/**
+ * Equipped single-slot slugs whose grants apply: items that do not require
+ * attunement, or that are attuned. Feeds `collectGrantSources`.
+ */
+export function activeItemSlugs(
+    inventory: CharacterInventory | undefined,
+    system: SystemKey
+): string[] {
+    return equippedItemSlugs(inventory).filter(
+        (slug) =>
+            !itemRequiresAttunement(slug, system) ||
+            isAttuned(inventory, slug)
+    );
 }
 
 export function addToBag(
@@ -804,6 +968,7 @@ export function equipItem(
     }
 
     return {
+        ...working,
         bag: decrementBag(working.bag, normalizedSlug, 1),
         equipped: {
             ...working.equipped,
@@ -839,6 +1004,7 @@ export function equipItemToMultiSlot(
     const existing = withMulti.equippedMulti[slotId] ?? [];
 
     return {
+        ...withMulti,
         bag: decrementBag(withMulti.bag, normalizedSlug, 1),
         equipped: withMulti.equipped,
         equippedMulti: {
@@ -936,6 +1102,14 @@ export function isCharacterInventory(value: unknown): value is CharacterInventor
         (typeof record.equippedMulti !== "object" ||
             Array.isArray(record.equippedMulti) ||
             record.equippedMulti === null)
+    ) {
+        return false;
+    }
+
+    if (
+        record.attuned !== undefined &&
+        (!Array.isArray(record.attuned) ||
+            !record.attuned.every((slug) => typeof slug === "string"))
     ) {
         return false;
     }

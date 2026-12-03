@@ -28,6 +28,8 @@ import {
     deleteInventoryItem as deleteInventoryItemInventory,
     type DeleteInventoryItemInput,
     equipItem as equipItemInventory,
+    attuneItem as attuneItemInventory,
+    unattuneItem as unattuneItemInventory,
     removeFromBag as removeFromBagInventory,
     setBagQuantity as setBagQuantityInventory,
     unequipItem as unequipItemInventory,
@@ -75,6 +77,8 @@ interface CharacterStore {
     updateCharacter: (id: string, formData: Record<string, unknown>) => void;
     equipItem: (id: string, slotId: string, slug: string) => void;
     unequipItem: (id: string, slotId: string) => void;
+    attuneItem: (id: string, slug: string) => void;
+    unattuneItem: (id: string, slug: string) => void;
     unequipItemFromMultiSlot: (
         id: string,
         slotId: string,
@@ -185,6 +189,16 @@ export const useCharacterStore = create<CharacterStore>()(
             equipItem: (id, slotId, slug) =>
                 updateCharacterInventory(set, get, id, (inventory, system) =>
                     equipItemInventory(inventory, slotId, slug, system)
+                ),
+
+            attuneItem: (id, slug) =>
+                updateCharacterInventory(set, get, id, (inventory, system) =>
+                    attuneItemInventory(inventory, slug, system)
+                ),
+
+            unattuneItem: (id, slug) =>
+                updateCharacterInventory(set, get, id, (inventory) =>
+                    unattuneItemInventory(inventory, slug)
                 ),
 
             unequipItem: (id, slotId) =>

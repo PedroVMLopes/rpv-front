@@ -6,6 +6,7 @@ import type { CharacterInventory } from "@rpv/domain";
 import type { SystemKey } from "@/presets";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
 import { listEquipmentColumnRows } from "@/lib/character/inventoryDisplay";
+import { countAttuned, getAttunementLimit } from "@/lib/character/inventory";
 import { cn } from "@/lib/utils";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import { sheetInset } from "../playerSheetSurfaces";
@@ -34,9 +35,25 @@ export function InventoryEquipmentPanel({
     );
 
     const isEmpty = wearableRows.length === 0 && usableRows.length === 0;
+    const attunementLimit = getAttunementLimit(system);
 
     return (
-        <OverviewPanel title={t("equipmentTitle")}>
+        <OverviewPanel
+            title={t("equipmentTitle")}
+            headerAction={
+                attunementLimit !== undefined ? (
+                    <span
+                        className="text-xs font-semibold tabular-nums text-muted-foreground"
+                        data-testid="inventory-attunement-counter"
+                    >
+                        {t("attunementCounter", {
+                            count: countAttuned(inventory),
+                            max: attunementLimit,
+                        })}
+                    </span>
+                ) : undefined
+            }
+        >
             {isEmpty ? (
                 <p
                     className={cn(

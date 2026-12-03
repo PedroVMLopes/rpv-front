@@ -19,6 +19,8 @@ export type ItemContentFormatters = {
     spell?: SpellContentFormatters;
     /** Label for drink/use on heal and stub consumables. */
     useLabel?: string;
+    /** Shown in the attunement row when the item has no `attunementDetail`. */
+    requiresAttunementLabel?: string;
 };
 
 export type BuildItemContentModelInput = {
@@ -204,6 +206,16 @@ export function buildItemContentModel(
             labelKey: "quantity",
             value: String(quantity),
             quantityControls: true,
+        });
+    }
+
+    if (itemEntry?.requiresAttunement && formatters.requiresAttunementLabel) {
+        rows.push({
+            labelKey: "attunement",
+            value:
+                itemEntry.attunementDetail?.trim() ||
+                formatters.requiresAttunementLabel,
+            fullWidth: true,
         });
     }
 
