@@ -250,6 +250,73 @@ catalog JSON shapes; grant resolution stays in `@rpv/content` grant helpers.
 
 ---
 
+## Offline-First Persistence & Cloud Sync (P0)
+
+The web app is **local-first**: the device is the source of truth for play, and
+the cloud is an optional sync target. Everything below is system-agnostic (slugs
+and refs are opaque); D&D only appears as curated content.
+
+**Local store (Dexie / IndexedDB, `apps/web/lib/localDb`)**
+
+- One database per namespace: `rpv-local-v1:guest` for anonymous use and
+  `rpv-local-v1:<userId>` once signed in. Signing out never deletes the user DB.
+- Normalized tables: `characters`, `inventories`, `sessionStates`, `resources`,
+  `conditions`, `notes` (authored build data + live play state only — derived
+  `modifiers` / `grants` / maxima are recomputed on hydration through
+  `loadStoredCharacter`), plus `localEvents`, `rollLogs`, `outbox` and `syncMeta`
+  (device id, pull watermarks, default campaign/session, `legacyMigratedAt`).
+- `dehydrateStoredCharacter` / `hydrateStoredCharacter` map `StoredCharacter` ⇄
+  rows losslessly (language, 0 HP, unseeded currency).
+- `requestPersistentBrowserStorage()` asks once per session for persistent
+  storage (called on `addCharacter`, `updateCharacter` and after a legacy import).
+
+**Events (`apps/web/lib/sync/events`)**
+
+- Every mutation is a `GameEvent` (20 types: vitality, resources, rests,
+  conditions, inventory, currency, notes, lifecycle, `UNDO_APPLIED`).
+  `projectGameEvent` is the pure reducer; `commitLocalGameEvent` writes the state
+  tables + event log + outbox in **one** Dexie transaction (the outbox is skipped
+  in `guest`).
+- `rebasePendingEvents` replays unsynced events over a fresher server snapshot.
+- **Undo**: `buildUndoEvent` / `findNextUndoableEvent` revert the last undoable
+  event via its `inversePatch`; lifecycle events (`CHARACTER_CREATED`,
+  `CHARACTER_BUILD_UPDATED`, `CHARACTER_DELETED`) are barriers. The player-sheet
+  header exposes an Undo button and `describeUndoEvent` produces the localized
+  toast (names resolved through `contentRepo(system)` / `formatResourceRefLabel`).
+- `RollLogEntry`: immutable roll facts, stored locally (last 50) and pushed to
+  `roll_log`; never replayed into character state.
+
+**Sync (`apps/web/lib/sync/engine`, `apps/web/lib/supabase`)**
+
+- `SyncEngine`: single-flight push (strict FIFO outbox, backoff, conflict copies
+  for notes) and pull with watermarks, plus rebase. All I/O goes through
+  `SyncRemoteTransport`; `createSupabaseSyncTransport` is the Supabase adapter.
+- Supabase: Auth (e-mail/password) → `useAuthStore` switches runtime between the
+  guest and `<userId>` namespaces; RLS on every table; `apply_game_event` RPC
+  (server-side projection, idempotent on event id); `bootstrap_solo_workspace`
+  RPC creates the solo campaign/session; Realtime (`postgres_changes` + presence)
+  only emits "pull now" hints. Setup and verification: `docs/SUPABASE_SETUP.md`.
+- `useSyncStatusStore` feeds `SyncStatusBadge` (navbar + player sheet): guest,
+  offline, error/retry, syncing, synced and an amber conflict dialog comparing the
+  local note draft with the server version (the draft is kept as a private copy).
+
+**Legacy migration & guest adoption (`apps/web/lib/sync/migration`)**
+
+- `migrateLegacyLocalStorage(db)` imports the pre-Dexie `character-storage`
+  payload (Zustand envelope, `{ characters }` or raw array) into the guest DB in
+  one transaction. Guarded by `syncMeta.legacyMigratedAt` (+ a `localStorage`
+  marker); tolerant of corrupt JSON and invalid entries; it **never deletes or
+  overwrites `character-storage`** (rollback safety).
+- `adoptGuestCharactersOnSignIn(...)` runs the legacy migration first, then
+  re-creates each guest character in the user DB (`CHARACTER_CREATED` +
+  outbox, then guest roll logs) in a user-DB transaction, and only afterwards
+  clears the adopted rows from the guest DB (`guestDb.syncMeta` is kept so the
+  legacy import never runs twice). Wired by default through
+  `useAuthStore` (`authHooks.ts`); adoption waits for a solo workspace (cached or
+  fresh) so queued events always carry a campaign/session.
+
+---
+
 ## Testing
 
 ```bash
@@ -274,4 +341,10 @@ Web tests are the primary integration coverage for the character pipeline.
   resistances/immunities. Exhaustion has no auto rules yet.
 - Extend class progression beyond L5 toward L20; expand feats / Variant Human.
 - Optional creation polish: rich currency choices; rich UI for skills/languages (see CHARACTER_CREATION residual).
-- Backend / remote persistence (P3) after the L5 table set is stable.
+- **Offline-first + Supabase (P0)** — Etapas 0–6 are implemented (local Dexie store,
+  events/undo, `SyncEngine`, Auth/RLS/RPC/Realtime, legacy backfill + guest adoption,
+  minimal sync badge/Undo UI). Remaining: publish the migrations to the hosted
+  `RPV` project when you decide to (`npx supabase db push --remote`, see
+  `docs/SUPABASE_SETUP.md`), richer conflict resolution beyond note copies, a
+  multiplayer table view over Realtime, and moving community content into
+  Supabase (`SupabaseContentRepository`).

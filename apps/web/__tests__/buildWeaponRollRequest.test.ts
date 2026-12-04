@@ -45,6 +45,7 @@ const fighterStored: StoredCharacter = {
         inventory: {
             bag: [{ slug: "srd_longsword", quantity: 1 }],
             equipped: { "melee-main": "srd_longsword" },
+            equippedMulti: {},
         },
     },
     resources: { hp: 10 },
@@ -176,7 +177,7 @@ describe("buildWeaponDamageRollRequest", () => {
                 ...fighterStored,
                 selections: {
                     ...fighterStored.selections,
-                    inventory: { bag: [], equipped: {} },
+                    inventory: { bag: [], equipped: {}, equippedMulti: {} },
                 },
             },
             fighterStats

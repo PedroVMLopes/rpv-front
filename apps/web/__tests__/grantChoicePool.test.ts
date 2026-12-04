@@ -113,7 +113,7 @@ describe("groupChoicesByPool", () => {
 describe("toggleRefInPool", () => {
     it("fills empty slots then clears on re-toggle", () => {
         const { result } = renderHook(() =>
-            useForm({
+            useForm<Record<string, unknown>>({
                 defaultValues: { choices: { grantPicks: {} } },
             })
         );
@@ -140,7 +140,7 @@ describe("toggleRefInPool", () => {
 
     it("no-ops when pool is full and ref is new", () => {
         const { result } = renderHook(() =>
-            useForm({
+            useForm<Record<string, unknown>>({
                 defaultValues: {
                     choices: {
                         grantPicks: {

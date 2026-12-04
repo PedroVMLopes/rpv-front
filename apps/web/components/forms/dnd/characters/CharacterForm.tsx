@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { FormProvider, UseFormReturn } from "react-hook-form";
+import { FormProvider, type FieldValues, type UseFormReturn } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import CommonFields from "./CommonFields";
 import { SystemKey } from "@/presets";
@@ -22,14 +22,14 @@ interface FieldConfig {
     labelKey?: string;
     type: string;
     required?: boolean;
-    defaultValue?: any;
+    defaultValue?: unknown;
     options?: string[];
 }
 
 interface CharacterFormProps {
-    form: UseFormReturn<any>;
+    form: UseFormReturn<FieldValues>;
     fields: FieldConfig[];
-    onSubmit?: (data: any) => void;
+    onSubmit?: (data: FieldValues) => void;
     system: SystemKey;
     type: string;
 }

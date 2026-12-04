@@ -44,6 +44,7 @@ const storedCharacter: StoredCharacter = {
     selections: {
         race: "human",
         choices: {},
+        inventory: { bag: [], equipped: {}, equippedMulti: {} },
     },
     resources: { hp: 10 },
     systemData: {

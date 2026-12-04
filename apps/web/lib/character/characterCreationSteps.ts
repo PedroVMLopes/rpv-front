@@ -224,7 +224,8 @@ export function getGrantSourceTypesForStep(
     }
 
     if (stepId.startsWith("race") || stepId === "subrace") {
-        return ["race", "subrace"];
+        // Subrace grants are authored with source type "race".
+        return ["race"];
     }
 
     if (stepId.startsWith("background")) {

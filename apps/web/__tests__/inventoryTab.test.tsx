@@ -48,6 +48,7 @@ const storedCharacter: StoredCharacter = {
                 { slug: "rpv_amulet-of-vitality", quantity: 1 },
             ],
             equipped: { "ranged-main": "srd_longbow" },
+            equippedMulti: {},
         },
     },
     resources: { hp: 12 },
@@ -186,6 +187,7 @@ describe("InventoryTab", () => {
                         amulet: "rpv_amulet-of-vitality",
                         "ranged-main": "srd_longbow",
                     },
+                    equippedMulti: {},
                 },
             },
         };
@@ -227,6 +229,7 @@ describe("InventoryTab", () => {
                 inventory: {
                     bag: [{ slug: "srd_arrow-bow", quantity: 10 }],
                     equipped: {},
+                    equippedMulti: {},
                 },
             },
         };
@@ -306,6 +309,7 @@ describe("InventoryTab", () => {
                         "melee-main": "srd_longsword",
                         breast: "srd_leather-armor",
                     },
+                    equippedMulti: {},
                 },
             },
         };

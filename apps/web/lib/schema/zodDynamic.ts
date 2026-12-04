@@ -1,7 +1,7 @@
-import { z, ZodObject } from "zod";
+import type { ZodObject, ZodRawShape } from "zod";
 
 export function createDynamicSchema(
-  presetSchema: Record<string, ZodObject<any>>,
+  presetSchema: Record<string, ZodObject<ZodRawShape>>,
   type: "player" | "enemy" | "npc"
 ) {
   const commonSchema = presetSchema.common;

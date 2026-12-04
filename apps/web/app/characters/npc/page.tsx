@@ -13,7 +13,7 @@ export default function NPCs() {
         <div className="flex flex-col gap-4 pt-2">
 
             <div className="flex flex-col md:flex-row space-x-4 gap-4">
-                <h1 className="text-4xl font-semibold pl-2">NPC's</h1>
+                <h1 className="text-4xl font-semibold pl-2">NPC&apos;s</h1>
                 <div className="md:border-r" />
                 <Link href={"/characters/npc/create"}>
                     <Button className="font-bold"> Create New NPC </Button>

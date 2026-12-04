@@ -126,7 +126,7 @@ const wizardStored: StoredCharacter = {
             },
             preparedSpells: ["burning-hands", "detect-magic"],
         },
-        inventory: { bag: [], equipped: {} },
+        inventory: { bag: [], equipped: {}, equippedMulti: {} },
     },
     resources: {
         hp: 8,
@@ -161,7 +161,7 @@ const fighterStored: StoredCharacter = {
     selections: {
         characterClass: "fighter",
         choices: {},
-        inventory: { bag: [], equipped: {} },
+        inventory: { bag: [], equipped: {}, equippedMulti: {} },
     },
     resources: { hp: 12 },
     systemData: {
@@ -224,11 +224,11 @@ describe("MagicSpellbookPanel", () => {
         expect(missileCard).not.toBeNull();
         expect(missileCard).toHaveClass("opacity-60");
         expect(
-            within(missileCard!).getByRole("button", { name: "3d4+1" })
+            within(missileCard as HTMLElement).getByRole("button", { name: "3d4+1" })
         ).toBeDisabled();
 
         await user.click(
-            within(missileCard!).getByRole("button", {
+            within(missileCard as HTMLElement).getByRole("button", {
                 name: "Expand Magic Missile",
             })
         );
@@ -295,7 +295,7 @@ describe("MagicTab", () => {
                     },
                     preparedSpells: ["burning-hands"],
                 },
-                inventory: { bag: [], equipped: {} },
+                inventory: { bag: [], equipped: {}, equippedMulti: {} },
             },
         };
         useCharacterStore.setState({ characters: [level1Wizard] });

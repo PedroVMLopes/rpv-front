@@ -105,11 +105,7 @@ function classifyAbilityGrant(ctx: GrantPreviewContext): "actions" | "resources"
         return "actions";
     }
 
-    if (
-        sourceType === "race" ||
-        sourceType === "subrace" ||
-        sourceType === "background"
-    ) {
+    if (sourceType === "race" || sourceType === "background") {
         return "resources";
     }
 

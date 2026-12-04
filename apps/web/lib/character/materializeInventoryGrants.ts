@@ -44,7 +44,7 @@ export function materializeInventoryGrants(
     system: SystemKey,
     characterLevel: number
 ): CharacterInventory["bag"] {
-    let inventory = { bag: [] as CharacterInventory["bag"], equipped: {} };
+    let inventory = { bag: [] as CharacterInventory["bag"], equipped: {}, equippedMulti: {} };
     const grantPicks = selections.choices?.grantPicks ?? {};
 
     for (const entry of collectGrantSources(

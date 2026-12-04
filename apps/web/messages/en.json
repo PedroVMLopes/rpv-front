@@ -19,10 +19,100 @@
     "settings": "Settings",
     "user": "User"
   },
+  "syncBadge": {
+    "guest": "Local · No account",
+    "guestAria": "Saved on this device only. Sign in to back up and sync.",
+    "offline": "Offline",
+    "offlinePending": "Offline · {count} pending",
+    "error": "Sync retry",
+    "errorPending": "Sync retry · {count} pending",
+    "syncing": "Syncing…",
+    "synced": "Synced",
+    "conflict": "Conflict",
+    "conflictCount": "Conflicts ({count})",
+    "conflictAria": "Review sync conflict",
+    "conflictAriaCount": "Review {count} sync conflicts",
+    "statusAria": "Sync status: {status}",
+    "dialog": {
+      "title": "Sync conflict",
+      "description": "A note was edited on another device while you were offline. Your local draft was kept as a private copy, so nothing was lost.",
+      "localLabel": "Your local draft",
+      "serverLabel": "Version on the server",
+      "emptyBody": "(empty)",
+      "preserved": "Your draft is saved as a private copy note on this character.",
+      "position": "Conflict {index} of {count}",
+      "dismiss": "Dismiss",
+      "dismissAll": "Dismiss all"
+    }
+  },
   "user": {
     "title": "User",
     "preferences": "Preferences",
-    "comingSoon": "Account settings are coming soon."
+    "account": {
+      "title": "Account & Sync",
+      "description": "Sign in to back up your characters and keep your devices in sync.",
+      "loading": "Checking your session…",
+      "unconfigured": {
+        "title": "Cloud sync is not configured",
+        "body": "This build has no Supabase connection, so everything stays on this device. Your characters keep working offline."
+      },
+      "guest": {
+        "modeLabel": "Guest mode",
+        "localSafe": "Your local characters are safe. Signing in or out never deletes data stored on this device.",
+        "tabsLabel": "Account mode",
+        "signInTab": "Sign in",
+        "signUpTab": "Create account"
+      },
+      "fields": {
+        "displayName": "Display name (optional)",
+        "displayNamePlaceholder": "How others will see you",
+        "email": "Email",
+        "password": "Password"
+      },
+      "actions": {
+        "signIn": "Sign in",
+        "signUp": "Create account",
+        "submitting": "Please wait…",
+        "signOut": "Sign out",
+        "syncNow": "Sync now"
+      },
+      "validation": {
+        "emailRequired": "Enter your email.",
+        "emailInvalid": "Enter a valid email address.",
+        "passwordRequired": "Enter your password.",
+        "passwordTooShort": "Use at least {min} characters."
+      },
+      "toast": {
+        "signedIn": "Signed in.",
+        "signedUp": "Account created.",
+        "checkEmail": "Check your inbox to confirm your email, then sign in.",
+        "signedOut": "Signed out. Your characters on this device are still here.",
+        "syncStarted": "Sync started.",
+        "error": "Something went wrong. Please try again."
+      },
+      "signedIn": {
+        "title": "Signed in",
+        "displayName": "Display name",
+        "email": "Email",
+        "noDisplayName": "Not set"
+      },
+      "sync": {
+        "title": "Sync",
+        "statusLabel": "Status",
+        "status": {
+          "online": "Online",
+          "syncing": "Syncing",
+          "offline": "Offline",
+          "error": "Error",
+          "guest": "Guest"
+        },
+        "pending": "Pending changes",
+        "lastSynced": "Last synced",
+        "never": "Never",
+        "peers": "Connected peers",
+        "workspaceCached": "Using the cached workspace until you are back online."
+      }
+    }
   },
   "characterHub": {
     "player": {
@@ -816,6 +906,48 @@
           "right": "Easygoing"
         }
       }
+    },
+    "undo": {
+      "button": "Undo",
+      "buttonAria": "Undo last change",
+      "nothingToUndo": "Nothing to undo"
+    },
+    "undoToast": {
+      "generic": "Last change undone.",
+      "damage": "Undid {amount} damage.",
+      "heal": "Undid {amount} healing.",
+      "tempHp": "Temporary HP restored to {value}.",
+      "deathSave": "Death saves restored.",
+      "hitDie": "Undid spending a hit die.",
+      "hitDieResource": "Undid spending a hit die ({resource}).",
+      "resourceSpent": "Undid spending {amount} {resource}.",
+      "resourceGained": "Undid gaining {amount} {resource}.",
+      "restShort": "Short rest undone.",
+      "restLong": "Long rest undone.",
+      "conditionAdded": "Removed condition: {name}.",
+      "conditionRemoved": "Restored condition: {name}.",
+      "exhaustion": "Exhaustion restored to level {level}.",
+      "concentrationStarted": "Stopped concentrating on {name}.",
+      "concentrationEnded": "Resumed concentrating on {name}.",
+      "concentrationChanged": "Concentration change undone.",
+      "metaPoint": "Undid change to {resource}.",
+      "inventory": {
+        "add": "Undid adding {name} to your bag.",
+        "remove": "Undid removing {name} from your bag.",
+        "use": "Undid using {name}.",
+        "charges": "Undid spending item charges.",
+        "quantity": "Restored the quantity of {name}.",
+        "delete": "Undid deleting {name}.",
+        "equip": "Undid equipping {name}.",
+        "unequip": "Undid unequipping {name}.",
+        "attune": "Undid attuning to {name}.",
+        "unattune": "Undid ending attunement with {name}.",
+        "replace": "Inventory change undone."
+      },
+      "currency": "Undid change to {currency}.",
+      "currencyAll": "Currency change undone.",
+      "noteSaved": "Note change undone.",
+      "noteDeleted": "Deleted note restored."
     }
   },
   "contentDetail": {

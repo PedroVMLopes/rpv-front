@@ -127,7 +127,7 @@ export function listOverviewOriginFacts(
     }
 
     const visionDesc = race?.visionDesc;
-    if (hasDarkvision(visionDesc)) {
+    if (visionDesc && hasDarkvision(visionDesc)) {
         facts.push({
             key: "darkvision",
             rangeFeet: parseDarkvisionRangeFeet(visionDesc) ?? null,

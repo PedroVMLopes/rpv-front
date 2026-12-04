@@ -5,7 +5,7 @@ import Link from "next/link";
 import { presets, SystemKey } from "@/presets";
 import { createDynamicSchema } from "@/lib/schema/zodDynamic";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldValues } from "react-hook-form";
 import { DynamicForm } from "@/components/forms/DynamicForm";
 import { useCharacterStore } from "@/store/useCharacterStore";
 import { useState } from "react";
@@ -26,7 +26,7 @@ export default function CreateNpc() {
         defaultValues: {}
     });
 
-    function handleSave(data: any) {
+    function handleSave(data: FieldValues) {
         addCharacter(data, type, system);
     }
 
@@ -37,7 +37,7 @@ export default function CreateNpc() {
             </Button>
             <div className="mt-4 w-full flex flex-col gap-4">
                 <h1 className="mb-2 text-lg font-bold bg-muted p-1 px-2 rounded">Create a New NPC</h1>
-                <select className="bg-background font-semibold" value={system} onChange={(e) => setSystem(e.target.value as any)}>
+                <select className="bg-background font-semibold" value={system} onChange={(e) => setSystem(e.target.value as SystemKey)}>
                     {Object.entries(presets).map(([key, preset]) => (
                         <option key={key} value={key}>
                             {preset.name}

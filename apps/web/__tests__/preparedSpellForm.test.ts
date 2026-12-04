@@ -12,7 +12,7 @@ import {
 describe("preparedSpellForm", () => {
     it("merges preparedSpells without wiping grantPicks", () => {
         const { result } = renderHook(() =>
-            useForm({
+            useForm<Record<string, unknown>>({
                 defaultValues: {
                     choices: {
                         grantPicks: {
@@ -37,7 +37,7 @@ describe("preparedSpellForm", () => {
 
     it("toggles prepared spells on and off", () => {
         const { result } = renderHook(() =>
-            useForm({
+            useForm<Record<string, unknown>>({
                 defaultValues: {
                     choices: {
                         grantPicks: {},
@@ -68,7 +68,7 @@ describe("preparedSpellForm", () => {
 
     it("no-ops when adding beyond quota", () => {
         const { result } = renderHook(() =>
-            useForm({
+            useForm<Record<string, unknown>>({
                 defaultValues: {
                     choices: {
                         grantPicks: {},

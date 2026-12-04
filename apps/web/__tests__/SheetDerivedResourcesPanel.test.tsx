@@ -41,7 +41,7 @@ const wizardStored: StoredCharacter = {
     selections: {
         characterClass: "wizard",
         choices: {},
-        inventory: { bag: [], equipped: {} },
+        inventory: { bag: [], equipped: {}, equippedMulti: {} },
     },
     resources: {
         hp: 8,
@@ -76,7 +76,7 @@ const barbarianStored: StoredCharacter = {
     selections: {
         characterClass: "barbarian",
         choices: {},
-        inventory: { bag: [], equipped: {} },
+        inventory: { bag: [], equipped: {}, equippedMulti: {} },
     },
     resources: {
         hp: 14,
@@ -110,7 +110,7 @@ const fighterStored: StoredCharacter = {
     selections: {
         characterClass: "fighter",
         choices: {},
-        inventory: { bag: [], equipped: {} },
+        inventory: { bag: [], equipped: {}, equippedMulti: {} },
     },
     resources: { hp: 12 },
     systemData: {

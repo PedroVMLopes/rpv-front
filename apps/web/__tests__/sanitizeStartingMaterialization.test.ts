@@ -26,6 +26,7 @@ describe("sanitizeStartingMaterialization", () => {
                         { slug: "rpv_amulet-of-vitality", quantity: 1 },
                     ],
                     equipped: { "melee-main": "srd_longsword" },
+                    equippedMulti: {},
                 },
                 choices: {
                     grantPicks: {
@@ -67,6 +68,7 @@ describe("sanitizeStartingMaterialization", () => {
                         },
                     ],
                     equipped: { "melee-main": "srd_longsword" },
+                    equippedMulti: {},
                 },
                 choices: {
                     grantPicks: {

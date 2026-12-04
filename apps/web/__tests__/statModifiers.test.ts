@@ -12,6 +12,7 @@ describe("deriveStatModifiers", () => {
                 inventory: {
                     bag: [],
                     equipped: { amulet: "rpv_amulet-of-vitality" },
+                    equippedMulti: {},
                 },
             },
             "en"

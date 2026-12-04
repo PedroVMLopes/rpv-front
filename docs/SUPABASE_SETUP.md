@@ -1,18 +1,35 @@
-# Supabase — Setup (Etapa -1)
+# Supabase — Setup (P0: Etapas -1 a 6)
 
-Este documento acompanha o scaffold criado pelo agente: schema inicial
-(`profiles`, `campaigns`, `sessions`, `session_members`), políticas RLS,
-testes pgTAP, cliente no app (`apps/web/lib/supabase/`) e exemplos de env.
+Este documento acompanha o backend Supabase do RPV: schema, RLS, RPCs, Realtime,
+testes pgTAP, cliente no app (`apps/web/lib/supabase/`) e exemplos de env. O app
+é **offline-first**: tudo funciona sem Supabase (modo convidado); o backend é só
+o alvo de sincronização quando o usuário entra numa conta
+(ver *Offline-First Persistence & Cloud Sync* em `PROJECT_CONTEXT.md`).
 
 **O que já está pronto (gerado pelo agente):**
 
 - `supabase/config.jsonc` — gerado por `supabase init` (CLI v3.5.0, pinado em `apps/web`)
-- `supabase/migrations/*_initial_schema.sql` — tabelas + índices + triggers `updated_at`
-- `supabase/migrations/*_rls_policies.sql` — RLS em todas as tabelas, grants mínimos, helpers `is_*`
-- `supabase/tests/initial_schema_rls_test.sql` — 17 asserções pgTAP (owner/membro/outsider/anon)
 - `supabase/seed.sql` — intencionalmente vazio (sem PII no git)
-- `apps/web/lib/supabase/{env,client,database.types}.ts` — cliente browser com anon key
+- `apps/web/lib/supabase/{env,client,database.types,syncTransport,bootstrapSoloWorkspace,realtimeSession}.ts` — cliente browser com anon key + adaptador de sync
 - `apps/web/.env.example` — modelo de variáveis
+
+### As 5 migrations (`supabase/migrations/`, aplicadas em ordem)
+
+| # | Arquivo | O que faz |
+|---|---------|-----------|
+| 1 | `20261203042041_initial_schema.sql` | `profiles`, `campaigns`, `sessions`, `session_members`, índices e triggers `updated_at` |
+| 2 | `20261203042042_rls_policies.sql` | RLS em todas as tabelas, grants mínimos, helpers `is_campaign_owner` / `is_campaign_member` / `is_session_member` |
+| 3 | `20261204020916_game_schema.sql` | `characters`, `character_inventory`, `character_session_state`, `character_resources`, `character_conditions`, `character_notes`, `game_events`, `roll_log` (colunas opacas, sem regras de sistema) |
+| 4 | `20261204020918_game_rls_and_rpc.sql` | RLS de jogo (`can_read_character`, `can_mutate_character_session`, helpers GM/dono), guarda de identidade das notas e a RPC idempotente `apply_game_event` (projeção server-side + `inversePatch`) |
+| 5 | `20261204032322_realtime_publication_and_solo_bootstrap.sql` | Publicação Realtime das tabelas de jogo e a RPC `bootstrap_solo_workspace` (campanha/sessão solo sem corrida) |
+
+### As 3 suítes pgTAP (`supabase/tests/`) — 258 asserções
+
+| Arquivo | Asserções |
+|---------|-----------|
+| `initial_schema_rls_test.sql` | 17 |
+| `game_schema_rls_test.sql` | 205 |
+| `realtime_and_solo_bootstrap_test.sql` | 36 |
 
 **O que falta (ações manuais — só você pode fazer):**
 
@@ -55,9 +72,16 @@ npx supabase login        # abre o navegador; cole o token gerado
 ```bash
 cd /home/pv/rpv-front
 npx supabase start           # primeira subida baixa as imagens (alguns minutos)
-npx supabase db reset        # aplica TODAS as migrations do zero + seed
-npx supabase test db         # roda os testes pgTAP — esperado: Result: PASS
+npx supabase db reset        # aplica as 5 migrations do zero + seed
+npx supabase test db         # roda as 3 suítes pgTAP — esperado: Files=3, Tests=258, Result: PASS
 npx supabase status          # mostra URLs/chaves locais
+```
+
+Verificação local completa (é o que deve passar antes de qualquer publicação):
+
+```bash
+npx supabase db reset && npx supabase test db
+npm run test:packages && npm test -w rpv-front   # testes dos pacotes + app (Dexie, SyncEngine, UI)
 ```
 
 - Studio local: http://127.0.0.1:54323 (explore tabelas, crie um usuário de teste em Auth)
@@ -75,18 +99,27 @@ npm run dev -w rpv-front   # reinicie o dev server após mudar env
 
 > Nunca use `service_role` / secret key no frontend. Só a anon/publishable com prefixo `NEXT_PUBLIC_`.
 
-## F. Publicar no projeto hospedado (quando quiser)
+## F. Publicar no projeto hospedado (manual, quando você decidir)
 
-Com o CLI v3, comandos de banco são **locais por padrão**; alcançar o projeto
-hospedado exige `--remote`, e mudanças hospedadas pedem confirmação (`--yes` em CI):
+O agente **nunca** executa `db push --remote`: publicar no projeto hospedado
+`RPV` é uma decisão sua. Com o CLI v3, comandos de banco são **locais por
+padrão**; alcançar o hospedado exige `--remote`, e mudanças hospedadas pedem
+confirmação (`--yes` em CI):
 
 ```bash
 npx supabase link --project-ref <seu-ref>          # pede a senha do banco
-npx supabase db push --remote --yes                # aplica as migrations no hospedado
+npx supabase migration list --remote               # veja o que ainda não foi aplicado
+npx supabase db push --remote                      # aplica as 5 migrations no hospedado
 npx supabase migration list --remote               # confere o histórico aplicado
 ```
 
-> Não rode `db push` sem ter validado `db reset` + `test db` localmente.
+> Só rode `db push --remote` depois de `npx supabase db reset && npx supabase test db`
+> passarem localmente (258 asserções). Depois do push, ative **Realtime** para
+> as tabelas de jogo (já incluídas pela migration 5) e confira que a confirmação
+> de e-mail do Auth está configurada como você espera (o app trata o caso
+> "confirme seu e-mail").
+
+---
 
 ---
 
@@ -96,4 +129,8 @@ npx supabase migration list --remote               # confere o histórico aplica
 - **`profiles` é legível por qualquer usuário autenticado** (diretório de exibição, sem PII além de `display_name`) para que o app resolva listas de membros.
 - **UPDATE de campanhas/sessões é do dono** nesta etapa; edição por papel GM chega com o multiplayer real (P0 Etapa 5+).
 - **Helpers `is_*` são `SECURITY DEFINER` com `EXECUTE` revogado de `PUBLIC`** — necessário para quebrar o ciclo de consultas entre políticas RLS. Ver comentários na migration.
-- Tabelas de personagem/eventos (`characters`, `character_session_state`, `game_events`, `roll_log`) **não** existem ainda — são a Etapa 1 do P0.
+- **Tabelas de jogo agora existem** (migrations 3–5): `characters`, `character_inventory`, `character_session_state`, `character_resources`, `character_conditions`, `character_notes`, `game_events`, `roll_log`. Todas as chaves/slugs são strings opacas — nenhum conhecimento de sistema (D&D etc.) mora no schema.
+- **Mutações de jogo passam por `apply_game_event`** (idempotente pelo id do evento, valida RLS do chamador e devolve `seq`/`version`); eventos de sessão (dano, recursos, condições, inventário, notas…) nunca escrevem direto nas tabelas de estado.
+- **Realtime só emite dicas** (`postgres_changes` filtrado por RLS + presença): o app responde com um *pull* incremental do `SyncEngine`, nunca aplica o payload do broadcast diretamente.
+- **Workspace solo**: `bootstrap_solo_workspace` (SECURITY INVOKER, lock consultivo por usuário) cria/reaproveita a campanha solo e a sessão; o app guarda os ids em `syncMeta` para funcionar offline.
+- **Migração local → conta**: ao entrar, os personagens do modo convidado (e o legado `character-storage`) são adotados na conta e enfileirados no outbox; o `character-storage` original nunca é apagado.

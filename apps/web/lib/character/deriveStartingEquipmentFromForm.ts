@@ -117,7 +117,7 @@ export function deriveStartingEquipmentFromForm(
         (formData.choices as { grantPicks?: Record<string, string> } | undefined)
             ?.grantPicks ?? {};
 
-    let selections = sanitizeSelectionsWithStartingMaterialization(
+    const selections = sanitizeSelectionsWithStartingMaterialization(
         buildSelectionsFromForm(formData),
         locale,
         system,

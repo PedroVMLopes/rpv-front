@@ -20,7 +20,7 @@ export default function Encounters() {
                     <CardHeader>
                         <CardTitle className="text-xl">Encounters</CardTitle>
                         <Separator orientation="horizontal" />
-                        <CardDescription>Encounters are interactive moments within the game, ranging from combat and puzzles to social interactions and exploration. They can represent <span className="font-bold">Battles, Dungeon Rooms, Vendor NPC's, Traps, Travel Events</span>, or even Moral Dilemmas, giving players diverse ways to experience the adventure.</CardDescription>
+                        <CardDescription>Encounters are interactive moments within the game, ranging from combat and puzzles to social interactions and exploration. They can represent <span className="font-bold">Battles, Dungeon Rooms, Vendor NPC&apos;s, Traps, Travel Events</span>, or even Moral Dilemmas, giving players diverse ways to experience the adventure.</CardDescription>
                         <div className="flex flex-row mt-2 gap-1">
                             <Badge variant={"secondary"}>Combat</Badge>
                             <Badge variant={"secondary"}>Challenge</Badge>

@@ -4,11 +4,13 @@ import {
     formatUnresolvedChoice,
 } from "../lib/character/raceDisplay";
 
+const inventory = { bag: [], equipped: {}, equippedMulti: {} };
+
 describe("raceDisplay", () => {
     it("resolves race and subrace names from slugs", () => {
         expect(
             getRaceLineFromSelections(
-                { race: "elf", subrace: "high-elf", choices: {} },
+                { race: "elf", subrace: "high-elf", choices: {}, inventory },
                 "en"
             )
         ).toBe("Elf · High Elf");
@@ -16,13 +18,13 @@ describe("raceDisplay", () => {
 
     it("returns localized race names for pt-BR", () => {
         expect(
-            getRaceLineFromSelections({ race: "elf", choices: {} }, "pt-BR")
+            getRaceLineFromSelections({ race: "elf", choices: {}, inventory }, "pt-BR")
         ).toBe("Elfo");
     });
 
     it("collects non-ASI traits and unresolved choices", () => {
         const { traits, unresolvedChoices } = getRaceTraitDisplay(
-            { race: "elf", subrace: "high-elf", choices: {} },
+            { race: "elf", subrace: "high-elf", choices: {}, inventory },
             "en"
         );
 

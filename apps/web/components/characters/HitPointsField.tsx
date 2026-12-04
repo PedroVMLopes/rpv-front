@@ -202,7 +202,7 @@ export function HitPointsField({
             {hpBonusFromSources !== undefined && resolvedMaxHp !== undefined ? (
                 <p className="text-sm text-muted-foreground">
                     {t("fromSources", {
-                        base: baseMaxHp,
+                        base: baseMaxHp ?? 0,
                         bonus: hpBonusFromSources,
                         total: resolvedMaxHp,
                     })}

@@ -1,3 +1,4 @@
+import type { FieldErrors } from "react-hook-form";
 import {
     getFirstErrorStepId,
     resolveCreationGraph,
@@ -18,7 +19,7 @@ describe("characterCreationSteps navigation helpers", () => {
                 choices: {
                     "class:wizard:1:spell:1:0": { message: "Invalid" },
                 },
-            },
+            } as FieldErrors<Record<string, unknown>>,
             graph,
             {
                 formData: { race: "elf", characterClass: "wizard", level: 1 },

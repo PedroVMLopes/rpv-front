@@ -25,6 +25,7 @@ describe("inventory round-trip", () => {
                         { slug: "rpv_amulet-of-vitality", quantity: 2 },
                     ],
                     equipped: { ring: "rpv_ring-of-hardiness" },
+                    equippedMulti: {},
                 },
                 choices: {},
             }

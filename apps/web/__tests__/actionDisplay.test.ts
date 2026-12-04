@@ -85,6 +85,7 @@ const stored: StoredCharacter = {
         inventory: {
             bag: [{ slug: "srd_longsword", quantity: 1 }],
             equipped: { "melee-main": "srd_longsword" },
+            equippedMulti: {},
         },
     },
     resources: {
@@ -166,7 +167,7 @@ describe("actionDisplay", () => {
             ...stored,
             selections: {
                 ...stored.selections,
-                inventory: { bag: [], equipped: {} },
+                inventory: { bag: [], equipped: {}, equippedMulti: {} },
             },
         };
         const withoutWeapon = buildDisplayActions(
@@ -198,6 +199,7 @@ describe("actionDisplay", () => {
                         "melee-main": "srd_longsword",
                         "melee-off": "srd_shield",
                     },
+                    equippedMulti: {},
                 },
             },
         };

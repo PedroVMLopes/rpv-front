@@ -19,21 +19,23 @@ export default function EditEnemy() {
     const characters = useCharacterStore((state) => state.characters);
 
     const character = characters.find((c) => c.id === id);
-    if (!character) return <p>Character not found</p>;
+    const formDefaults = character ? getFormDefaults(id) : undefined;
 
-    const formDefaults = getFormDefaults(id);
-    if (!formDefaults) return <p>Character not found</p>;
-
-    const characterSystem = character.system;
+    // Hooks must run unconditionally; fall back to safe values until the character resolves.
+    const characterSystem = character?.system ?? "dnd";
+    const characterType = character?.type ?? "enemy";
     const presetData = presets[characterSystem].presetData;
 
-    const schema = createDynamicSchema(presetData.characters.schema, character.type);
-    const fields = [...presetData.characters.fields.common, ...(presetData.characters.fields[character.type] || [])];
+    const schema = createDynamicSchema(presetData.characters.schema, characterType);
+    const fields = [...presetData.characters.fields.common, ...(presetData.characters.fields[characterType] || [])];
 
     const form = useForm({
         resolver: zodResolver(schema),
-        defaultValues: formDefaults,
+        defaultValues: formDefaults ?? {},
     });
+
+    if (!character) return <p>Character not found</p>;
+    if (!formDefaults) return <p>Character not found</p>;
 
     return (
         <div className="gap-2">

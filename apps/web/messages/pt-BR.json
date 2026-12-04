@@ -19,10 +19,100 @@
     "settings": "Configurações",
     "user": "Usuário"
   },
+  "syncBadge": {
+    "guest": "Local · Sem conta",
+    "guestAria": "Salvo apenas neste dispositivo. Entre para fazer backup e sincronizar.",
+    "offline": "Offline",
+    "offlinePending": "Offline · {count} pendentes",
+    "error": "Tentando sincronizar",
+    "errorPending": "Tentando sincronizar · {count} pendentes",
+    "syncing": "Sincronizando…",
+    "synced": "Sincronizado",
+    "conflict": "Conflito",
+    "conflictCount": "Conflitos ({count})",
+    "conflictAria": "Revisar conflito de sincronização",
+    "conflictAriaCount": "Revisar {count} conflitos de sincronização",
+    "statusAria": "Status da sincronização: {status}",
+    "dialog": {
+      "title": "Conflito de sincronização",
+      "description": "Uma anotação foi editada em outro dispositivo enquanto você estava offline. Seu rascunho local foi mantido como uma cópia privada, então nada foi perdido.",
+      "localLabel": "Seu rascunho local",
+      "serverLabel": "Versão no servidor",
+      "emptyBody": "(vazio)",
+      "preserved": "Seu rascunho foi salvo como uma anotação de cópia privada neste personagem.",
+      "position": "Conflito {index} de {count}",
+      "dismiss": "Dispensar",
+      "dismissAll": "Dispensar todos"
+    }
+  },
   "user": {
     "title": "Usuário",
     "preferences": "Preferências",
-    "comingSoon": "As configurações da conta estarão disponíveis em breve."
+    "account": {
+      "title": "Conta e sincronização",
+      "description": "Entre para fazer backup dos seus personagens e manter seus dispositivos sincronizados.",
+      "loading": "Verificando sua sessão…",
+      "unconfigured": {
+        "title": "A sincronização na nuvem não está configurada",
+        "body": "Esta versão não tem conexão com o Supabase, então tudo fica neste dispositivo. Seus personagens continuam funcionando offline."
+      },
+      "guest": {
+        "modeLabel": "Modo visitante",
+        "localSafe": "Seus personagens locais estão seguros. Entrar ou sair nunca apaga os dados guardados neste dispositivo.",
+        "tabsLabel": "Modo da conta",
+        "signInTab": "Entrar",
+        "signUpTab": "Criar conta"
+      },
+      "fields": {
+        "displayName": "Nome de exibição (opcional)",
+        "displayNamePlaceholder": "Como os outros verão você",
+        "email": "E-mail",
+        "password": "Senha"
+      },
+      "actions": {
+        "signIn": "Entrar",
+        "signUp": "Criar conta",
+        "submitting": "Aguarde…",
+        "signOut": "Sair",
+        "syncNow": "Sincronizar agora"
+      },
+      "validation": {
+        "emailRequired": "Informe seu e-mail.",
+        "emailInvalid": "Informe um e-mail válido.",
+        "passwordRequired": "Informe sua senha.",
+        "passwordTooShort": "Use pelo menos {min} caracteres."
+      },
+      "toast": {
+        "signedIn": "Login realizado.",
+        "signedUp": "Conta criada.",
+        "checkEmail": "Verifique sua caixa de entrada para confirmar o e-mail e depois entre.",
+        "signedOut": "Você saiu. Seus personagens neste dispositivo continuam aqui.",
+        "syncStarted": "Sincronização iniciada.",
+        "error": "Algo deu errado. Tente novamente."
+      },
+      "signedIn": {
+        "title": "Conectado",
+        "displayName": "Nome de exibição",
+        "email": "E-mail",
+        "noDisplayName": "Não definido"
+      },
+      "sync": {
+        "title": "Sincronização",
+        "statusLabel": "Status",
+        "status": {
+          "online": "Online",
+          "syncing": "Sincronizando",
+          "offline": "Offline",
+          "error": "Erro",
+          "guest": "Visitante"
+        },
+        "pending": "Alterações pendentes",
+        "lastSynced": "Última sincronização",
+        "never": "Nunca",
+        "peers": "Pessoas conectadas",
+        "workspaceCached": "Usando o espaço de trabalho em cache até você voltar a ficar online."
+      }
+    }
   },
   "characterHub": {
     "player": {
@@ -816,6 +906,48 @@
           "right": "Descontraído"
         }
       }
+    },
+    "undo": {
+      "button": "Desfazer",
+      "buttonAria": "Desfazer a última alteração",
+      "nothingToUndo": "Nada para desfazer"
+    },
+    "undoToast": {
+      "generic": "Última alteração desfeita.",
+      "damage": "Dano de {amount} desfeito.",
+      "heal": "Cura de {amount} desfeita.",
+      "tempHp": "PV temporários restaurados para {value}.",
+      "deathSave": "Salvaguardas contra a morte restauradas.",
+      "hitDie": "Gasto de dado de vida desfeito.",
+      "hitDieResource": "Gasto de dado de vida desfeito ({resource}).",
+      "resourceSpent": "Gasto de {amount} {resource} desfeito.",
+      "resourceGained": "Ganho de {amount} {resource} desfeito.",
+      "restShort": "Descanso curto desfeito.",
+      "restLong": "Descanso longo desfeito.",
+      "conditionAdded": "Condição removida: {name}.",
+      "conditionRemoved": "Condição restaurada: {name}.",
+      "exhaustion": "Exaustão restaurada para o nível {level}.",
+      "concentrationStarted": "Parou de se concentrar em {name}.",
+      "concentrationEnded": "Voltou a se concentrar em {name}.",
+      "concentrationChanged": "Alteração de concentração desfeita.",
+      "metaPoint": "Alteração em {resource} desfeita.",
+      "inventory": {
+        "add": "Adição de {name} à mochila desfeita.",
+        "remove": "Remoção de {name} da mochila desfeita.",
+        "use": "Uso de {name} desfeito.",
+        "charges": "Gasto de cargas do item desfeito.",
+        "quantity": "Quantidade de {name} restaurada.",
+        "delete": "Exclusão de {name} desfeita.",
+        "equip": "Equipar {name} desfeito.",
+        "unequip": "Desequipar {name} desfeito.",
+        "attune": "Sintonização com {name} desfeita.",
+        "unattune": "Fim da sintonização com {name} desfeito.",
+        "replace": "Alteração de inventário desfeita."
+      },
+      "currency": "Alteração em {currency} desfeita.",
+      "currencyAll": "Alteração de moedas desfeita.",
+      "noteSaved": "Alteração da anotação desfeita.",
+      "noteDeleted": "Anotação excluída restaurada."
     }
   },
   "contentDetail": {

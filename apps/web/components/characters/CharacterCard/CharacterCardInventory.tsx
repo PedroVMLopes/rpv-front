@@ -183,7 +183,19 @@ export default function CharacterCardInventory({
         return listItems(stored.system, contentLocale);
     }, [stored, contentLocale]);
 
-    if (!stored) {
+    const inventory = useMemo(
+        () =>
+            stored
+                ? sanitizeInventory(
+                      stored.selections.inventory ?? emptyInventory(),
+                      stored.system,
+                      { reconcileEquipped: false }
+                  )
+                : null,
+        [stored]
+    );
+
+    if (!stored || !inventory) {
         return (
             <CarouselItem>
                 <CharacterCardSlide>
@@ -197,15 +209,6 @@ export default function CharacterCardInventory({
         );
     }
 
-    const inventory = useMemo(
-        () =>
-            sanitizeInventory(
-                stored.selections.inventory ?? emptyInventory(),
-                stored.system,
-                { reconcileEquipped: false }
-            ),
-        [stored.selections.inventory, stored.system]
-    );
     const resolved = getResolvedStats(characterId);
     const slots = getEquipmentSlots(stored.system);
 

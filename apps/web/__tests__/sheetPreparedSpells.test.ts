@@ -42,7 +42,7 @@ const wizardStored: StoredCharacter = {
             },
             preparedSpells: ["burning-hands"],
         },
-        inventory: { bag: [], equipped: {} },
+        inventory: { bag: [], equipped: {}, equippedMulti: {} },
     },
     resources: { hp: 8 },
     systemData: {

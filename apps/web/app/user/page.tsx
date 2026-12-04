@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import AccountSyncSection from "@/components/account/AccountSyncSection";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 import ThemeSwitcher from "@/components/layout/ThemeSwitcher";
 
@@ -10,7 +11,8 @@ export default function UserPage() {
     return (
         <div className="flex flex-col gap-6">
             <h1 className="text-3xl font-semibold">{t("title")}</h1>
-            <p className="text-sm text-muted-foreground">{t("comingSoon")}</p>
+
+            <AccountSyncSection />
 
             <section className="flex flex-col gap-3">
                 <h2 className="text-sm font-semibold">{t("preferences")}</h2>

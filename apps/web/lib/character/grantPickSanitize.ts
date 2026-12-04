@@ -64,7 +64,7 @@ export function pruneConflictingGrantPicks(
         ])
     );
 
-    let nextPicks = { ...grantPicks };
+    const nextPicks = { ...grantPicks };
 
     for (;;) {
         let changed = false;

@@ -3,7 +3,7 @@
  */
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useForm } from "react-hook-form";
-import { emptyInventory } from "@rpv/domain";
+import { emptyInventory, type CharacterInventory } from "@rpv/domain";
 import { useGrantPickSanitizer } from "../lib/character/useGrantPickSanitizer";
 
 const baseAttributes = [
@@ -23,7 +23,7 @@ const fighterEquipmentPicks = {
 };
 
 function useFormWithSanitizer(defaultValues: Record<string, unknown>) {
-    const form = useForm({ defaultValues });
+    const form = useForm<Record<string, unknown>>({ defaultValues });
     useGrantPickSanitizer(form, "en", "dnd");
     return form;
 }
@@ -42,7 +42,7 @@ describe("useGrantPickSanitizer", () => {
         );
 
         await waitFor(() => {
-            const bag = result.current.getValues("inventory")?.bag ?? [];
+            const bag = (result.current.getValues("inventory") as CharacterInventory | undefined)?.bag ?? [];
             expect(
                 bag.some((stack) => stack.slug === "srd_longsword")
             ).toBe(true);
@@ -58,7 +58,7 @@ describe("useGrantPickSanitizer", () => {
         });
 
         await waitFor(() => {
-            const bag = result.current.getValues("inventory")?.bag ?? [];
+            const bag = (result.current.getValues("inventory") as CharacterInventory | undefined)?.bag ?? [];
             expect(bag).toEqual(
                 expect.arrayContaining([
                     expect.objectContaining({ slug: "srd_crossbow-light" }),
@@ -86,7 +86,7 @@ describe("useGrantPickSanitizer", () => {
 
         await waitFor(() => {
             expect(
-                result.current.getValues("inventory")?.bag?.some(
+                (result.current.getValues("inventory") as CharacterInventory | undefined)?.bag?.some(
                     (stack) => stack.slug === "srd_longsword"
                 )
             ).toBe(true);
@@ -101,11 +101,11 @@ describe("useGrantPickSanitizer", () => {
         });
 
         await waitFor(() => {
-            const bag = result.current.getValues("inventory")?.bag ?? [];
+            const bag = (result.current.getValues("inventory") as CharacterInventory | undefined)?.bag ?? [];
             expect(
                 bag.some((stack) => stack.slug === "srd_longsword")
             ).toBe(false);
-            expect(result.current.getValues("choices")?.grantPicks).toEqual({
+            expect((result.current.getValues("choices") as { grantPicks?: unknown } | undefined)?.grantPicks).toEqual({
                 "class:fighter:base:exclusive:starting-wealth": "gold",
             });
         });

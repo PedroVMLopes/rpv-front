@@ -40,7 +40,7 @@ describe("characterHasMagic", () => {
                     selections: {
                         characterClass: "fighter",
                         choices: {},
-                        inventory: { bag: [], equipped: {} },
+                        inventory: { bag: [], equipped: {}, equippedMulti: {} },
                     },
                     systemData: { characterClass: "fighter", level: 1 },
                 })
@@ -57,7 +57,7 @@ describe("characterHasMagic", () => {
                     selections: {
                         characterClass: "wizard",
                         choices: {},
-                        inventory: { bag: [], equipped: {} },
+                        inventory: { bag: [], equipped: {}, equippedMulti: {} },
                     },
                     systemData: { characterClass: "wizard", level: 1 },
                 })
@@ -82,7 +82,7 @@ describe("characterHasMagic", () => {
                     selections: {
                         characterClass: "fighter",
                         choices: {},
-                        inventory: { bag: [], equipped: {} },
+                        inventory: { bag: [], equipped: {}, equippedMulti: {} },
                     },
                     systemData: { characterClass: "fighter", level: 1 },
                 })
@@ -98,7 +98,7 @@ describe("characterHasMagic", () => {
                     name: "Pact",
                     selections: {
                         choices: {},
-                        inventory: { bag: [], equipped: {} },
+                        inventory: { bag: [], equipped: {}, equippedMulti: {} },
                     },
                     systemData: { level: 1 },
                     resources: { hp: 8, "pact-slots": 1 },
@@ -118,7 +118,7 @@ describe("characterCanPrepareSpells", () => {
                     selections: {
                         characterClass: "cleric",
                         choices: {},
-                        inventory: { bag: [], equipped: {} },
+                        inventory: { bag: [], equipped: {}, equippedMulti: {} },
                     },
                     systemData: { characterClass: "cleric", level: 1 },
                 })
@@ -135,7 +135,7 @@ describe("characterCanPrepareSpells", () => {
                     selections: {
                         characterClass: "wizard",
                         choices: {},
-                        inventory: { bag: [], equipped: {} },
+                        inventory: { bag: [], equipped: {}, equippedMulti: {} },
                     },
                     systemData: { characterClass: "wizard", level: 1 },
                 })
@@ -154,7 +154,7 @@ describe("characterCanPrepareSpells", () => {
                                 "class:wizard:1:spell:2:0": "burning-hands",
                             },
                         },
-                        inventory: { bag: [], equipped: {} },
+                        inventory: { bag: [], equipped: {}, equippedMulti: {} },
                     },
                     systemData: { characterClass: "wizard", level: 1 },
                 })
@@ -171,7 +171,7 @@ describe("characterCanPrepareSpells", () => {
                     selections: {
                         characterClass: "sorcerer",
                         choices: {},
-                        inventory: { bag: [], equipped: {} },
+                        inventory: { bag: [], equipped: {}, equippedMulti: {} },
                     },
                     systemData: { characterClass: "sorcerer", level: 1 },
                 })
@@ -185,7 +185,7 @@ describe("characterCanPrepareSpells", () => {
                     selections: {
                         characterClass: "fighter",
                         choices: {},
-                        inventory: { bag: [], equipped: {} },
+                        inventory: { bag: [], equipped: {}, equippedMulti: {} },
                     },
                     systemData: { characterClass: "fighter", level: 1 },
                 })

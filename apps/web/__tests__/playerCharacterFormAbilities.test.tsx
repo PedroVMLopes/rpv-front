@@ -77,10 +77,10 @@ describe("PlayerCharacterForm abilities step", () => {
         const strengthCard = screen.getByText("Strength").closest("div.rounded-xl");
         expect(strengthCard).not.toBeNull();
         await user.click(
-            within(strengthCard!).getByRole("button", { name: "15" })
+            within(strengthCard as HTMLElement).getByRole("button", { name: "15" })
         );
 
-        expect(within(strengthCard!).getByText("Base: 15")).toBeInTheDocument();
+        expect(within(strengthCard as HTMLElement).getByText("Base: 15")).toBeInTheDocument();
     });
 
     it("uses manual method and migration hint for Lv 3 preset", async () => {
@@ -124,9 +124,9 @@ describe("PlayerCharacterForm abilities step", () => {
 
         const strengthCard = screen.getByText("Strength").closest("div.rounded-xl");
         expect(strengthCard).not.toBeNull();
-        await user.click(within(strengthCard!).getByRole("button", { name: "+" }));
+        await user.click(within(strengthCard as HTMLElement).getByRole("button", { name: "+" }));
 
-        expect(within(strengthCard!).getByText("Base: 9")).toBeInTheDocument();
+        expect(within(strengthCard as HTMLElement).getByText("Base: 9")).toBeInTheDocument();
     });
 
     it("switches generation method UI immediately without tab change", async () => {

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, LucideHeart } from "lucide-react";
+import { ChevronDown, LucideHeart, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { FaArrowLeft, FaGear, FaShieldHalved } from "react-icons/fa6";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,12 +13,18 @@ import {
     CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { HitPointsControl } from "@/components/characters/HitPointsControl";
+import { SyncStatusBadge } from "@/components/sync/SyncStatusBadge";
 import { contentRepo } from "@/lib/content/contentRepository";
 import { getCharacterWalkSpeed } from "@/lib/character/characterSpeed";
 import { computeInitiative } from "@/lib/character/derivedStats";
 import { formatModifier } from "@/lib/character/skillModifiers";
 import { getRaceLineFromSelections } from "@/lib/character/raceDisplay";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
+import {
+    describeUndoEvent,
+    findNextUndoableEvent,
+    type GameEvent,
+} from "@/lib/sync/events";
 import { useCharacterStore } from "@/store/useCharacterStore";
 import { useContentLocale } from "@/store/useContentLocale";
 import { cn } from "@/lib/utils";
@@ -127,6 +134,7 @@ type PlayerSheetHeaderProps = {
 };
 
 const EMPTY_CONDITIONS: string[] = [];
+const EMPTY_HISTORY: GameEvent[] = [];
 
 export function PlayerSheetHeader({
     stored,
@@ -137,10 +145,22 @@ export function PlayerSheetHeader({
     const t = useTranslations("playerSheet");
     const tCharacter = useTranslations("character");
     const tCombat = useTranslations("combat");
+    const tUndoToast = useTranslations("playerSheet.undoToast");
+    const tResources = useTranslations("classResources");
     const contentLocale = useContentLocale((state) => state.contentLocale);
     const getResolvedStats = useCharacterStore((state) => state.getResolvedStats);
     const setCharacterSession = useCharacterStore(
         (state) => state.setCharacterSession
+    );
+    const undoLastSessionEvent = useCharacterStore(
+        (state) => state.undoLastSessionEvent
+    );
+    const eventHistory = useCharacterStore(
+        (state) => state.characterEventHistory[stored.id] ?? EMPTY_HISTORY
+    );
+    const nextUndoableEvent = useMemo(
+        () => findNextUndoableEvent(eventHistory),
+        [eventHistory]
     );
     const concentratingOn = useCharacterStore(
         (state) =>
@@ -165,6 +185,22 @@ export function PlayerSheetHeader({
     );
     const resolved = getResolvedStats(stored.id);
     const [combatOpen, setCombatOpen] = useState(false);
+
+    const handleUndo = () => {
+        const target = nextUndoableEvent;
+        if (!target) return;
+        const undone = undoLastSessionEvent(stored.id);
+        if (!undone) return;
+        toast.success(
+            describeUndoEvent(target, {
+                system: stored.system,
+                locale: contentLocale,
+                t: (key, values) => tUndoToast(key, values),
+                tResources: (key) => tResources(key),
+                hasResourceKey: (key) => tResources.has(key),
+            })
+        );
+    };
 
     const systemData = stored.systemData;
     const levelNum = formatLevel(systemData.level);
@@ -255,6 +291,22 @@ export function PlayerSheetHeader({
                                     <FaGear />
                                 </Link>
                             </Button>
+                            <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                aria-label={t("undo.buttonAria")}
+                                title={
+                                    nextUndoableEvent
+                                        ? t("undo.button")
+                                        : t("undo.nothingToUndo")
+                                }
+                                disabled={!nextUndoableEvent}
+                                onClick={handleUndo}
+                            >
+                                <Undo2 aria-hidden />
+                            </Button>
+                            <SyncStatusBadge />
                         </div>
                         {levelLine ? (
                             <p className="truncate text-xs sm:text-sm font-medium">

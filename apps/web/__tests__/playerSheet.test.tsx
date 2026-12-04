@@ -95,6 +95,7 @@ const storedCharacter: StoredCharacter = {
                 "melee-main": "srd_longsword",
                 armor: "srd_leather-armor",
             },
+            equippedMulti: {},
         },
     },
     resources: { hp: 10 },
@@ -149,7 +150,7 @@ const wizardCombatCharacter: StoredCharacter = {
         race: "human",
         characterClass: "wizard",
         choices: {},
-        inventory: { bag: [], equipped: {} },
+        inventory: { bag: [], equipped: {}, equippedMulti: {} },
     },
     resources: { hp: 8 },
     systemData: {

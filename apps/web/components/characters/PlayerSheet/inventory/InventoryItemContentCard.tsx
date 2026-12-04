@@ -62,7 +62,7 @@ export function InventoryItemContentCard({
     const tSlots = useTranslations("equipmentSlots");
     const contentLocale = useContentLocale((state) => state.contentLocale);
     const setBagQuantity = useCharacterStore((state) => state.setBagQuantity);
-    const useInventoryItem = useCharacterStore(
+    const consumeInventoryItem = useCharacterStore(
         (state) => state.useInventoryItem
     );
     const spendItemCharges = useCharacterStore(
@@ -356,7 +356,7 @@ export function InventoryItemContentCard({
             characterId: stored.id,
             openRollRequest,
             consume: (slug, quantity) =>
-                useInventoryItem(stored.id, slug, quantity),
+                consumeInventoryItem(stored.id, slug, quantity),
             spendCharges: (instanceId, amount) =>
                 spendItemCharges(stored.id, instanceId, amount),
             applyCondition: (conditionRef) => {

@@ -39,7 +39,7 @@ export function ConsumableActionCard({
     const tCombat = useTranslations("playerSheet.combat");
     const tVitality = useTranslations("playerSheet.vitality");
     const contentLocale = useContentLocale((state) => state.contentLocale);
-    const useInventoryItem = useCharacterStore(
+    const consumeInventoryItem = useCharacterStore(
         (state) => state.useInventoryItem
     );
     const spendItemCharges = useCharacterStore(
@@ -175,7 +175,7 @@ export function ConsumableActionCard({
             characterId: stored.id,
             openRollRequest,
             consume: (slug, quantity) =>
-                useInventoryItem(stored.id, slug, quantity),
+                consumeInventoryItem(stored.id, slug, quantity),
             spendCharges: (instanceId, amount) =>
                 spendItemCharges(stored.id, instanceId, amount),
             applyCondition: (conditionRef) => {

@@ -9,7 +9,7 @@ const conditionModifier: Modifier = {
     operation: "add",
     value: 1,
     source: { type: "condition", id: "bless" },
-    duration: { type: "temporary" },
+    duration: { type: "temporary", rounds: 1 },
     stacking: "stack",
     priority: 0,
 };

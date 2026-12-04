@@ -47,7 +47,7 @@ const storedCharacter: StoredCharacter = {
         race: "human",
         characterClass: "fighter",
         choices: {},
-        inventory: { bag: [], equipped: {} },
+        inventory: { bag: [], equipped: {}, equippedMulti: {} },
     },
     resources: { hp: 10 },
     systemData: {

@@ -53,7 +53,7 @@ function wizardStored(
             choices: {
                 preparedSpells: ["burning-hands"],
             },
-            inventory: { bag: [], equipped: {} },
+            inventory: { bag: [], equipped: {}, equippedMulti: {} },
         },
         resources: { hp: 8, "spell-slots-1": 2 },
         systemData: { characterClass: "wizard", level: 1 },
@@ -109,7 +109,7 @@ describe("listMagicSpellbookEntries", () => {
                 choices: {
                     preparedSpells: ["guiding-bolt"],
                 },
-                inventory: { bag: [], equipped: {} },
+                inventory: { bag: [], equipped: {}, equippedMulti: {} },
             },
             resources: { hp: 8, "spell-slots-1": 2 },
             systemData: { characterClass: "cleric", level: 1 },

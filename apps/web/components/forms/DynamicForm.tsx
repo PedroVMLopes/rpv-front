@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { UseFormReturn } from "react-hook-form";
+import type { FieldValues, UseFormReturn } from "react-hook-form";
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
@@ -27,7 +27,7 @@ export interface FieldConfig {
     type: string;
     required?: boolean;
     disabled?: boolean;
-    defaultValue?: any;
+    defaultValue?: unknown;
     options?: SelectOption[];
     order?: number;
     group?: string;
@@ -37,13 +37,13 @@ export interface FieldConfig {
         label?: string;
         labelKey?: string;
     }>;
-    [x: string]: any;
+    [x: string]: unknown;
 }
 
 interface DynamicFormProps {
-    form: UseFormReturn<any>;
+    form: UseFormReturn<FieldValues>;
     fields: FieldConfig[];
-    onSubmit?: (data: any) => void;
+    onSubmit?: (data: FieldValues) => void;
     hideSubmit?: boolean;
 }
 

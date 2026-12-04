@@ -61,7 +61,7 @@ const wizardStored: StoredCharacter = {
         choices: {
             preparedSpells: ["burning-hands"],
         },
-        inventory: { bag: [], equipped: {} },
+        inventory: { bag: [], equipped: {}, equippedMulti: {} },
     },
     resources: { hp: 8 },
     systemData: {
@@ -87,7 +87,7 @@ const fighterWithSpellStored: StoredCharacter = {
     selections: {
         characterClass: "fighter",
         choices: {},
-        inventory: { bag: [], equipped: {} },
+        inventory: { bag: [], equipped: {}, equippedMulti: {} },
     },
     systemData: {
         characterClass: "fighter",

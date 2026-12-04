@@ -60,6 +60,7 @@ const storedCharacter: StoredCharacter = {
         inventory: {
             bag: [],
             equipped: {},
+            equippedMulti: {},
         },
     },
     resources: { hp: 14 },

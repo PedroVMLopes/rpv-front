@@ -45,7 +45,17 @@ export function LevelProgressionPage({
     const classSlug = useWatch({ control, name: "characterClass" });
     const subclassSlug = useWatch({ control, name: "subclass" });
     const level = sourceFilter?.level ?? 1;
-    const sourceTypes = sourceFilter?.sourceTypes ?? ["class"];
+    const sourceFilterTypes = sourceFilter?.sourceTypes;
+    const sourceTypes = useMemo(
+        () =>
+            sourceFilterTypes
+                ? sourceFilterTypes.filter(
+                      (type): type is "class" | "subclass" =>
+                          type === "class" || type === "subclass"
+                  )
+                : (["class"] as Array<"class" | "subclass">),
+        [sourceFilterTypes]
+    );
 
     const summary = useMemo(
         () =>

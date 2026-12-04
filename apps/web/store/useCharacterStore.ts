@@ -1,9 +1,8 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
 import type {
-    CharacterInventory,
     CharacterProps,
     CharacterType,
+    Locale,
     Stats,
 } from "@rpv/domain";
 import { emptyInventory } from "@rpv/domain";
@@ -15,58 +14,113 @@ import {
 } from "@/lib/character/characterAdapter";
 import {
     buildNewStoredCharacter,
-    loadStoredCharacter,
-    rebuildCharacterWithInventory,
     rebuildStoredCharacter,
 } from "@/lib/character/buildCharacter";
-import { readLevelFromForm } from "@/lib/character/level";
 import { collectArmorClassFormulaGrants } from "@/lib/character/characterGrants";
 import { readCharacterLevel } from "@/lib/character/skillModifiers";
-import { resolveInventoryGrantProvenance } from "@/lib/character/materializeInventoryGrants";
-import {
-    addToBag as addToBagInventory,
-    deleteInventoryItem as deleteInventoryItemInventory,
-    type DeleteInventoryItemInput,
-    equipItem as equipItemInventory,
-    attuneItem as attuneItemInventory,
-    unattuneItem as unattuneItemInventory,
-    removeFromBag as removeFromBagInventory,
-    setBagQuantity as setBagQuantityInventory,
-    unequipItem as unequipItemInventory,
-    unequipItemFromMultiSlot as unequipItemFromMultiSlotInventory,
-    useInventoryItem as useInventoryItemInventory,
-    spendItemCharges as spendItemChargesInventory,
-    rechargeLongRestItemCharges,
-} from "@/lib/character/inventory";
+import type { DeleteInventoryItemInput } from "@/lib/character/inventory";
 import { getResourceMax } from "@/lib/character/presetStats";
-import {
-    adjustCurrencyAmount,
-    setCurrencyAmount,
-} from "@/lib/character/materializeCurrencyGrants";
-import { applyRest as applyRestResources, type RestKind } from "@/lib/character/applyRest";
-import {
-    applyVitalityToCharacter,
-    type VitalityChange,
-} from "@/lib/character/vitality";
+import type { RestKind } from "@/lib/character/applyRest";
+import type { VitalityChange } from "@/lib/character/vitality";
 import { getSystemRules } from "@/lib/character/systemRules";
 import {
     createCharacterNote,
     updateCharacterNote,
     type NoteColorChoice,
 } from "@/lib/character/notes";
-import type { StoredCharacter } from "@/lib/character/storedCharacter";
-import type { CharacterSession } from "@/lib/character/storedCharacter";
-import { mergeCharacterSession } from "@/lib/character/session";
+import type {
+    CharacterSession,
+    StoredCharacter,
+} from "@/lib/character/storedCharacter";
+import {
+    GUEST_NAMESPACE,
+    getLocalDb,
+    loadAllHydratedCharacters,
+    requestPersistentBrowserStorage,
+} from "@/lib/localDb";
+import {
+    buildUndoEvent,
+    enrichEventForServer,
+    findNextUndoableEvent,
+    projectGameEvent,
+    resolveHitDieHeal,
+    type GameEvent,
+    type GameEventOf,
+    type GameEventPayloadMap,
+    type GameEventType,
+    type InventoryUpdateOp,
+    type RollLogDetail,
+    type RollLogEntry,
+    type RollLogKind,
+    type RollLogVisibility,
+} from "@/lib/sync/events";
 import { useContentLocale } from "@/store/useContentLocale";
+import {
+    bindSyncRuntime,
+    bumpRuntimeEpoch,
+    computeRolledOffline,
+    enqueueEventPersistence,
+    enqueueRollLogPersistence,
+    flushPendingCharacterPersistence,
+    getActiveLocalDb,
+    getActiveNamespace,
+    getActiveSyncEngine,
+    getRuntimeEpoch,
+    getRuntimeEventContext,
+    loadCharacterHistoryMap,
+    registerCharacterStoreRuntimeAdapter,
+    resetCharacterSyncRuntimeForTests,
+    type BindSyncRuntimeOptions,
+    type EnqueueEventPersistenceInput,
+    type HydrateCharactersOptions,
+    type RuntimeEventContext,
+} from "@/store/characterSyncRuntime";
 
 export type { CharacterType };
 export type { StoredCharacter };
-
 /** @deprecated Use StoredCharacter */
 export type Character = StoredCharacter;
 
+export {
+    bindSyncRuntime,
+    bumpRuntimeEpoch,
+    computeRolledOffline,
+    enqueueEventPersistence,
+    enqueueRollLogPersistence,
+    flushPendingCharacterPersistence,
+    getActiveLocalDb,
+    getActiveNamespace,
+    getActiveSyncEngine,
+    getRuntimeEventContext,
+    loadCharacterHistoryMap,
+    resetCharacterSyncRuntimeForTests,
+    type BindSyncRuntimeOptions,
+    type EnqueueEventPersistenceInput,
+    type HydrateCharactersOptions,
+    type RuntimeEventContext,
+};
+
+export interface ApplyVitalityOptions {
+    rollLogId?: string;
+}
+
+export interface RecordRollLogInput {
+    characterId?: string | null;
+    rollKind: RollLogKind;
+    label: string;
+    payload: RollLogDetail;
+    visibility?: RollLogVisibility;
+    campaignId?: string | null;
+    sessionId?: string | null;
+    id?: string;
+    clientCreatedAt?: string;
+}
+
 interface CharacterStore {
     characters: StoredCharacter[];
+    activeNamespace: string;
+    hasHydratedFromDb: boolean;
+    characterEventHistory: Record<string, GameEvent[]>;
     addCharacter: (
         formData: Record<string, unknown>,
         type: CharacterType,
@@ -103,7 +157,11 @@ interface CharacterStore {
     updateResource: (id: string, resourceName: string, delta: number) => void;
     setCurrency: (id: string, ref: string, amount: number) => void;
     adjustCurrency: (id: string, ref: string, delta: number) => void;
-    applyVitalityChange: (id: string, change: VitalityChange) => void;
+    applyVitalityChange: (
+        id: string,
+        change: VitalityChange,
+        options?: ApplyVitalityOptions
+    ) => void;
     applyRest: (id: string, kind: RestKind) => void;
     addNote: (id: string, body: string) => void;
     updateNote: (
@@ -114,505 +172,686 @@ interface CharacterStore {
     ) => void;
     deleteNote: (id: string, noteId: string) => void;
     setCharacterSession: (id: string, patch: CharacterSession) => void;
+    canUndoSessionEvent: (characterId: string) => boolean;
+    getNextUndoableEvent: (characterId: string) => GameEvent | null;
+    undoLastSessionEvent: (characterId: string) => GameEvent | null;
+    recordRollLog: (input: RecordRollLogInput) => RollLogEntry;
+    hydrateCharactersFromDb: (
+        options?: HydrateCharactersOptions | string
+    ) => Promise<void>;
     getResolvedStats: (id: string) => Stats | undefined;
     getCharacterProps: (id: string) => CharacterProps | undefined;
     getFormDefaults: (id: string) => Record<string, unknown> | undefined;
 }
 
-function updateCharacterInventory(
-    set: (
-        partial:
-            | CharacterStore
-            | Partial<CharacterStore>
-            | ((state: CharacterStore) => CharacterStore | Partial<CharacterStore>)
-    ) => void,
-    get: () => CharacterStore,
-    id: string,
-    transform: (inventory: CharacterInventory, system: SystemKey) => CharacterInventory
-) {
-    set((state) => ({
-        characters: state.characters.map((char) => {
-            if (char.id !== id) return char;
+/* -------------------------------------------------------------------------- */
+/* Helpers                                                                     */
+/* -------------------------------------------------------------------------- */
 
-            const nextInventory = transform(char.selections.inventory, char.system);
-            if (nextInventory === char.selections.inventory) {
-                return char;
-            }
-
-            return rebuildCharacterWithInventory(
-                char,
-                nextInventory,
-                useContentLocale.getState().contentLocale
-            );
-        }),
-    }));
+function makeGameEvent<T extends GameEventType>(
+    characterId: string,
+    type: T,
+    payload: GameEventPayloadMap[T],
+    nowIso: string = new Date().toISOString()
+): GameEventOf<T> {
+    const ctx = getRuntimeEventContext();
+    return {
+        id: globalThis.crypto.randomUUID(),
+        campaignId: ctx.campaignId,
+        sessionId: ctx.sessionId,
+        characterId,
+        actorId: ctx.actorId,
+        deviceId: ctx.deviceId,
+        baseVersion: 0,
+        clientCreatedAt: nowIso,
+        type,
+        payload,
+    };
 }
 
-export const useCharacterStore = create<CharacterStore>()(
-    persist(
-        (set, get) => ({
-            characters: [],
+function sanitizeConditionList(value: unknown): string[] {
+    if (!Array.isArray(value)) return [];
+    return [
+        ...new Set(
+            value
+                .filter((entry): entry is string => typeof entry === "string")
+                .map((entry) => entry.trim())
+                .filter(Boolean)
+        ),
+    ];
+}
 
-            addCharacter: (formData, type, system) =>
-                set((state) => ({
-                    characters: [
-                        ...state.characters,
-                        buildNewStoredCharacter(
-                            formData,
-                            type,
-                            system,
-                            useContentLocale.getState().contentLocale
-                        ),
-                    ],
-                })),
+let isInternalMutation = false;
 
-            removeCharacter: (id) =>
-                set((state) => ({
-                    characters: state.characters.filter((c) => c.id !== id),
-                })),
-
-            clearCharacters: () => set({ characters: [] }),
-
-            updateCharacter: (id, formData) =>
-                set((state) => ({
-                    characters: state.characters.map((char) => {
-                        if (char.id !== id) return char;
-
-                        return rebuildStoredCharacter(
-                            char,
-                            formData,
-                            useContentLocale.getState().contentLocale
-                        );
-                    }),
-                })),
-
-            equipItem: (id, slotId, slug) =>
-                updateCharacterInventory(set, get, id, (inventory, system) =>
-                    equipItemInventory(inventory, slotId, slug, system)
-                ),
-
-            attuneItem: (id, slug) =>
-                updateCharacterInventory(set, get, id, (inventory, system) =>
-                    attuneItemInventory(inventory, slug, system)
-                ),
-
-            unattuneItem: (id, slug) =>
-                updateCharacterInventory(set, get, id, (inventory) =>
-                    unattuneItemInventory(inventory, slug)
-                ),
-
-            unequipItem: (id, slotId) =>
-                set((state) => ({
-                    characters: state.characters.map((char) => {
-                        if (char.id !== id) return char;
-
-                        const locale = useContentLocale.getState().contentLocale;
-                        const level = readLevelFromForm(
-                            flattenStoredToForm(char, char.system)
-                        );
-                        const slug = char.selections.inventory.equipped[slotId];
-                        const provenance = slug
-                            ? resolveInventoryGrantProvenance(
-                                  char.selections,
-                                  slug,
-                                  locale,
-                                  char.system,
-                                  level
-                              )
-                            : undefined;
-                        const nextInventory = unequipItemInventory(
-                            char.selections.inventory,
-                            slotId,
-                            char.system,
-                            provenance
-                        );
-
-                        if (nextInventory === char.selections.inventory) {
-                            return char;
-                        }
-
-                        return rebuildCharacterWithInventory(
-                            char,
-                            nextInventory,
-                            locale
-                        );
-                    }),
-                })),
-
-            unequipItemFromMultiSlot: (id, slotId, slug) =>
-                set((state) => ({
-                    characters: state.characters.map((char) => {
-                        if (char.id !== id) return char;
-
-                        const locale = useContentLocale.getState().contentLocale;
-                        const level = readLevelFromForm(
-                            flattenStoredToForm(char, char.system)
-                        );
-                        const provenance = resolveInventoryGrantProvenance(
-                            char.selections,
-                            slug,
-                            locale,
-                            char.system,
-                            level
-                        );
-                        const nextInventory = unequipItemFromMultiSlotInventory(
-                            char.selections.inventory,
-                            slotId,
-                            slug,
-                            char.system,
-                            provenance
-                        );
-
-                        if (nextInventory === char.selections.inventory) {
-                            return char;
-                        }
-
-                        return rebuildCharacterWithInventory(
-                            char,
-                            nextInventory,
-                            locale
-                        );
-                    }),
-                })),
-
-            addToBag: (id, slug, quantity = 1) =>
-                updateCharacterInventory(set, get, id, (inventory, system) =>
-                    addToBagInventory(inventory, slug, quantity, undefined, system)
-                ),
-
-            removeFromBag: (id, slug, quantity = 1) =>
-                updateCharacterInventory(set, get, id, (inventory) =>
-                    removeFromBagInventory(inventory, slug, quantity)
-                ),
-
-            useInventoryItem: (id, slug, quantity = 1) =>
-                updateCharacterInventory(set, get, id, (inventory) =>
-                    useInventoryItemInventory(inventory, slug, quantity)
-                ),
-
-            spendItemCharges: (id, instanceId, amount = 1) =>
-                updateCharacterInventory(set, get, id, (inventory) =>
-                    spendItemChargesInventory(inventory, instanceId, amount)
-                ),
-
-            setBagQuantity: (id, slug, quantity) =>
-                updateCharacterInventory(set, get, id, (inventory, system) =>
-                    setBagQuantityInventory(inventory, slug, quantity, system)
-                ),
-
-            deleteInventoryItem: (id, input) =>
-                updateCharacterInventory(set, get, id, (inventory) =>
-                    deleteInventoryItemInventory(inventory, input)
-                ),
-
-            unequipItemToBag: (id, slotId, restoredQuantity = 1, multiSlug) =>
-                set((state) => ({
-                    characters: state.characters.map((char) => {
-                        if (char.id !== id) return char;
-
-                        const locale = useContentLocale.getState().contentLocale;
-                        const level = readLevelFromForm(
-                            flattenStoredToForm(char, char.system)
-                        );
-                        const slug =
-                            multiSlug ??
-                            char.selections.inventory.equipped[slotId];
-                        const provenance = slug
-                            ? resolveInventoryGrantProvenance(
-                                  char.selections,
-                                  slug,
-                                  locale,
-                                  char.system,
-                                  level
-                              )
-                            : undefined;
-
-                        const nextInventory = multiSlug
-                            ? unequipItemFromMultiSlotInventory(
-                                  char.selections.inventory,
-                                  slotId,
-                                  multiSlug,
-                                  char.system,
-                                  provenance,
-                                  restoredQuantity
-                              )
-                            : unequipItemInventory(
-                                  char.selections.inventory,
-                                  slotId,
-                                  char.system,
-                                  provenance,
-                                  restoredQuantity
-                              );
-
-                        if (nextInventory === char.selections.inventory) {
-                            return char;
-                        }
-
-                        return rebuildCharacterWithInventory(
-                            char,
-                            nextInventory,
-                            locale
-                        );
-                    }),
-                })),
-
-            updateResource: (id, resourceName, delta) =>
-                set((state) => ({
-                    characters: state.characters.map((char) => {
-                        if (char.id !== id) return char;
-
-                        const current = char.resources[resourceName] ?? 0;
-                        const max = getResourceMax(char, resourceName);
-                        const next = current + delta;
-                        const clamped =
-                            max !== undefined
-                                ? Math.max(0, Math.min(next, max))
-                                : Math.max(0, next);
-
-                        return {
-                            ...char,
-                            resources: {
-                                ...char.resources,
-                                [resourceName]: clamped,
-                            },
-                        };
-                    }),
-                })),
-
-            setCurrency: (id, ref, amount) =>
-                set((state) => ({
-                    characters: state.characters.map((char) => {
-                        if (char.id !== id) return char;
-
-                        return {
-                            ...char,
-                            selections: {
-                                ...char.selections,
-                                currency: setCurrencyAmount(
-                                    char.selections.currency,
-                                    ref,
-                                    amount
-                                ),
-                            },
-                        };
-                    }),
-                })),
-
-            adjustCurrency: (id, ref, delta) =>
-                set((state) => ({
-                    characters: state.characters.map((char) => {
-                        if (char.id !== id) return char;
-
-                        return {
-                            ...char,
-                            selections: {
-                                ...char.selections,
-                                currency: adjustCurrencyAmount(
-                                    char.selections.currency,
-                                    ref,
-                                    delta
-                                ),
-                            },
-                        };
-                    }),
-                })),
-
-            applyVitalityChange: (id, change) =>
-                set((state) => ({
-                    characters: state.characters.map((char) => {
-                        if (char.id !== id) {
-                            return char;
-                        }
-
-                        const vitality = getSystemRules(char.system).vitality;
-                        const maxHp = getResourceMax(char, "hp") ?? 0;
-                        const resolved = getResolvedStatsForCharacter(
-                            storedCharacterToProps(char),
-                            char.selections.inventory,
-                            char.system,
-                            [],
-                            { activeConditions: char.session?.activeConditions }
-                        );
-
-                        return applyVitalityToCharacter(char, change, {
-                            maxHp,
-                            constitution: resolved.constitution,
-                            hitDieHeal:
-                                vitality?.hitDieHeal ??
-                                ((dieRoll) => Math.max(1, dieRoll)),
-                            hitDiceRef: vitality?.hitDiceRef ?? "hit-dice",
-                        });
-                    }),
-                })),
-
-            applyRest: (id, kind) =>
-                set((state) => ({
-                    characters: state.characters.map((char) => {
-                        if (char.id !== id) return char;
-
-                        const vitality = getSystemRules(char.system).vitality;
-                        const hitDiceMax = vitality
-                            ? getResourceMax(char, vitality.hitDiceRef)
-                            : undefined;
-                        const resources = applyRestResources(
-                            char.resources,
-                            char.grants ?? [],
-                            kind,
-                            {
-                                maxHp: getResourceMax(char, "hp"),
-                                hitDice:
-                                    vitality &&
-                                    hitDiceMax !== undefined &&
-                                    hitDiceMax > 0
-                                        ? {
-                                              ref: vitality.hitDiceRef,
-                                              max: hitDiceMax,
-                                              recover:
-                                                  vitality.longRestHitDiceRecover,
-                                          }
-                                        : undefined,
-                            }
-                        );
-                        const session =
-                            kind === "long_rest"
-                                ? mergeCharacterSession(char.session, {
-                                      tempHp: 0,
-                                      deathSaves: null,
-                                  })
-                                : char.session;
-
-                        const inventory =
-                            kind === "long_rest"
-                                ? rechargeLongRestItemCharges(
-                                      char.selections.inventory,
-                                      char.system
-                                  )
-                                : char.selections.inventory;
-
-                        if (inventory !== char.selections.inventory) {
-                            return {
-                                ...rebuildCharacterWithInventory(
-                                    char,
-                                    inventory,
-                                    useContentLocale.getState().contentLocale
-                                ),
-                                resources,
-                                session,
-                            };
-                        }
-
-                        return {
-                            ...char,
-                            resources,
-                            session,
-                        };
-                    }),
-                })),
-
-            addNote: (id, body) =>
-                set((state) => ({
-                    characters: state.characters.map((char) => {
-                        if (char.id !== id) return char;
-
-                        const note = createCharacterNote(body);
-                        if (!note) return char;
-
-                        return {
-                            ...char,
-                            notes: [note, ...(char.notes ?? [])],
-                        };
-                    }),
-                })),
-
-            updateNote: (id, noteId, body, color) =>
-                set((state) => ({
-                    characters: state.characters.map((char) => {
-                        if (char.id !== id) return char;
-
-                        const notes = char.notes ?? [];
-                        const current = notes.find((note) => note.id === noteId);
-                        if (!current) return char;
-
-                        const next = updateCharacterNote(current, body, color);
-                        if (!next) return char;
-
-                        return {
-                            ...char,
-                            notes: notes.map((note) =>
-                                note.id === noteId ? next : note
-                            ),
-                        };
-                    }),
-                })),
-
-            deleteNote: (id, noteId) =>
-                set((state) => ({
-                    characters: state.characters.map((char) => {
-                        if (char.id !== id) return char;
-
-                        return {
-                            ...char,
-                            notes: (char.notes ?? []).filter(
-                                (note) => note.id !== noteId
-                            ),
-                        };
-                    }),
-                })),
-
-            setCharacterSession: (id, patch) =>
-                set((state) => ({
-                    characters: state.characters.map((char) => {
-                        if (char.id !== id) return char;
-
-                        return {
-                            ...char,
-                            session: mergeCharacterSession(char.session, patch),
-                        };
-                    }),
-                })),
-
-            getResolvedStats: (id) => {
-                const char = get().characters.find((c) => c.id === id);
-                if (!char) return undefined;
-                return getResolvedStatsForCharacter(
-                    storedCharacterToProps(char),
-                    char.selections.inventory ?? emptyInventory(),
-                    char.system,
-                    collectArmorClassFormulaGrants(
-                        char.selections,
-                        char.language,
-                        readCharacterLevel(char.systemData),
-                        char.system
-                    ),
-                    { activeConditions: char.session?.activeConditions }
-                );
-            },
-
-            getCharacterProps: (id) => {
-                const char = get().characters.find((c) => c.id === id);
-                if (!char) return undefined;
-                return storedCharacterToProps(char);
-            },
-
-            getFormDefaults: (id) => {
-                const char = get().characters.find((c) => c.id === id);
-                if (!char) return undefined;
-                return flattenStoredToForm(char, char.system);
-            },
-        }),
-        {
-            name: "character-storage",
-            merge: (persisted, current) => {
-                const state = persisted as CharacterStore | undefined;
-                if (!state?.characters) return current;
-
-                return {
-                    ...current,
-                    characters: state.characters.map((char) =>
-                        loadStoredCharacter(char)
-                    ),
-                };
-            },
+export const useCharacterStore = create<CharacterStore>()((set, get) => {
+    const internalSet: typeof set = (partial, replace) => {
+        isInternalMutation = true;
+        try {
+            if (replace) {
+                set(partial as CharacterStore, true);
+            } else {
+                set(partial);
+            }
+        } finally {
+            isInternalMutation = false;
         }
-    )
-);
+    };
+
+    const appendHistory = (
+        history: Record<string, GameEvent[]>,
+        characterId: string,
+        event: GameEvent
+    ): Record<string, GameEvent[]> => {
+        const prev = history[characterId] ?? [];
+        return {
+            ...history,
+            [characterId]: [...prev, event],
+        };
+    };
+
+    const dispatchCharacterEvent = (
+        characterId: string,
+        event: GameEvent,
+        localeOverride?: Locale
+    ): GameEvent | null => {
+        const current = get().characters.find((c) => c.id === characterId);
+        if (!current) return null;
+
+        const locale =
+            localeOverride ?? useContentLocale.getState().contentLocale;
+        const projected = projectGameEvent(current, event, undefined, {
+            locale,
+        });
+        if (!projected.applied) {
+            return null;
+        }
+
+        let enriched = enrichEventForServer(current, event, { locale });
+        if (!enriched.inversePatch) {
+            enriched = {
+                ...enriched,
+                inversePatch: projected.inversePatch,
+            } as GameEvent;
+        }
+
+        internalSet((state) => ({
+            characters:
+                enriched.type === "CHARACTER_DELETED"
+                    ? state.characters.filter((c) => c.id !== characterId)
+                    : state.characters.map((c) =>
+                          c.id === characterId && projected.character
+                              ? projected.character
+                              : c
+                      ),
+            characterEventHistory: appendHistory(
+                state.characterEventHistory,
+                characterId,
+                enriched
+            ),
+        }));
+
+        enqueueEventPersistence({
+            event: enriched,
+            locale,
+            preMutationSnapshot: current,
+        });
+
+        return enriched;
+    };
+
+    const dispatchInventoryOp = (id: string, action: InventoryUpdateOp) => {
+        const event = makeGameEvent(id, "INVENTORY_UPDATED", { action });
+        dispatchCharacterEvent(id, event);
+    };
+
+    return {
+        characters: [],
+        activeNamespace: GUEST_NAMESPACE,
+        hasHydratedFromDb: false,
+        characterEventHistory: {},
+
+        addCharacter: (formData, type, system) => {
+            const locale = useContentLocale.getState().contentLocale;
+            const built = buildNewStoredCharacter(
+                formData,
+                type,
+                system,
+                locale
+            );
+            const event = makeGameEvent(built.id, "CHARACTER_CREATED", {
+                characterType: type,
+                system,
+                locale,
+                formData,
+                snapshot: built,
+            });
+            const projected = projectGameEvent(null, event, undefined, {
+                locale,
+            });
+            if (!projected.applied || !projected.character) {
+                return;
+            }
+            const persistedEvent: GameEventOf<"CHARACTER_CREATED"> = {
+                ...event,
+                inversePatch: projected.inversePatch,
+                payload: {
+                    ...event.payload,
+                    snapshot: projected.character,
+                },
+            };
+
+            internalSet((state) => ({
+                characters: [...state.characters, projected.character!],
+                characterEventHistory: appendHistory(
+                    state.characterEventHistory,
+                    built.id,
+                    persistedEvent
+                ),
+            }));
+
+            enqueueEventPersistence({
+                event: persistedEvent,
+                locale,
+                preMutationSnapshot: null,
+            });
+            void requestPersistentBrowserStorage();
+        },
+
+        removeCharacter: (id) => {
+            const nowIso = new Date().toISOString();
+            const event = makeGameEvent(
+                id,
+                "CHARACTER_DELETED",
+                { deletedAt: nowIso, reason: "user_delete" },
+                nowIso
+            );
+            dispatchCharacterEvent(id, event);
+        },
+
+        clearCharacters: () => {
+            const existing = get().characters;
+            if (existing.length === 0) return;
+
+            const nowIso = new Date().toISOString();
+            for (const char of existing) {
+                const event = makeGameEvent(
+                    char.id,
+                    "CHARACTER_DELETED",
+                    { deletedAt: nowIso, reason: "clear_all" },
+                    nowIso
+                );
+                dispatchCharacterEvent(char.id, event);
+            }
+        },
+
+        updateCharacter: (id, formData) => {
+            const current = get().characters.find((c) => c.id === id);
+            if (!current) return;
+
+            const locale = useContentLocale.getState().contentLocale;
+            const rebuilt = rebuildStoredCharacter(current, formData, locale);
+            const event = makeGameEvent(id, "CHARACTER_BUILD_UPDATED", {
+                locale,
+                formData,
+                snapshot: rebuilt,
+            });
+            dispatchCharacterEvent(id, event, locale);
+            void requestPersistentBrowserStorage();
+        },
+
+        equipItem: (id, slotId, slug) =>
+            dispatchInventoryOp(id, { type: "equip", slotId, slug }),
+
+        attuneItem: (id, slug) =>
+            dispatchInventoryOp(id, { type: "attune", slug }),
+
+        unattuneItem: (id, slug) =>
+            dispatchInventoryOp(id, { type: "unattune", slug }),
+
+        unequipItem: (id, slotId) =>
+            dispatchInventoryOp(id, { type: "unequip", slotId }),
+
+        unequipItemFromMultiSlot: (id, slotId, slug) =>
+            dispatchInventoryOp(id, { type: "unequip_multi", slotId, slug }),
+
+        addToBag: (id, slug, quantity = 1) =>
+            dispatchInventoryOp(id, { type: "add_to_bag", slug, quantity }),
+
+        removeFromBag: (id, slug, quantity = 1) =>
+            dispatchInventoryOp(id, {
+                type: "remove_from_bag",
+                slug,
+                quantity,
+            }),
+
+        useInventoryItem: (id, slug, quantity = 1) =>
+            dispatchInventoryOp(id, { type: "use_item", slug, quantity }),
+
+        spendItemCharges: (id, instanceId, amount = 1) =>
+            dispatchInventoryOp(id, {
+                type: "spend_charges",
+                instanceId,
+                amount,
+            }),
+
+        setBagQuantity: (id, slug, quantity) =>
+            dispatchInventoryOp(id, {
+                type: "set_bag_quantity",
+                slug,
+                quantity,
+            }),
+
+        deleteInventoryItem: (id, input) =>
+            dispatchInventoryOp(id, {
+                type: "delete_item",
+                slug: input.slug,
+                slotId: input.slotId,
+                multiEquipped: input.multiEquipped,
+            }),
+
+        unequipItemToBag: (id, slotId, restoredQuantity = 1, multiSlug) =>
+            dispatchInventoryOp(id, {
+                type: "unequip_to_bag",
+                slotId,
+                restoredQuantity,
+                multiSlug,
+            }),
+
+        updateResource: (id, resourceName, delta) => {
+            const current = get().characters.find((c) => c.id === id);
+            if (!current) return;
+
+            const maxCap = getResourceMax(current, resourceName);
+            const event = makeGameEvent(id, "RESOURCE_DELTA", {
+                ref: resourceName,
+                delta,
+                ...(maxCap !== undefined ? { maxCap } : {}),
+            });
+            dispatchCharacterEvent(id, event);
+        },
+
+        setCurrency: (id, ref, amount) => {
+            const event = makeGameEvent(id, "CURRENCY_SET", {
+                mode: "set",
+                ref,
+                amount,
+            });
+            dispatchCharacterEvent(id, event);
+        },
+
+        adjustCurrency: (id, ref, delta) => {
+            const event = makeGameEvent(id, "CURRENCY_SET", {
+                mode: "adjust",
+                ref,
+                delta,
+            });
+            dispatchCharacterEvent(id, event);
+        },
+
+        applyVitalityChange: (id, change, options) => {
+            const current = get().characters.find((c) => c.id === id);
+            if (!current) return;
+
+            const rollLogId = options?.rollLogId;
+            let event: GameEvent;
+
+            switch (change.type) {
+                case "damage":
+                    event = makeGameEvent(id, "VITALITY_DAMAGE", {
+                        amount: change.amount,
+                    });
+                    break;
+                case "heal": {
+                    const maxHpCap = getResourceMax(current, "hp");
+                    event = makeGameEvent(id, "VITALITY_HEAL", {
+                        amount: change.amount,
+                        ...(maxHpCap !== undefined ? { maxHpCap } : {}),
+                        clearDeathSavesWhenPositive: true,
+                        ...(rollLogId ? { rollLogId } : {}),
+                    });
+                    break;
+                }
+                case "setTempHp":
+                    event = makeGameEvent(id, "TEMP_HP_SET", {
+                        value: change.value,
+                        ...(rollLogId ? { rollLogId } : {}),
+                    });
+                    break;
+                case "deathSave":
+                    event = makeGameEvent(id, "DEATH_SAVE_SET", {
+                        mode: "outcome",
+                        outcome: change.outcome,
+                        ...(rollLogId ? { rollLogId } : {}),
+                    });
+                    break;
+                case "spendHitDie": {
+                    const vitality = getSystemRules(current.system).vitality;
+                    const maxHpCap = getResourceMax(current, "hp");
+                    event = makeGameEvent(id, "HIT_DIE_SPENT", {
+                        dieRoll: change.dieRoll,
+                        healAmount: resolveHitDieHeal(current, change.dieRoll),
+                        ...(maxHpCap !== undefined ? { maxHpCap } : {}),
+                        hitDiceRef: vitality?.hitDiceRef ?? "hit-dice",
+                        ...(rollLogId ? { rollLogId } : {}),
+                    });
+                    break;
+                }
+            }
+
+            dispatchCharacterEvent(id, event);
+        },
+
+        applyRest: (id, kind) => {
+            const event = makeGameEvent(id, "REST_APPLIED", { kind });
+            dispatchCharacterEvent(id, event);
+        },
+
+        addNote: (id, body) => {
+            const current = get().characters.find((c) => c.id === id);
+            if (!current) return;
+
+            const note = createCharacterNote(body);
+            if (!note) return;
+
+            const event = makeGameEvent(id, "NOTE_UPSERTED", { note });
+            dispatchCharacterEvent(id, event);
+        },
+
+        updateNote: (id, noteId, body, color) => {
+            const current = get().characters.find((c) => c.id === id);
+            if (!current) return;
+
+            const existing = (current.notes ?? []).find(
+                (note) => note.id === noteId
+            );
+            if (!existing) return;
+
+            const next = updateCharacterNote(existing, body, color);
+            if (!next) return;
+
+            const event = makeGameEvent(id, "NOTE_UPSERTED", {
+                note: next,
+                ...(color !== undefined ? { color } : {}),
+            });
+            dispatchCharacterEvent(id, event);
+        },
+
+        deleteNote: (id, noteId) => {
+            const nowIso = new Date().toISOString();
+            const event = makeGameEvent(
+                id,
+                "NOTE_DELETED",
+                { noteId, deletedAt: nowIso },
+                nowIso
+            );
+            dispatchCharacterEvent(id, event);
+        },
+
+        setCharacterSession: (id, patch) => {
+            const current = get().characters.find((c) => c.id === id);
+            if (!current) return;
+
+            if ("concentratingOn" in patch) {
+                dispatchCharacterEvent(
+                    id,
+                    makeGameEvent(id, "CONCENTRATION_SET", {
+                        concentration: patch.concentratingOn ?? null,
+                    })
+                );
+            }
+
+            if ("activeConditions" in patch) {
+                const latest = get().characters.find((c) => c.id === id);
+                const prev = latest?.session?.activeConditions ?? [];
+                const target = sanitizeConditionList(patch.activeConditions);
+
+                for (const slug of prev) {
+                    if (!target.includes(slug)) {
+                        dispatchCharacterEvent(
+                            id,
+                            makeGameEvent(id, "CONDITION_REMOVED", { slug })
+                        );
+                    }
+                }
+                for (const slug of target) {
+                    if (!prev.includes(slug)) {
+                        dispatchCharacterEvent(
+                            id,
+                            makeGameEvent(id, "CONDITION_ADDED", { slug })
+                        );
+                    }
+                }
+            }
+
+            if ("exhaustion" in patch) {
+                dispatchCharacterEvent(
+                    id,
+                    makeGameEvent(id, "EXHAUSTION_SET", {
+                        level: patch.exhaustion ?? 0,
+                    })
+                );
+            }
+
+            if ("tempHp" in patch) {
+                dispatchCharacterEvent(
+                    id,
+                    makeGameEvent(id, "TEMP_HP_SET", {
+                        value: patch.tempHp ?? 0,
+                    })
+                );
+            }
+
+            if ("deathSaves" in patch) {
+                dispatchCharacterEvent(
+                    id,
+                    makeGameEvent(id, "DEATH_SAVE_SET", {
+                        mode: "set",
+                        deathSaves: patch.deathSaves ?? null,
+                    })
+                );
+            }
+
+            if ("metaPoints" in patch && patch.metaPoints) {
+                for (const [ref, value] of Object.entries(patch.metaPoints)) {
+                    dispatchCharacterEvent(
+                        id,
+                        makeGameEvent(id, "META_POINT_SET", { ref, value })
+                    );
+                }
+            }
+        },
+
+        canUndoSessionEvent: (characterId) => {
+            const history = get().characterEventHistory[characterId] ?? [];
+            return findNextUndoableEvent(history) !== null;
+        },
+
+        getNextUndoableEvent: (characterId) => {
+            const history = get().characterEventHistory[characterId] ?? [];
+            return findNextUndoableEvent(history);
+        },
+
+        undoLastSessionEvent: (characterId) => {
+            const history = get().characterEventHistory[characterId] ?? [];
+            const target = findNextUndoableEvent(history);
+            if (!target) return null;
+
+            const current = get().characters.find((c) => c.id === characterId);
+            if (!current) return null;
+
+            const ctx = getRuntimeEventContext();
+            const undoEvent = buildUndoEvent(target, {
+                actorId: ctx.actorId,
+                deviceId: ctx.deviceId,
+                baseVersion: 0,
+                nowIso: new Date().toISOString(),
+            });
+
+            return dispatchCharacterEvent(characterId, undoEvent);
+        },
+
+        recordRollLog: (input) => {
+            const ctx = getRuntimeEventContext();
+            const entry: RollLogEntry = {
+                id: input.id ?? globalThis.crypto.randomUUID(),
+                campaignId:
+                    input.campaignId !== undefined
+                        ? input.campaignId
+                        : ctx.campaignId,
+                sessionId:
+                    input.sessionId !== undefined
+                        ? input.sessionId
+                        : ctx.sessionId,
+                characterId: input.characterId ?? null,
+                actorId: ctx.actorId,
+                deviceId: ctx.deviceId,
+                rollKind: input.rollKind,
+                label: input.label,
+                payload: input.payload,
+                rolledOffline: computeRolledOffline(),
+                visibility: input.visibility ?? "party",
+                clientCreatedAt:
+                    input.clientCreatedAt ?? new Date().toISOString(),
+            };
+            enqueueRollLogPersistence(entry);
+            return entry;
+        },
+
+        hydrateCharactersFromDb: async (options) => {
+            const targetNamespace =
+                typeof options === "string"
+                    ? options
+                    : (options?.namespace ?? getActiveNamespace());
+            const preserveInMemoryIfDbEmpty =
+                typeof options === "object" &&
+                options?.preserveInMemoryIfDbEmpty === true;
+
+            if (typeof indexedDB === "undefined") {
+                internalSet({
+                    activeNamespace: targetNamespace,
+                    hasHydratedFromDb: true,
+                });
+                return;
+            }
+
+            const expectedEpoch = getRuntimeEpoch();
+            await flushPendingCharacterPersistence();
+            if (expectedEpoch !== getRuntimeEpoch()) {
+                return;
+            }
+
+            const db = getLocalDb(targetNamespace);
+            const [characters, historyMap] = await Promise.all([
+                loadAllHydratedCharacters(db),
+                loadCharacterHistoryMap(db),
+            ]);
+
+            if (expectedEpoch !== getRuntimeEpoch()) {
+                return;
+            }
+
+            if (
+                preserveInMemoryIfDbEmpty &&
+                characters.length === 0 &&
+                get().characters.length > 0
+            ) {
+                internalSet({
+                    activeNamespace: targetNamespace,
+                    hasHydratedFromDb: true,
+                });
+                return;
+            }
+
+            internalSet({
+                characters,
+                characterEventHistory: historyMap,
+                activeNamespace: targetNamespace,
+                hasHydratedFromDb: true,
+            });
+        },
+
+        getResolvedStats: (id) => {
+            const char = get().characters.find((c) => c.id === id);
+            if (!char) return undefined;
+            return getResolvedStatsForCharacter(
+                storedCharacterToProps(char),
+                char.selections.inventory ?? emptyInventory(),
+                char.system,
+                collectArmorClassFormulaGrants(
+                    char.selections,
+                    char.language,
+                    readCharacterLevel(char.systemData),
+                    char.system
+                ),
+                { activeConditions: char.session?.activeConditions }
+            );
+        },
+
+        getCharacterProps: (id) => {
+            const char = get().characters.find((c) => c.id === id);
+            if (!char) return undefined;
+            return storedCharacterToProps(char);
+        },
+
+        getFormDefaults: (id) => {
+            const char = get().characters.find((c) => c.id === id);
+            if (!char) return undefined;
+            return flattenStoredToForm(char, char.system);
+        },
+    };
+});
+
+useCharacterStore.subscribe((state, prevState) => {
+    if (isInternalMutation) return;
+    if (state.characters !== prevState.characters) {
+        bumpRuntimeEpoch();
+        isInternalMutation = true;
+        try {
+            useCharacterStore.setState({ characterEventHistory: {} });
+        } finally {
+            isInternalMutation = false;
+        }
+    }
+});
+
+registerCharacterStoreRuntimeAdapter({
+    applyExternalCharacters: (characters) => {
+        isInternalMutation = true;
+        try {
+            useCharacterStore.setState({ characters });
+        } finally {
+            isInternalMutation = false;
+        }
+    },
+    applyEventHistory: (characterEventHistory) => {
+        isInternalMutation = true;
+        try {
+            useCharacterStore.setState({ characterEventHistory });
+        } finally {
+            isInternalMutation = false;
+        }
+    },
+    hydrateFromDb: (options) =>
+        useCharacterStore.getState().hydrateCharactersFromDb(options),
+    setActiveNamespace: (activeNamespace) => {
+        isInternalMutation = true;
+        try {
+            useCharacterStore.setState({ activeNamespace });
+        } finally {
+            isInternalMutation = false;
+        }
+    },
+    resetStoreForTests: () => {
+        isInternalMutation = true;
+        try {
+            useCharacterStore.setState({
+                characters: [],
+                activeNamespace: GUEST_NAMESPACE,
+                hasHydratedFromDb: false,
+                characterEventHistory: {},
+            });
+        } finally {
+            isInternalMutation = false;
+        }
+    },
+});

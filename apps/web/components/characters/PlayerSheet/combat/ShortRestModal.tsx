@@ -42,6 +42,7 @@ export function ShortRestModal({
     const applyVitalityChange = useCharacterStore(
         (state) => state.applyVitalityChange
     );
+    const recordRollLog = useCharacterStore((state) => state.recordRollLog);
     const getResolvedStats = useCharacterStore((state) => state.getResolvedStats);
     const live = useCharacterStore(
         (state) =>
@@ -61,16 +62,39 @@ export function ShortRestModal({
     };
 
     const handleSpendDie = (dieRoll: number) => {
-        applyVitalityChange(live.id, {
-            type: "spendHitDie",
-            dieRoll,
-        });
         const constitution = getResolvedStats(live.id)?.constitution ?? 10;
         const heal =
             getSystemRules(live.system).vitality?.hitDieHeal(
                 dieRoll,
                 constitution
             ) ?? Math.max(1, dieRoll);
+        const roll = recordRollLog({
+            characterId: live.id,
+            rollKind: "hit_die",
+            label: tVitality("hitDice"),
+            payload: {
+                ...(pool?.sides ? { notation: `1d${pool.sides}` } : {}),
+                dice: pool?.sides
+                    ? [{ sides: pool.sides, result: dieRoll, kept: true }]
+                    : [],
+                ...(heal !== dieRoll
+                    ? {
+                          modifiers: [
+                              { label: "hit_die_bonus", value: heal - dieRoll },
+                          ],
+                      }
+                    : {}),
+                total: heal,
+            },
+        });
+        applyVitalityChange(
+            live.id,
+            {
+                type: "spendHitDie",
+                dieRoll,
+            },
+            { rollLogId: roll.id }
+        );
         toast(
             tVitality("hitDieToast", {
                 label: tVitality("hitDice"),

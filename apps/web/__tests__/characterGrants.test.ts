@@ -108,6 +108,7 @@ describe("deriveCharacterGrants", () => {
                 inventory: {
                     bag: [],
                     equipped: { amulet: "rpv_amulet-of-vitality" },
+                    equippedMulti: {},
                 },
             },
             "en", 1, "dnd"

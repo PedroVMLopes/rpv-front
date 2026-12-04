@@ -168,7 +168,7 @@ export function ArmorClassField({
             {acBonusFromSources !== undefined && resolvedAc !== undefined ? (
                 <p className="text-sm text-muted-foreground">
                     {t("fromSources", {
-                        base: baseAc,
+                        base: baseAc ?? 0,
                         bonus: acBonusFromSources,
                         total: resolvedAc,
                     })}

@@ -6,6 +6,7 @@ import "./globals.css";
 import Sidebar from "@/components/layout/Sidebar";
 import MainLayout from "@/components/layout/MainLayout";
 import { ThemeProvider } from "@/components/theme-provider";
+import { LocalStoreHydrator } from "@/components/sync/LocalStoreHydrator";
 import { Toaster } from "@/components/ui/sonner";
 import { SHOW_INITIATIVE_SIDEBAR } from "@/lib/layout/layoutConfig";
 
@@ -52,6 +53,7 @@ export default async function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
+            <LocalStoreHydrator />
             {SHOW_INITIATIVE_SIDEBAR ? (
               <aside className="hidden md:flex w-xs lg:w-sm p-3 pt-2">
                 <Sidebar />

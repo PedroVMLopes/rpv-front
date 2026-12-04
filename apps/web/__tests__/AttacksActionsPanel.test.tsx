@@ -57,6 +57,7 @@ const fighterStored: StoredCharacter = {
         inventory: {
             bag: [{ slug: "srd_longsword", quantity: 1 }],
             equipped: { "melee-main": "srd_longsword" },
+            equippedMulti: {},
         },
     },
     resources: { hp: 10 },
@@ -105,7 +106,7 @@ const wizardStored: StoredCharacter = {
         choices: {
             preparedSpells: ["burning-hands"],
         },
-        inventory: { bag: [], equipped: {} },
+        inventory: { bag: [], equipped: {}, equippedMulti: {} },
     },
     resources: { hp: 8 },
     systemData: {
@@ -292,6 +293,7 @@ describe("AttacksActionsPanel roll integration", () => {
                 inventory: {
                     bag: [{ slug: "srd_longsword", quantity: 1 }],
                     equipped: { "melee-main": "srd_longsword" },
+                    equippedMulti: {},
                 },
             },
             grants: [

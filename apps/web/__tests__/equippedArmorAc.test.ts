@@ -15,6 +15,7 @@ describe("computeEquippedArmorClass", () => {
         const inventory = {
             bag: [],
             equipped: { armor: "srd_leather-armor" },
+            equippedMulti: {},
         };
         expect(computeEquippedArmorClass(inventory, 14, "dnd")).toBe(13);
     });
@@ -26,6 +27,7 @@ describe("computeEquippedArmorClass", () => {
                 armor: "srd_leather-armor",
                 "off-hand": "srd_shield",
             },
+            equippedMulti: {},
         };
         expect(computeEquippedArmorClass(inventory, 14, "dnd")).toBe(15);
     });
@@ -34,6 +36,7 @@ describe("computeEquippedArmorClass", () => {
         const inventory = {
             bag: [],
             equipped: { armor: "srd_scale-mail" },
+            equippedMulti: {},
         };
         // DEX 18 → +4 but scale mail caps at 2 → 14+2=16
         expect(computeEquippedArmorClass(inventory, 18, "dnd")).toBe(16);
@@ -46,6 +49,7 @@ describe("computeEquippedArmorClass", () => {
                 breast: "srd_leather-armor",
                 armor: "srd_scale-mail",
             },
+            equippedMulti: {},
         };
         // Leather 11 + Dex 2, ignoring scale mail in the legacy slot
         expect(computeEquippedArmorClass(inventory, 14, "dnd")).toBe(13);
@@ -55,6 +59,7 @@ describe("computeEquippedArmorClass", () => {
         const inventory = {
             bag: [],
             equipped: { "off-hand": "srd_shield" },
+            equippedMulti: {},
         };
         expect(computeEquippedArmorClass(inventory, 14, "dnd")).toBe(14);
     });
@@ -92,6 +97,7 @@ describe("computeEquippedArmorClass", () => {
         const inventory = {
             bag: [],
             equipped: { armor: "srd_plate-armor" },
+            equippedMulti: {},
         };
         const formula = {
             grantType: "armor_class_formula" as const,

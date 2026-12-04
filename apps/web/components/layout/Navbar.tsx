@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { FaGear, FaUser } from "react-icons/fa6";
+import { SyncStatusBadge } from "@/components/sync/SyncStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -71,6 +72,7 @@ export default function Navbar() {
             </nav>
 
             <div className="flex shrink-0 items-center gap-1">
+                <SyncStatusBadge className="mr-1" />
                 <Button
                     asChild
                     variant="ghost"

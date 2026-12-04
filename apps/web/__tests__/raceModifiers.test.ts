@@ -2,7 +2,7 @@ import { deriveRaceModifiers } from "../lib/character/raceModifiers";
 
 describe("deriveRaceModifiers", () => {
     it("derives elf dexterity bonus from race selection", () => {
-        const modifiers = deriveRaceModifiers({ race: "elf" }, "en");
+        const modifiers = deriveRaceModifiers({ race: "elf", choices: {} }, "en");
 
         expect(modifiers).toEqual([
             {
@@ -20,7 +20,7 @@ describe("deriveRaceModifiers", () => {
 
     it("derives dwarf and hill-dwarf bonuses from race + subrace", () => {
         const modifiers = deriveRaceModifiers(
-            { race: "dwarf", subrace: "hill-dwarf" },
+            { race: "dwarf", subrace: "hill-dwarf", choices: {} },
             "en"
         );
 
@@ -44,7 +44,7 @@ describe("deriveRaceModifiers", () => {
     });
 
     it("returns no modifiers when no race is selected", () => {
-        expect(deriveRaceModifiers({}, "en")).toEqual([]);
+        expect(deriveRaceModifiers({ choices: {} }, "en")).toEqual([]);
     });
 
     it("derives half-elf fixed charisma and distributable picks", () => {

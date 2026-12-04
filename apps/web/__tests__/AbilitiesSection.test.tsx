@@ -35,7 +35,7 @@ function baseStored(overrides: Partial<StoredCharacter> = {}): StoredCharacter {
         selections: {
             characterClass: "fighter",
             choices: {},
-            inventory: { bag: [], equipped: {} },
+            inventory: { bag: [], equipped: {}, equippedMulti: {} },
         },
         resources: { hp: 12 },
         systemData: {

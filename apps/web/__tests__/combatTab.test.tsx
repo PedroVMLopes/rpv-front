@@ -103,6 +103,7 @@ const storedCharacter: StoredCharacter = {
         inventory: {
             bag: [{ slug: "srd_longsword", quantity: 1 }],
             equipped: { "melee-main": "srd_longsword" },
+            equippedMulti: {},
         },
     },
     resources: { hp: 18, "spell-slots-1": 2 },

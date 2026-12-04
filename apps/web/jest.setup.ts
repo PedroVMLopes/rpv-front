@@ -1,28 +1,40 @@
+import { deserialize, serialize } from "node:v8";
 import "@testing-library/jest-dom";
+import "fake-indexeddb/auto";
 
-class ResizeObserverMock {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
+// `fake-indexeddb@6` relies on `structuredClone`, which jsdom does not expose.
+if (typeof globalThis.structuredClone !== "function") {
+    globalThis.structuredClone = ((value: unknown) =>
+        deserialize(serialize(value))) as typeof structuredClone;
 }
 
-global.ResizeObserver = ResizeObserverMock;
+// DOM shims only apply to jsdom; `@jest-environment node` suites (e.g. the
+// real-Supabase integration tests) have neither `window` nor `Element`.
+if (typeof window !== "undefined") {
+    class ResizeObserverMock {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+    }
 
-Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: jest.fn().mockImplementation((query: string) => ({
-        matches: query.includes("min-width"),
-        media: query,
-        onchange: null,
-        addListener: jest.fn(),
-        removeListener: jest.fn(),
-        addEventListener: jest.fn(),
-        removeEventListener: jest.fn(),
-        dispatchEvent: jest.fn(),
-    })),
-});
+    global.ResizeObserver = ResizeObserverMock;
 
-if (!Element.prototype.hasPointerCapture) {
+    Object.defineProperty(window, "matchMedia", {
+        writable: true,
+        value: jest.fn().mockImplementation((query: string) => ({
+            matches: query.includes("min-width"),
+            media: query,
+            onchange: null,
+            addListener: jest.fn(),
+            removeListener: jest.fn(),
+            addEventListener: jest.fn(),
+            removeEventListener: jest.fn(),
+            dispatchEvent: jest.fn(),
+        })),
+    });
+}
+
+if (typeof Element !== "undefined" && !Element.prototype.hasPointerCapture) {
     Element.prototype.hasPointerCapture = () => false;
     Element.prototype.setPointerCapture = () => {};
     Element.prototype.releasePointerCapture = () => {};

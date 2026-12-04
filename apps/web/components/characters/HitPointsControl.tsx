@@ -187,7 +187,7 @@ export function HitPointsControl({
         showDeathSaves && stored ? (
             <DeathSavePips
                 hp={currentHp}
-                saves={deathSaves}
+                saves={deathSaves ?? undefined}
                 compact={variant === "compact"}
                 onSuccessCount={(count) =>
                     handleDeathSaveCounts(count, deathSaves?.failures ?? 0)

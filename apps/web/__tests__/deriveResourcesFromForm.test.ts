@@ -83,7 +83,8 @@ describe("deriveResourcesFromForm", () => {
                 subclass: "barbarian-berserker",
                 level: 2,
             },
-            "en"
+            "en",
+            "dnd"
         );
         const withoutSubclass = deriveResourcesFromForm(
             {
@@ -91,7 +92,8 @@ describe("deriveResourcesFromForm", () => {
                 characterClass: "barbarian",
                 level: 2,
             },
-            "en"
+            "en",
+            "dnd"
         );
 
         expect(withSubclass).toEqual(withoutSubclass);

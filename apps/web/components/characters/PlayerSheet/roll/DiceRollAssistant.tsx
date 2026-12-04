@@ -3,16 +3,20 @@
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
+    resolveAttackRollTotal,
     resolveAttackThenDamageTotal,
     resolveD20TestTotal,
     resolveDamageOnlyTotal,
     resolveHealTotal,
 } from "@/lib/roll/buildRollRequest";
+import type { D20TestRequest } from "@/lib/roll/rollRequest.types";
+import type { RollLogDie, RollLogKind } from "@/lib/sync/events";
 import { formatModifier } from "@/lib/character/skillModifiers";
 import { INSPIRATION_REF } from "@/lib/character/sessionMetaPoints";
 import { d20ModeHintKey, d20StepTitleKey } from "@/lib/roll/rollHints";
 import {
     pickD20,
+    resolvePickMode,
     spendsInspiration,
     type D20RollMode,
 } from "@/lib/roll/rollRiders";
@@ -59,6 +63,7 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
     const setCharacterSession = useCharacterStore(
         (state) => state.setCharacterSession
     );
+    const recordRollLog = useCharacterStore((state) => state.recordRollLog);
     const getResolvedStats = useCharacterStore((state) => state.getResolvedStats);
     const {
         state,
@@ -99,6 +104,16 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
     };
 
     const completeManualRoll = (sides: number, value: number) => {
+        recordRollLog({
+            characterId: characterId ?? null,
+            rollKind: "custom",
+            label: `d${sides}`,
+            payload: {
+                notation: `1d${sides}`,
+                dice: [{ sides, result: value, kept: true }],
+                total: value,
+            },
+        });
         toast(t("toastResult", { sides, value }));
         handleDismiss();
     };
@@ -108,10 +123,33 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
             return;
         }
 
-        applyVitalityChange(request.characterId, {
-            type: "deathSave",
-            outcome,
+        const picked = pickD20(state.d20Rolls, state.d20RollMode);
+        const extraSum = state.extraDieRolls.reduce((sum, v) => sum + v, 0);
+        const roll = recordRollLog({
+            characterId: request.characterId,
+            rollKind: "death_save",
+            label: request.label,
+            payload: {
+                notation: "1d20",
+                dice: buildD20DiceEntries(
+                    state.d20Rolls,
+                    state.d20RollMode,
+                    state.extraDice,
+                    state.extraDieRolls
+                ),
+                mode: resolvePickMode(state.d20RollMode),
+                total: picked + extraSum,
+                extra: { outcome },
+            },
         });
+        applyVitalityChange(
+            request.characterId,
+            {
+                type: "deathSave",
+                outcome,
+            },
+            { rollLogId: roll.id }
+        );
         toast(
             t("contextToast", {
                 label: request.label,
@@ -160,10 +198,6 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
         }
 
         if (request.kind === "hit_die") {
-            applyVitalityChange(request.characterId, {
-                type: "spendHitDie",
-                dieRoll: value,
-            });
             const character = useCharacterStore
                 .getState()
                 .characters.find((entry) => entry.id === request.characterId);
@@ -176,6 +210,31 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
                           constitution
                       ) ?? Math.max(1, value))
                     : Math.max(1, value);
+            const roll = recordRollLog({
+                characterId: request.characterId,
+                rollKind: "hit_die",
+                label: request.label,
+                payload: {
+                    notation: `1d${request.die}`,
+                    dice: [{ sides: request.die, result: value, kept: true }],
+                    ...(heal !== value
+                        ? {
+                              modifiers: [
+                                  { label: "hit_die_bonus", value: heal - value },
+                              ],
+                          }
+                        : {}),
+                    total: heal,
+                },
+            });
+            applyVitalityChange(
+                request.characterId,
+                {
+                    type: "spendHitDie",
+                    dieRoll: value,
+                },
+                { rollLogId: roll.id }
+            );
             toast(
                 tVitality("hitDieToast", {
                     label: request.label,
@@ -196,16 +255,46 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
             }
 
             const total = resolveHealTotal(request, nextRolls);
+            const roll = recordRollLog({
+                characterId: request.characterId,
+                rollKind: "heal",
+                label: request.label,
+                payload: {
+                    notation: `${request.diceCount}d${request.die}${request.flat ? formatModifier(request.flat) : ""}`,
+                    dice: nextRolls.map((result) => ({
+                        sides: request.die,
+                        result,
+                        kept: true,
+                    })),
+                    ...(request.flat
+                        ? {
+                              modifiers: [
+                                  { label: "flat", value: request.flat },
+                              ],
+                          }
+                        : {}),
+                    total,
+                    extra: { healingKind: request.healingKind ?? "hp" },
+                },
+            });
             if (request.healingKind === "temp_hp") {
-                applyVitalityChange(request.characterId, {
-                    type: "setTempHp",
-                    value: total,
-                });
+                applyVitalityChange(
+                    request.characterId,
+                    {
+                        type: "setTempHp",
+                        value: total,
+                    },
+                    { rollLogId: roll.id }
+                );
             } else {
-                applyVitalityChange(request.characterId, {
-                    type: "heal",
-                    amount: total,
-                });
+                applyVitalityChange(
+                    request.characterId,
+                    {
+                        type: "heal",
+                        amount: total,
+                    },
+                    { rollLogId: roll.id }
+                );
             }
             toast(
                 tVitality("healToast", {
@@ -238,6 +327,34 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
                 pickD20(d20Rolls, state.d20RollMode),
                 extraDieRolls
             );
+            recordRollLog({
+                characterId: characterId ?? null,
+                rollKind: resolveD20RollKind(request),
+                label: request.label,
+                payload: {
+                    notation: `1d${request.die}${request.modifier !== 0 ? formatModifier(request.modifier) : ""}`,
+                    dice: buildD20DiceEntries(
+                        d20Rolls,
+                        state.d20RollMode,
+                        state.extraDice,
+                        extraDieRolls
+                    ),
+                    ...(request.breakdown && request.breakdown.length > 0
+                        ? { modifiers: request.breakdown }
+                        : request.modifier !== 0
+                          ? {
+                                modifiers: [
+                                    {
+                                        label: "modifier",
+                                        value: request.modifier,
+                                    },
+                                ],
+                            }
+                          : {}),
+                    mode: resolvePickMode(state.d20RollMode),
+                    total,
+                },
+            });
             spendInspirationIfNeeded();
             toast(t("contextToast", { label: request.label, total }));
             handleDismiss();
@@ -255,6 +372,37 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
                 const nextPhase = getRequestPhase(nextState);
 
                 if (nextPhase?.type === "attack_damage") {
+                    const attackTotal = resolveAttackRollTotal(
+                        request,
+                        pickD20(nextState.d20Rolls, state.d20RollMode),
+                        nextState.extraDieRolls
+                    );
+                    recordRollLog({
+                        characterId: characterId ?? null,
+                        rollKind: "attack",
+                        label: request.label,
+                        payload: {
+                            notation: `1d${request.attack.die}${request.attack.modifier !== 0 ? formatModifier(request.attack.modifier) : ""}`,
+                            dice: buildD20DiceEntries(
+                                nextState.d20Rolls,
+                                state.d20RollMode,
+                                state.extraDice,
+                                nextState.extraDieRolls
+                            ),
+                            ...(request.attack.modifier !== 0
+                                ? {
+                                      modifiers: [
+                                          {
+                                              label: "attack",
+                                              value: request.attack.modifier,
+                                          },
+                                      ],
+                                  }
+                                : {}),
+                            mode: resolvePickMode(state.d20RollMode),
+                            total: attackTotal,
+                        },
+                    });
                     spendInspirationIfNeeded();
                 }
 
@@ -269,6 +417,38 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
                 value,
                 state.extraDieRolls
             );
+            recordRollLog({
+                characterId: characterId ?? null,
+                rollKind: "damage",
+                label: request.label,
+                payload: {
+                    ...(request.damage.sides
+                        ? {
+                              notation: `1d${request.damage.sides}${request.damage.flat ? formatModifier(request.damage.flat) : ""}`,
+                          }
+                        : {}),
+                    dice: request.damage.sides
+                        ? [
+                              {
+                                  sides: request.damage.sides,
+                                  result: value,
+                                  kept: true,
+                              },
+                          ]
+                        : [],
+                    ...(request.damage.flat
+                        ? {
+                              modifiers: [
+                                  { label: "flat", value: request.damage.flat },
+                              ],
+                          }
+                        : {}),
+                    total: damageTotal,
+                    ...(request.damage.damageType
+                        ? { extra: { damageType: request.damage.damageType } }
+                        : {}),
+                },
+            });
             toast(
                 t("attackDamageToast", {
                     label: request.label,
@@ -289,6 +469,42 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
             }
 
             const total = resolveDamageOnlyTotal(request.steps, nextRolls);
+            const damageDice: RollLogDie[] = [];
+            let flatSum = 0;
+            request.steps.forEach((step, idx) => {
+                if (step.sides != null) {
+                    damageDice.push({
+                        sides: step.sides,
+                        result: nextRolls[idx] ?? 0,
+                        kept: true,
+                    });
+                }
+                if (step.flat) {
+                    flatSum += step.flat;
+                }
+            });
+            recordRollLog({
+                characterId: characterId ?? null,
+                rollKind: "damage",
+                label: request.label,
+                payload: {
+                    dice: damageDice,
+                    ...(flatSum !== 0
+                        ? { modifiers: [{ label: "flat", value: flatSum }] }
+                        : {}),
+                    total,
+                    ...(request.saveDc !== undefined
+                        ? {
+                              extra: {
+                                  saveDc: request.saveDc,
+                                  ...(request.saveAbility
+                                      ? { saveAbility: request.saveAbility }
+                                      : {}),
+                              },
+                          }
+                        : {}),
+                },
+            });
             toast(
                 t("damageOnlyToast", {
                     label: request.label,
@@ -527,4 +743,47 @@ function appendRollValueForPhase(
         d20Rolls: state.d20Rolls,
         extraDieRolls: state.extraDieRolls,
     };
+}
+
+function buildD20DiceEntries(
+    d20Rolls: number[],
+    mode: D20RollMode,
+    extraDice: number[],
+    extraDieRolls: number[]
+): RollLogDie[] {
+    const picked = pickD20(d20Rolls, mode);
+    let keptMarked = false;
+    const dice: RollLogDie[] = d20Rolls.map((result) => {
+        const kept = !keptMarked && result === picked;
+        if (kept) {
+            keptMarked = true;
+        }
+        return { sides: 20, result, kept };
+    });
+
+    extraDieRolls.forEach((result, index) => {
+        dice.push({
+            sides: extraDice[index] ?? 4,
+            result,
+            kept: true,
+        });
+    });
+
+    return dice;
+}
+
+function resolveD20RollKind(request: D20TestRequest): RollLogKind {
+    if (request.id.includes("initiative")) {
+        return "initiative";
+    }
+    if (request.appliesTo === "save") {
+        return "save";
+    }
+    if (request.appliesTo === "attack") {
+        return "attack";
+    }
+    if (request.appliesTo === "ability_check") {
+        return "check";
+    }
+    return "custom";
 }
