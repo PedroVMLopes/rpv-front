@@ -74,15 +74,17 @@ export function PlayerSheetTabBar({
                         aria-label={label}
                         title={label}
                         className={cn(
-                            "inline-flex shrink-0 items-center justify-center rounded-t-lg border px-3 py-2 text-sm font-medium transition-colors sm:gap-2",
+                            "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-t-lg border px-3 py-2 text-sm font-medium transition-colors",
                             isActive
                                 ? cn("border-b-0", sheetTabActive)
                                 : sheetTabInactive
                         )}
                         onClick={() => onTabChange(tab)}
                     >
-                        <Icon className="size-4 sm:hidden" aria-hidden />
-                        <span className="hidden sm:inline">{label}</span>
+                        <Icon className="size-4 shrink-0" aria-hidden />
+                        <span className="max-w-[5.5rem] truncate sm:max-w-none">
+                            {label}
+                        </span>
                     </button>
                 );
             })}

@@ -103,7 +103,11 @@ export function SheetDerivedResourcesPanel({
     );
 
     const formatLabel = (ref: string) =>
-        formatResourceRefLabel(ref, (key) => tResources(key));
+        formatResourceRefLabel(
+            ref,
+            (key) => tResources(key),
+            (key) => tResources.has(key)
+        );
 
     const slotAria = (index: number, total: number, isUsed: boolean) =>
         isUsed

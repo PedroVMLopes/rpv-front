@@ -14,14 +14,33 @@ import { MagicTab } from "./tabs/MagicTab";
 import { NotesTab } from "./tabs/NotesTab";
 import { PlayerSheetActionBar } from "./PlayerSheetActionBar";
 import { RollAssistantProvider } from "./roll/RollAssistantProvider";
+import { useCombatMode } from "./useCombatMode";
+
+/** Aligns with Tailwind `md` (768px): narrower viewports open on Combat. */
+const MOBILE_MAX_WIDTH_QUERY = "(max-width: 767px)";
+
+function initialSheetTab(): PlayerSheetTabId {
+    if (typeof window === "undefined") {
+        return "overview";
+    }
+    try {
+        if (window.matchMedia(MOBILE_MAX_WIDTH_QUERY).matches) {
+            return "combat";
+        }
+    } catch {
+        // ignore matchMedia failures (older test envs)
+    }
+    return "overview";
+}
 
 type PlayerSheetProps = {
     stored: StoredCharacter;
 };
 
 export function PlayerSheet({ stored }: PlayerSheetProps) {
-    const [activeTab, setActiveTab] = useState<PlayerSheetTabId>("overview");
+    const [activeTab, setActiveTab] = useState<PlayerSheetTabId>(initialSheetTab);
     const showMagic = characterHasMagic(stored);
+    const { combatMode, setCombatMode } = useCombatMode(stored.id);
 
     useEffect(() => {
         if (!showMagic && activeTab === "magic") {
@@ -37,6 +56,8 @@ export function PlayerSheet({ stored }: PlayerSheetProps) {
                     activeTab={activeTab}
                     onTabChange={setActiveTab}
                     showMagic={showMagic}
+                    combatMode={combatMode}
+                    onCombatModeChange={setCombatMode}
                 />
                 <main
                     className={cn(
@@ -49,7 +70,7 @@ export function PlayerSheet({ stored }: PlayerSheetProps) {
                         <OverviewTab stored={stored} />
                     ) : null}
                     {activeTab === "combat" ? (
-                        <CombatTab stored={stored} />
+                        <CombatTab stored={stored} combatMode={combatMode} />
                     ) : null}
                     {activeTab === "inventory" ? (
                         <InventoryTab stored={stored} />

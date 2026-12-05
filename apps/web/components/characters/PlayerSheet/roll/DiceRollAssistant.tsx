@@ -660,6 +660,7 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
                                 key={entry}
                                 type="button"
                                 size="sm"
+                                className="min-h-11 sm:min-h-9"
                                 variant={
                                     state.d20RollMode === entry
                                         ? "default"

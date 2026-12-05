@@ -1047,3 +1047,176 @@ describe("CharacterCardInfoBlocks full sheet CTA", () => {
         ).toBeInTheDocument();
     });
 });
+
+describe("PlayerSheet mobile combat UX", () => {
+    const originalMatchMedia = window.matchMedia;
+
+    beforeEach(() => {
+        useCharacterStore.setState({ characters: [storedCharacter] });
+        (useParams as jest.Mock).mockReturnValue({ id: storedCharacter.id });
+        window.localStorage.clear();
+    });
+
+    afterEach(() => {
+        window.matchMedia = originalMatchMedia;
+        window.localStorage.clear();
+    });
+
+    function mockViewport(options: { maxWidthMatches?: boolean; minWidthMatches?: boolean }) {
+        const maxWidthMatches = options.maxWidthMatches ?? false;
+        const minWidthMatches = options.minWidthMatches ?? !maxWidthMatches;
+        window.matchMedia = jest.fn().mockImplementation((query: string) => ({
+            matches: query.includes("max-width")
+                ? maxWidthMatches
+                : query.includes("min-width")
+                  ? minWidthMatches
+                  : false,
+            media: query,
+            onchange: null,
+            addListener: jest.fn(),
+            removeListener: jest.fn(),
+            addEventListener: jest.fn(),
+            removeEventListener: jest.fn(),
+            dispatchEvent: jest.fn(),
+        }));
+    }
+
+    it("opens on the Combat tab on a narrow viewport", () => {
+        mockViewport({ maxWidthMatches: true, minWidthMatches: false });
+        renderWithProviders(<PlayerSheet stored={storedCharacter} />);
+
+        expect(screen.getByRole("tab", { name: "Actions" })).toHaveAttribute(
+            "aria-selected",
+            "true"
+        );
+        expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute(
+            "aria-selected",
+            "false"
+        );
+    });
+
+    it("keeps Overview as the default tab on a wide viewport", () => {
+        mockViewport({ maxWidthMatches: false, minWidthMatches: true });
+        renderWithProviders(<PlayerSheet stored={storedCharacter} />);
+
+        expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute(
+            "aria-selected",
+            "true"
+        );
+    });
+
+    it("keeps vitals expanded on wide viewports with editable hit points", () => {
+        mockViewport({ maxWidthMatches: false, minWidthMatches: true });
+        renderWithProviders(<PlayerSheet stored={storedCharacter} />);
+
+        expect(
+            screen.getByLabelText(/Hit Points 10 \/ 12/i)
+        ).toBeInTheDocument();
+        expect(screen.getByLabelText(/AC 13/i)).toBeInTheDocument();
+        expect(screen.getByText("PB")).toBeInTheDocument();
+        expect(
+            screen.queryByTestId("sheet-vitals-collapsed")
+        ).not.toBeInTheDocument();
+    });
+
+    it("starts with collapsed vitals on mobile and expands to edit HP", async () => {
+        mockViewport({ maxWidthMatches: true, minWidthMatches: false });
+        const user = userEvent.setup();
+        renderWithProviders(<PlayerSheet stored={storedCharacter} />);
+
+        expect(screen.getByTestId("sheet-vitals-collapsed")).toBeInTheDocument();
+        expect(
+            screen.getByLabelText(/Hit Points 10 \/ 12/i)
+        ).toBeInTheDocument();
+        expect(screen.queryByText("PB")).not.toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "Actions" })).toBeInTheDocument();
+
+        await user.click(
+            screen.getByRole("button", { name: "Show full vitals" })
+        );
+
+        expect(
+            screen.queryByTestId("sheet-vitals-collapsed")
+        ).not.toBeInTheDocument();
+        expect(screen.getByText("PB")).toBeInTheDocument();
+        expect(screen.getByLabelText(/Apply damage/i)).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "Actions" })).toBeInTheDocument();
+    });
+
+    it("toggles combat mode from the more menu and persists preference", async () => {
+        const user = userEvent.setup();
+        renderWithProviders(<PlayerSheet stored={storedCharacter} />);
+
+        await user.click(screen.getByRole("tab", { name: "Actions" }));
+        expect(
+            screen.queryByTestId("combat-resource-strip")
+        ).not.toBeInTheDocument();
+
+        await user.click(
+            screen.getByRole("button", { name: "More sheet actions" })
+        );
+        await user.click(
+            screen.getByRole("menuitem", { name: "Enable combat mode" })
+        );
+
+        expect(
+            screen.getByTestId("combat-resource-strip")
+        ).toBeInTheDocument();
+        expect(
+            screen.getByTestId("session-advantage-control")
+        ).toBeInTheDocument();
+        expect(
+            window.localStorage.getItem(
+                `rpv.sheet.combatMode.${storedCharacter.id}`
+            )
+        ).toBe("1");
+
+        await user.click(
+            screen.getByRole("button", { name: "More sheet actions" })
+        );
+        await user.click(
+            screen.getByRole("menuitem", { name: "Exit combat mode" })
+        );
+        expect(
+            screen.queryByTestId("combat-resource-strip")
+        ).not.toBeInTheDocument();
+    });
+
+    it("segments inventory panels on mobile viewport classes", async () => {
+        mockViewport({ maxWidthMatches: true, minWidthMatches: false });
+        const user = userEvent.setup();
+        renderWithProviders(<PlayerSheet stored={storedCharacter} />);
+
+        await user.click(screen.getByRole("tab", { name: "Inventory" }));
+
+        const panelNav = screen.getByRole("tablist", {
+            name: "Inventory panels",
+        });
+        expect(panelNav).toBeInTheDocument();
+        expect(
+            within(panelNav).getByRole("tab", { name: "Equipment" })
+        ).toHaveAttribute("aria-selected", "true");
+
+        await user.click(
+            within(panelNav).getByRole("tab", { name: "Possessions" })
+        );
+        expect(
+            within(panelNav).getByRole("tab", { name: "Possessions" })
+        ).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("exposes edit and undo from the more menu", async () => {
+        const user = userEvent.setup();
+        renderWithProviders(<PlayerSheet stored={storedCharacter} />);
+
+        await user.click(
+            screen.getByRole("button", { name: "More sheet actions" })
+        );
+        expect(
+            screen.getByRole("menuitem", { name: "Edit character" })
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole("menuitem", { name: "Nothing to undo" })
+        ).toHaveAttribute("aria-disabled", "true");
+    });
+});

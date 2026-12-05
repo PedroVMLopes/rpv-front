@@ -1247,8 +1247,43 @@ describe("PlayerSheetHeader Undo", () => {
         );
     }
 
-    const undoButton = (name = "Undo last change") =>
-        screen.getByRole("button", { name });
+    const moreMenuLabel = (locale: "en" | "pt-BR" = "en") =>
+        locale === "en" ? "More sheet actions" : "Mais ações da ficha";
+
+    async function openMoreMenu(
+        user: ReturnType<typeof userEvent.setup>,
+        locale: "en" | "pt-BR" = "en"
+    ) {
+        await user.click(
+            screen.getByRole("button", { name: moreMenuLabel(locale) })
+        );
+    }
+
+    async function undoMenuItem(
+        user: ReturnType<typeof userEvent.setup>,
+        options?: {
+            locale?: "en" | "pt-BR";
+            label?: string | RegExp;
+            expectDisabled?: boolean;
+        }
+    ) {
+        const locale = options?.locale ?? "en";
+        await openMoreMenu(user, locale);
+        const label =
+            options?.label ??
+            (locale === "en"
+                ? /^(Undo|Nothing to undo)$/
+                : /^(Desfazer|Nada para desfazer)$/);
+        const item = screen.getByRole("menuitem", { name: label });
+        if (options?.expectDisabled) {
+            expect(item).toHaveAttribute("aria-disabled", "true");
+            await user.keyboard("{Escape}");
+            return item;
+        }
+        expect(item).not.toHaveAttribute("aria-disabled", "true");
+        await user.click(item);
+        return item;
+    }
 
     const currentChar = (id: string) =>
         useCharacterStore.getState().characters.find((c) => c.id === id)!;
@@ -1258,8 +1293,7 @@ describe("PlayerSheetHeader Undo", () => {
         const char = createWizard();
         renderHeader(char);
 
-        expect(undoButton()).toBeDisabled();
-        await user.click(undoButton());
+        await undoMenuItem(user, { expectDisabled: true });
         expect(toastSuccessMock).not.toHaveBeenCalled();
 
         const hpBefore = char.resources.hp;
@@ -1269,14 +1303,16 @@ describe("PlayerSheetHeader Undo", () => {
                 .applyVitalityChange(char.id, { type: "damage", amount: 3 });
         });
         expect(currentChar(char.id).resources.hp).toBe(hpBefore - 3);
-        expect(undoButton()).toBeEnabled();
 
-        await user.click(undoButton());
+        await undoMenuItem(user, { label: "Undo" });
 
         expect(currentChar(char.id).resources.hp).toBe(hpBefore);
         expect(toastSuccessMock).toHaveBeenCalledTimes(1);
         expect(toastSuccessMock).toHaveBeenCalledWith("Undid 3 damage.");
-        expect(undoButton()).toBeDisabled();
+        await undoMenuItem(user, {
+            expectDisabled: true,
+            label: "Nothing to undo",
+        });
     });
 
     it("reverts a condition using the catalog name", async () => {
@@ -1291,8 +1327,7 @@ describe("PlayerSheetHeader Undo", () => {
                 .getState()
                 .setCharacterSession(char.id, { activeConditions: ["poisoned"] });
         });
-        expect(undoButton()).toBeEnabled();
-        await user.click(undoButton());
+        await undoMenuItem(user, { label: "Undo" });
 
         expect(currentChar(char.id).session?.activeConditions ?? []).toEqual([]);
         expect(toastSuccessMock).toHaveBeenLastCalledWith(
@@ -1311,7 +1346,7 @@ describe("PlayerSheetHeader Undo", () => {
             useCharacterStore.getState().updateResource(char.id, "spell-slots-1", -1);
         });
         expect(currentChar(char.id).resources["spell-slots-1"]).toBe(before - 1);
-        await user.click(undoButton());
+        await undoMenuItem(user, { label: "Undo" });
 
         expect(currentChar(char.id).resources["spell-slots-1"]).toBe(before);
         expect(toastSuccessMock).toHaveBeenLastCalledWith(
@@ -1332,14 +1367,17 @@ describe("PlayerSheetHeader Undo", () => {
         });
         expect(currentChar(char.id).resources.hp).toBe(hpBefore);
 
-        await user.click(undoButton());
+        await undoMenuItem(user, { label: "Undo" });
         expect(currentChar(char.id).resources.hp).toBe(hpBefore - 4);
         expect(toastSuccessMock).toHaveBeenLastCalledWith("Long rest undone.");
 
-        await user.click(undoButton());
+        await undoMenuItem(user, { label: "Undo" });
         expect(currentChar(char.id).resources.hp).toBe(hpBefore);
         expect(toastSuccessMock).toHaveBeenLastCalledWith("Undid 4 damage.");
-        expect(undoButton()).toBeDisabled();
+        await undoMenuItem(user, {
+            expectDisabled: true,
+            label: "Nothing to undo",
+        });
     });
 
     it("localizes the descriptive toast in pt-BR", async () => {
@@ -1352,9 +1390,7 @@ describe("PlayerSheetHeader Undo", () => {
                 .getState()
                 .applyVitalityChange(char.id, { type: "damage", amount: 2 });
         });
-        const button = undoButton("Desfazer a última alteração");
-        expect(button).toBeEnabled();
-        await user.click(button);
+        await undoMenuItem(user, { locale: "pt-BR", label: "Desfazer" });
 
         expect(toastSuccessMock).toHaveBeenCalledWith("Dano de 2 desfeito.");
     });

@@ -61,6 +61,7 @@ export function CombatRemindersPanel({ stored }: CombatRemindersPanelProps) {
                     <li key={action.id} className="min-w-0">
                         <FeatureActionCard
                             action={action}
+                            characterId={stored.id}
                             costLabel={costLabel}
                             sourceLabel={traitSourceLabel(
                                 action.featureSource,

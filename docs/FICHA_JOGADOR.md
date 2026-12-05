@@ -1,7 +1,7 @@
 # Ficha de Jogador e Auxiliar de Rolagens
 
 Este documento descreve a UI/UX da ficha full-page e o auxiliar de rolagens para mesa.
-**Fases 1–3 estão implementadas** no código; a Fase 4 (polish) permanece residual.
+**Fases 1–4 (incl. polish mobile combat-first) estão implementadas** no código.
 
 Referências no código:
 
@@ -98,9 +98,10 @@ Sempre visível. Referência de interação de HP: [`IniciativeCard`](../apps/we
 | AC | Leitura |
 | Iniciativa | Leitura + atalho para abrir container de rolagem (Tipo A) |
 | Recursos de classe | Editável (`+`/`-`) — spell slots, rage, ki, etc. |
-| Toggle vantagem/desvantagem | Modo da sessão para rolagens d20 (Tipo D) |
-| Navegação por abas | Estilo divisórias de fichário |
-| Atalho Editar | Link para `/characters/player/edit/[id]` |
+| Toggle vantagem/desvantagem | Preferência de sessão no modo combate (strip) e no auxiliar de rolagem |
+| PB / speed | Visíveis na faixa de vitais |
+| Navegação por abas | Estilo divisórias de fichário; ícone + label no mobile |
+| Menu ⋯ | Editar, Desfazer, Modo combate |
 
 Recursos de classe reutilizam a lógica de [`DerivedResourcesDisplay`](../apps/web/components/characters/DerivedResourcesDisplay.tsx) e `stored.resources`.
 
@@ -121,17 +122,18 @@ Recursos de classe reutilizam a lógica de [`DerivedResourcesDisplay`](../apps/w
 - **Magia** é o grimório de sessão (lista por nível + slots + preparar). Escondida quando `characterHasMagic` é falso. Preparação na ficha grava `choices.preparedSpells` para classes `spellbook` / `prepared-list`. Em modo `spellbook`, magias conhecidas não preparadas aparecem atenuadas (só leitura); Combate continua listando apenas magias castáveis na economia de ação.
 - **Anotações:** Persona no topo (presença, disposição, campos D&D). Personalidade, idade, porte, voz, marcas e vestimenta vêm de `systemData`; eixos de disposição gravados (1–20) mostram slider somente leitura, omitidos mostram `—`. Rótulos vazios mostram `—`. Notas de sessão: criar pela action bar (`Quick note`); a aba lista os recados. Card mostra preview (primeira linha + até 3 linhas de corpo) e timestamp no topo, ao lado do expandir; cards da grade ocupam a altura da célula. Expandir abre modal (timestamp no topo na leitura). Editar reusa o compositor (primeira linha estilo iPhone) e mostra uma linha de cores (`bg-card` + `chart-1`…`chart-5`) acima de Excluir/Salvar; clicar na cor é preview no modal; Salvar nota grava (`color` no recorde) e fecha o modal. Save vazio na edição descarta o rascunho (texto e cor) e fecha sem gravar. Excluir apaga na hora. `visibility: "private"` no recorde, sem UI de share.
 
-### 3.3 Responsividade
-
-Sem priorizar um dispositivo — documentar comportamento por breakpoint:
+### 3.3 Responsividade e mobile combat-first
 
 | Breakpoint | Comportamento |
 |------------|---------------|
-| **Mobile (retrato)** | Abas full-width; container de dados ocupa ~40–50% da altura quando aberto |
-| **Tablet (paisagem)** | Conteúdo em 2 colunas onde couber (Visão geral: identidade \| proficiências); container ~30% altura |
-| **Desktop** | Layout denso, múltiplas colunas na Visão geral; container compacto na base |
+| **Mobile (`max-width: 767px`)** | Aba inicial **Combate**; tab bar com ícone + label; header de vitais **colapsado por padrão** (HP/AC/init em ícones); expandir revela HP editável, speed, PB e condições; inventário com um painel por vez (Equipamento \| Posses \| Cosmético) |
+| **Tablet / Desktop** | Aba inicial **Visão geral**; vitais sempre expandidos; inventário com os três painéis; layout multi-coluna |
 
-Header fixo colapsável em mobile é opcional (Fase 4 — polish).
+**Modo combate (toggle explícito):** preferência por personagem em `localStorage` (`rpv.sheet.combatMode.<id>`), sem sync. Ativado pelo menu ⋯ do header. Quando ligado na aba Combate: strip sticky de recursos + vantagem/desvantagem de sessão; ações em foco; Rest / affinity / reminders / casting detalhado em painel “Mais” colapsado. Trocar de aba **não** desliga o modo. Aprofundamento adicional do modo combate fica para um passe futuro.
+
+**Header:** Edit e Undo ficam no menu ⋯; SyncStatusBadge permanece compacto ao lado. Tabs ficam sempre visíveis. No expandido, iniciativa no bloco de vitais abre o auxiliar de rolagem.
+
+**Histórico de rolls na UI:** fora de escopo desta fase (eventos P0 podem existir na infra sem superfície de feed).
 
 ---
 

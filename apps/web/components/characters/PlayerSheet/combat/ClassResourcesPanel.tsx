@@ -79,7 +79,8 @@ export function ClassResourcesPanel({
                         {other.map((entry) => {
                             const displayLabel = formatResourceRefLabel(
                                 entry.ref,
-                                (key) => tResources(key)
+                                (key) => tResources(key),
+                                (key) => tResources.has(key)
                             );
 
                             return (
@@ -103,7 +104,7 @@ export function ClassResourcesPanel({
                                             type="button"
                                             variant="ghost"
                                             size="icon"
-                                            className="size-8"
+                                            className="size-11"
                                             disabled={
                                                 !canAdjustCombatResource(
                                                     entry,
@@ -119,7 +120,7 @@ export function ClassResourcesPanel({
                                             type="button"
                                             variant="ghost"
                                             size="icon"
-                                            className="size-8"
+                                            className="size-11"
                                             disabled={
                                                 !canAdjustCombatResource(
                                                     entry,

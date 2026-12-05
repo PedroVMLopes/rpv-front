@@ -72,7 +72,8 @@ export function SpellSlotsPanel({ stored }: SpellSlotsPanelProps) {
                 <OverviewPanel
                     title={formatResourceRefLabel(
                         pactSlots[0]?.ref ?? "pact-slots",
-                        (key) => tResources(key)
+                        (key) => tResources(key),
+                        (key) => tResources.has(key)
                     )}
                 >
                     <div className="flex min-w-0 flex-wrap items-start gap-2">
@@ -80,7 +81,8 @@ export function SpellSlotsPanel({ stored }: SpellSlotsPanelProps) {
                             const usedCount = entry.max - entry.current;
                             const displayLabel = formatResourceRefLabel(
                                 entry.ref,
-                                (key) => tResources(key)
+                                (key) => tResources(key),
+                                (key) => tResources.has(key)
                             );
 
                             return (

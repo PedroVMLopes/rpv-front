@@ -57,6 +57,20 @@ export function buildAbilityCheckRollRequest(
     };
 }
 
+export function buildInitiativeRollRequest(
+    label: string,
+    modifier: number
+): D20TestRequest {
+    return {
+        kind: "d20_test",
+        id: "initiative",
+        label,
+        die: 20,
+        modifier,
+        appliesTo: "ability_check",
+    };
+}
+
 function toDamageStep(
     diceNotation: string,
     flat: number,
