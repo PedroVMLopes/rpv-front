@@ -17,7 +17,6 @@ import { CharacterCreationSidebar } from "@/components/characters/creation/Chara
 import { CreationIdentityStrip } from "@/components/characters/creation/CreationIdentityStrip";
 import { CreationStepsDrawer } from "@/components/characters/creation/CreationStepsDrawer";
 import { CreationWizardFooter } from "@/components/characters/creation/CreationWizardFooter";
-import { CreationWizardHeader } from "@/components/characters/creation/CreationWizardHeader";
 import { LevelProgressionPage } from "@/components/characters/creation/LevelProgressionPage";
 import { SelectionStepRouter } from "@/components/characters/creation/SelectionStepRouter";
 import { GrantChoicePage } from "@/components/characters/creation/GrantChoicePage";
@@ -510,19 +509,6 @@ export function PlayerCharacterForm({
             <div className="flex h-[calc(100dvh-7.5rem)] min-h-0 flex-col gap-3 overflow-hidden">
                 {header}
 
-                <CreationWizardHeader
-                    stepTitle={stepTitle}
-                    current={stepIndex >= 0 ? stepIndex + 1 : 1}
-                    total={stepCount}
-                    onOpenSteps={() => setMobileNavOpen(true)}
-                >
-                    <CreationIdentityStrip
-                        formValues={formValues}
-                        system={system}
-                        contentLocale={contentLocale}
-                    />
-                </CreationWizardHeader>
-
                 <div className="flex min-h-0 flex-1 flex-col md:flex-row md:items-stretch">
                     {isDesktopSidebar ? (
                         <div className="md:shrink-0 md:overflow-y-auto">{sidebar}</div>
@@ -545,14 +531,24 @@ export function PlayerCharacterForm({
                 </div>
 
                 <CreationWizardFooter
+                    stepTitle={stepTitle}
+                    current={stepIndex >= 0 ? stepIndex + 1 : 1}
+                    total={stepCount}
                     isFirstStep={stepIndex <= 0}
                     isLastStep={Boolean(isLastStep)}
                     isSaving={isSaving}
                     stepHint={stepHint}
+                    onOpenSteps={() => setMobileNavOpen(true)}
                     onBack={handleBack}
                     onNext={handleNext}
                     onSave={() => void handleSave()}
-                />
+                >
+                    <CreationIdentityStrip
+                        formValues={formValues}
+                        system={system}
+                        contentLocale={contentLocale}
+                    />
+                </CreationWizardFooter>
             </div>
         </FormProvider>
     );

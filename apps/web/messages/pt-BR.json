@@ -427,6 +427,13 @@
       "review": "Revisão",
       "level-up-confirm": "Confirmar"
     },
+    "page": {
+      "createTitle": "Criar um novo jogador",
+      "editTitle": "Editar {name}",
+      "levelUpTitle": "Subir de nível — {name}",
+      "cancelAria": "Cancelar e voltar",
+      "systemLabel": "Sistema de regras"
+    },
     "navigation": {
       "back": "Voltar",
       "next": "Avançar",

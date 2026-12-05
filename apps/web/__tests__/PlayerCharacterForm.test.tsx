@@ -48,6 +48,30 @@ function PlayerFormHarness({
 }
 
 describe("PlayerCharacterForm", () => {
+    it("keeps step progress and identity in the footer between navigation controls", async () => {
+        render(<PlayerFormHarness initialStepId="race" />);
+
+        const footer = screen.getByTestId("creation-wizard-footer");
+        expect(
+            within(footer).getByRole("progressbar", { name: /1 of/i })
+        ).toBeInTheDocument();
+        expect(within(footer).getByText(/1 of/i)).toBeInTheDocument();
+        expect(
+            within(footer).getByRole("button", { name: /Race/i })
+        ).toBeInTheDocument();
+        expect(
+            within(footer).getByLabelText("Character so far")
+        ).toBeInTheDocument();
+        const backButtons = within(footer).getAllByRole("button", {
+            name: "Back",
+        });
+        expect(backButtons.length).toBeGreaterThan(0);
+        backButtons.forEach((button) => expect(button).toBeDisabled());
+        expect(
+            within(footer).getAllByRole("button", { name: "Next" }).length
+        ).toBeGreaterThan(0);
+    });
+
     it("allows navigating to any step without prerequisites", async () => {
         render(<PlayerFormHarness initialStepId="class" />);
 

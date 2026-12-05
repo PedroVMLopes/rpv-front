@@ -12,7 +12,9 @@ import { presets } from "@/presets";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { PlayerCharacterForm } from "@/components/characters/PlayerCharacterForm";
+import { CreationPageChrome } from "@/components/characters/creation/CreationPageChrome";
 import { useMemo, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { resolveInitialStepId } from "@/lib/character/creationSteps";
 import {
     resolvePlayerFormGraph,
@@ -39,6 +41,7 @@ function readLevelUpFromParam(
 }
 
 export default function EditPlayer() {
+    const t = useTranslations("characterCreation");
     const params = useParams<{ id: string }>();
     const id = params.id;
     const searchParams = useSearchParams();
@@ -188,15 +191,13 @@ export default function EditPlayer() {
         ? `/characters/player/${id}`
         : "/characters/player";
 
+    const pageTitle = isLevelUp
+        ? t("page.levelUpTitle", { name: character.name })
+        : t("page.editTitle", { name: character.name });
+
     return (
-        <div className="">
-            <Button
-                asChild
-                variant={"destructive"}
-                className="font-semibold mt-2 mb-4"
-            >
-                <Link href={cancelHref}>Cancel</Link>
-            </Button>
+        <div className="flex flex-col gap-3">
+            <CreationPageChrome title={pageTitle} cancelHref={cancelHref} />
             <PlayerCharacterForm
                 mode={formMode}
                 system={characterSystem}
@@ -208,13 +209,6 @@ export default function EditPlayer() {
                 initialStepId={initialStepId}
                 initialFocusKey={initialFocusKey}
                 levelUpFromLevel={levelUpFromLevel}
-                header={
-                    <h1 className="mb-2 text-lg font-bold bg-muted p-1 px-2 rounded">
-                        {isLevelUp
-                            ? `Level up — ${character.name}`
-                            : `Edit ${character.name}`}
-                    </h1>
-                }
             />
         </div>
     );

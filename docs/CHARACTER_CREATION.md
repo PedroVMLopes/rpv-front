@@ -91,7 +91,7 @@ flowchart TD
 
 ### 3.4 Layout de seleção (raça, sub-raça, classe, subclasse)
 
-- O wizard mantém um cabeçalho com o título do passo, o progresso e uma faixa do personagem (nome, raça, classe, antecedente). Voltar e Avançar ficam no pé, visíveis no celular e no desktop. A lista de passos continua livre; no celular ela abre a partir do título.
+- O topo da página (criar/editar/level-up) usa chrome compacto: cancelar (✕), título e, na criação, seletor de sistema. Progresso (`X de Y` + barra), título do passo e faixa de identidade ficam no **rodapé**, entre Voltar e Avançar; no celular esses botões viram setas. A lista de passos continua livre; no celular ela abre a partir do título do passo no rodapé.
 - Opções dispostas em lista no celular e em grade a partir de `md`. Cada card mostra o nome e um fato curto (badges do catálogo, ou o resumo).
 - Tocar o corpo do card **escolhe na hora** e atualiza a prévia. O ícone abre o modal de detalhe sem trocar a escolha; Escolher no modal também aplica. Cancelar só fecha.
 - No celular a opção escolhida aparece numa tira acima da lista. No desktop o painel de descrição e recursos fica ao lado da grade.

@@ -427,6 +427,13 @@
       "review": "Review",
       "level-up-confirm": "Confirm"
     },
+    "page": {
+      "createTitle": "Create a new player",
+      "editTitle": "Edit {name}",
+      "levelUpTitle": "Level up — {name}",
+      "cancelAria": "Cancel and go back",
+      "systemLabel": "Rules system"
+    },
     "navigation": {
       "back": "Back",
       "next": "Next",
