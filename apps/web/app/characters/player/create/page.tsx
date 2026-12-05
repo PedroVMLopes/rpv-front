@@ -17,7 +17,7 @@ import { resolveInitialStepId } from "@/lib/character/creationSteps";
 import { resolveCreationGraph } from "@/lib/character/characterCreationSteps";
 
 export default function CreatePlayer() {
-    const t = useTranslations("characterCreation.page");
+    const t = useTranslations("characterCreation");
     const addCharacter = useCharacterStore((state) => state.addCharacter);
     const contentLocale = useContentLocale((state) => state.contentLocale);
     const router = useRouter();
@@ -78,7 +78,7 @@ export default function CreatePlayer() {
     return (
         <div className="flex flex-col gap-3">
             <CreationPageChrome
-                title={t("createTitle")}
+                title={t("page.createTitle")}
                 cancelHref="/characters/player"
                 system={system}
                 onSystemChange={setSystem}

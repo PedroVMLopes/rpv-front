@@ -41,7 +41,7 @@ function readLevelUpFromParam(
 }
 
 export default function EditPlayer() {
-    const t = useTranslations("characterCreation.page");
+    const t = useTranslations("characterCreation");
     const params = useParams<{ id: string }>();
     const id = params.id;
     const searchParams = useSearchParams();
@@ -192,8 +192,8 @@ export default function EditPlayer() {
         : "/characters/player";
 
     const pageTitle = isLevelUp
-        ? t("levelUpTitle", { name: character.name })
-        : t("editTitle", { name: character.name });
+        ? t("page.levelUpTitle", { name: character.name })
+        : t("page.editTitle", { name: character.name });
 
     return (
         <div className="flex flex-col gap-3">

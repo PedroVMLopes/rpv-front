@@ -23,7 +23,7 @@ export function CreationPageChrome({
     onSystemChange,
     className,
 }: CreationPageChromeProps) {
-    const t = useTranslations("characterCreation.page");
+    const t = useTranslations("characterCreation");
     const showSystem = system !== undefined && onSystemChange !== undefined;
 
     return (
@@ -41,7 +41,7 @@ export function CreationPageChrome({
                 size="icon"
                 className="size-11 shrink-0"
             >
-                <Link href={cancelHref} aria-label={t("cancelAria")}>
+                <Link href={cancelHref} aria-label={t("page.cancelAria")}>
                     <X className="size-5" aria-hidden />
                 </Link>
             </Button>
@@ -52,14 +52,14 @@ export function CreationPageChrome({
 
             {showSystem ? (
                 <label className="flex min-w-0 items-center gap-2">
-                    <span className="sr-only">{t("systemLabel")}</span>
+                    <span className="sr-only">{t("page.systemLabel")}</span>
                     <select
                         className="min-h-11 max-w-[11rem] rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-card-foreground shadow-xs"
                         value={system}
                         onChange={(event) =>
                             onSystemChange(event.target.value as SystemKey)
                         }
-                        aria-label={t("systemLabel")}
+                        aria-label={t("page.systemLabel")}
                     >
                         {Object.entries(presets).map(([key, preset]) => (
                             <option key={key} value={key}>
