@@ -1,7 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
 import { presets, SystemKey } from "@/presets";
 import { createDynamicSchema } from "@/lib/schema/zodDynamic";
 import { applyChoiceValidation } from "@/lib/character/choiceValidation";
@@ -11,12 +9,15 @@ import { useForm } from "react-hook-form";
 import { useCharacterStore } from "@/store/useCharacterStore";
 import { useContentLocale } from "@/store/useContentLocale";
 import { PlayerCharacterForm } from "@/components/characters/PlayerCharacterForm";
+import { CreationPageChrome } from "@/components/characters/creation/CreationPageChrome";
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { resolveInitialStepId } from "@/lib/character/creationSteps";
 import { resolveCreationGraph } from "@/lib/character/characterCreationSteps";
 
 export default function CreatePlayer() {
+    const t = useTranslations("characterCreation.page");
     const addCharacter = useCharacterStore((state) => state.addCharacter);
     const contentLocale = useContentLocale((state) => state.contentLocale);
     const router = useRouter();
@@ -75,43 +76,24 @@ export default function CreatePlayer() {
     }
 
     return (
-        <div>
-            <Button asChild variant={"destructive"} className="font-semibold">
-                <Link href={"/characters/player"}>Cancel</Link>
-            </Button>
-            <div className="mt-4 w-full">
-                <PlayerCharacterForm
-                    mode="create"
-                    system={system}
-                    form={form}
-                    baseFields={baseFields}
-                    statConfig={presetData.statConfig}
-                    contentLocale={contentLocale}
-                    onSave={handleSave}
-                    initialStepId={initialStepId}
-                    initialFocusKey={initialFocusKey}
-                    header={
-                        <>
-                            <h1 className="mb-2 text-lg font-bold bg-muted p-1 px-2 rounded">
-                                Create a New Player
-                            </h1>
-                            <select
-                                className="bg-background font-semibold"
-                                value={system}
-                                onChange={(e) =>
-                                    setSystem(e.target.value as SystemKey)
-                                }
-                            >
-                                {Object.entries(presets).map(([key, preset]) => (
-                                    <option key={key} value={key}>
-                                        {preset.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </>
-                    }
-                />
-            </div>
+        <div className="flex flex-col gap-3">
+            <CreationPageChrome
+                title={t("createTitle")}
+                cancelHref="/characters/player"
+                system={system}
+                onSystemChange={setSystem}
+            />
+            <PlayerCharacterForm
+                mode="create"
+                system={system}
+                form={form}
+                baseFields={baseFields}
+                statConfig={presetData.statConfig}
+                contentLocale={contentLocale}
+                onSave={handleSave}
+                initialStepId={initialStepId}
+                initialFocusKey={initialFocusKey}
+            />
         </div>
     );
 }
