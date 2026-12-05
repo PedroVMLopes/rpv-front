@@ -7,7 +7,6 @@ import type { Locale } from "@rpv/domain";
 import { getClassSubclassLevel } from "@rpv/content";
 import type { SystemKey } from "@/presets";
 import type { PresetStatConfig } from "@/presets/types";
-import { Button } from "@/components/ui/button";
 import { type FieldConfig } from "@/components/forms/DynamicForm";
 import { AbilityScoresField } from "@/components/characters/AbilityScoresField";
 import { HitPointsField } from "@/components/characters/HitPointsField";
@@ -15,7 +14,10 @@ import { ClassResourcesField } from "@/components/characters/ClassResourcesField
 import { CharacterGrantPickers } from "@/components/characters/CharacterGrantPickers";
 import { StartingEquipmentField } from "@/components/characters/StartingEquipmentField";
 import { CharacterCreationSidebar } from "@/components/characters/creation/CharacterCreationSidebar";
+import { CreationIdentityStrip } from "@/components/characters/creation/CreationIdentityStrip";
 import { CreationStepsDrawer } from "@/components/characters/creation/CreationStepsDrawer";
+import { CreationWizardFooter } from "@/components/characters/creation/CreationWizardFooter";
+import { CreationWizardHeader } from "@/components/characters/creation/CreationWizardHeader";
 import { LevelProgressionPage } from "@/components/characters/creation/LevelProgressionPage";
 import { SelectionStepRouter } from "@/components/characters/creation/SelectionStepRouter";
 import { GrantChoicePage } from "@/components/characters/creation/GrantChoicePage";
@@ -42,13 +44,7 @@ import { getCreationProgressionLevel } from "@/lib/character/creationSteps/progr
 import { cn } from "@/lib/utils";
 
 function useMediaQuery(query: string): boolean {
-    const [matches, setMatches] = useState(() => {
-        if (typeof window === "undefined") {
-            return false;
-        }
-
-        return window.matchMedia(query).matches;
-    });
+    const [matches, setMatches] = useState(false);
 
     useEffect(() => {
         const media = window.matchMedia(query);
@@ -371,15 +367,12 @@ export function PlayerCharacterForm({
             graph={creationGraph}
             activeStepId={activeStepId}
             pendingDecisions={pendingDecisions}
-            stepHint={stepHint}
-            isLastStep={Boolean(isLastStep)}
-            isSaving={isSaving}
             onStepSelect={handleStepSelect}
-            onBack={handleBack}
-            onNext={handleNext}
-            onSave={() => void handleSave()}
         />
     );
+
+    const stepIndex = creationGraph.getStepIndex(activeStepId);
+    const stepCount = creationGraph.steps.length;
 
     const stepContent = (() => {
         if (!activeStep) {
@@ -390,7 +383,7 @@ export function PlayerCharacterForm({
             case "selection":
                 return (
                     <div className="flex flex-col gap-4">
-                        <h2 className="text-lg font-bold md:sr-only">{stepTitle}</h2>
+                        <h2 className="sr-only">{stepTitle}</h2>
                         <SelectionStepRouter
                             step={activeStep}
                             form={form}
@@ -413,7 +406,7 @@ export function PlayerCharacterForm({
             case "grant_picks":
                 return (
                     <div className="flex flex-col gap-4">
-                        <h2 className="text-lg font-bold">{stepTitle}</h2>
+                        <h2 className="sr-only">{stepTitle}</h2>
                         <GrantChoicePage
                             form={form}
                             contentLocale={contentLocale}
@@ -426,11 +419,13 @@ export function PlayerCharacterForm({
             case "abilities":
                 return (
                     <div className="flex flex-col gap-4">
+                        <h2 className="sr-only">{stepTitle}</h2>
                         <AbilityScoresField
                             form={form}
                             abilities={statConfig.abilities}
                             statConfig={statConfig}
                             contentLocale={contentLocale}
+                            system={system}
                             mode={mode}
                         />
                         <CharacterGrantPickers
@@ -455,7 +450,7 @@ export function PlayerCharacterForm({
             case "equipment":
                 return (
                     <div className="flex flex-col gap-4">
-                        <h2 className="text-lg font-bold md:sr-only">{stepTitle}</h2>
+                        <h2 className="sr-only">{stepTitle}</h2>
                         {showDeferredLevelsBanner ? (
                             <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-100">
                                 {t("progression.deferredLevels", {
@@ -485,9 +480,7 @@ export function PlayerCharacterForm({
             case "finalize":
                 return (
                     <div className="flex flex-col gap-4">
-                        <h2 className="text-lg font-bold md:sr-only">
-                            {stepTitle}
-                        </h2>
+                        <h2 className="sr-only">{stepTitle}</h2>
                         <div className="flex flex-col gap-4 rounded-lg border bg-muted/30 p-4">
                             <h3 className="text-sm font-bold">
                                 {t("progression.levelUpConfirmTitle", {
@@ -514,29 +507,25 @@ export function PlayerCharacterForm({
 
     return (
         <FormProvider {...form}>
-            <div className="flex flex-col gap-4">
+            <div className="flex h-[calc(100dvh-7.5rem)] min-h-0 flex-col gap-3 overflow-hidden">
                 {header}
 
-                <div className="flex items-center justify-between gap-3 md:hidden">
-                    <div className="min-w-0">
-                        <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                            {t("navigation.currentStep")}
-                        </p>
-                        <p className="truncate font-semibold">{stepTitle}</p>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setMobileNavOpen(true)}
-                    >
-                        {t("navigation.openSteps")}
-                    </Button>
-                </div>
+                <CreationWizardHeader
+                    stepTitle={stepTitle}
+                    current={stepIndex >= 0 ? stepIndex + 1 : 1}
+                    total={stepCount}
+                    onOpenSteps={() => setMobileNavOpen(true)}
+                >
+                    <CreationIdentityStrip
+                        formValues={formValues}
+                        system={system}
+                        contentLocale={contentLocale}
+                    />
+                </CreationWizardHeader>
 
-                <div className="flex flex-col gap-4 md:flex-row md:items-start">
+                <div className="flex min-h-0 flex-1 flex-col md:flex-row md:items-stretch">
                     {isDesktopSidebar ? (
-                        <div className="md:shrink-0">{sidebar}</div>
+                        <div className="md:shrink-0 md:overflow-y-auto">{sidebar}</div>
                     ) : (
                         <CreationStepsDrawer
                             open={mobileNavOpen}
@@ -547,10 +536,23 @@ export function PlayerCharacterForm({
                         </CreationStepsDrawer>
                     )}
 
-                    <div className={cn("min-w-0 flex-1")} key={activeStepId}>
+                    <div
+                        className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto")}
+                        key={activeStepId}
+                    >
                         {stepContent}
                     </div>
                 </div>
+
+                <CreationWizardFooter
+                    isFirstStep={stepIndex <= 0}
+                    isLastStep={Boolean(isLastStep)}
+                    isSaving={isSaving}
+                    stepHint={stepHint}
+                    onBack={handleBack}
+                    onNext={handleNext}
+                    onSave={() => void handleSave()}
+                />
             </div>
         </FormProvider>
     );

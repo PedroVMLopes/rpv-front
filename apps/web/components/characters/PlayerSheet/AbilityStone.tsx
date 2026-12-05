@@ -12,6 +12,11 @@ type AbilityStoneProps = {
     className?: string;
     compact?: boolean;
     children?: ReactNode;
+    /** Replaces the numeric score, used when the value is not assigned yet. */
+    valueLabel?: string;
+    /** Hides the modifier seal. Sheet stones always show it. */
+    hideModifier?: boolean;
+    footer?: ReactNode;
     onRoll?: () => void;
 };
 
@@ -23,19 +28,24 @@ export function AbilityStone({
     className,
     compact = false,
     children,
+    valueLabel,
+    hideModifier = false,
+    footer,
     onRoll,
 }: AbilityStoneProps) {
     const content = (
         <>
-            <span
-                className={cn(
-                    "absolute left-1/2 top-0 z-5 -translate-x-1/2 -translate-y-1/2",
-                    "rounded-lg bg-primary px-2 py-0.5 font-semibold leading-none text-primary-foreground",
-                    "border-2"
-                )}
-            >
-                {formatModifier(modifier)}
-            </span>
+            {hideModifier ? null : (
+                <span
+                    className={cn(
+                        "absolute left-1/2 top-0 z-5 -translate-x-1/2 -translate-y-1/2",
+                        "rounded-lg bg-primary px-2 py-0.5 font-semibold leading-none text-primary-foreground",
+                        "border-2"
+                    )}
+                >
+                    {formatModifier(modifier)}
+                </span>
+            )}
             <span
                 className={cn(
                     "flex items-end justify-center font-bold font-serif tracking-wide leading-none",
@@ -44,7 +54,7 @@ export function AbilityStone({
                         : "flex-1 text-2xl sm:text-3xl"
                 )}
             >
-                {score}
+                {valueLabel ?? score}
             </span>
             <span
                 className={cn(
@@ -55,6 +65,7 @@ export function AbilityStone({
                 {shortLabel}
                 {children}
             </span>
+            {footer}
         </>
     );
 

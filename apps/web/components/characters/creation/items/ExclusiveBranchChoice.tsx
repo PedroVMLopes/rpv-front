@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Maximize2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ContentDetailModel } from "@/lib/content/contentDetail.types";
 import type { ExclusiveBranchSummary } from "@/lib/character/buildExclusiveBranchSummaries";
 import { ContentDetailModal } from "@/components/content/ContentDetailModal";
-import { Button } from "@/components/ui/button";
+import { CreationChoiceRow } from "@/components/characters/creation/CreationChoiceRow";
 import { cn } from "@/lib/utils";
 
 type ExclusiveBranchChoiceProps = {
@@ -85,47 +84,22 @@ export function ExclusiveBranchChoice({
                     const isSelected = branch.branchId === selectedBranchId;
 
                     return (
-                        <div
+                        <CreationChoiceRow
                             key={branch.branchId}
-                            data-testid={`exclusive-branch-${branch.branchId}`}
-                            className={cn(
-                                "flex flex-col gap-2 rounded-xl border-3 border-border bg-popover text-popover-foreground p-3 transition-colors",
-                                isSelected
-                                    ? "bg-primary text-primary-foreground"
-                                    : ""
-                            )}
-                        >
-                            <div className="flex items-start justify-between gap-2">
-                                <button
-                                    type="button"
-                                    className="min-w-0 flex-1 text-left"
-                                    onClick={() => {
-                                        if (isSelected) {
-                                            onSelect("");
-                                            return;
-                                        }
-                                        onSelect(branch.branchId);
-                                    }}
-                                >
-                                    <span className="font-serif font-semibold leading-tight">
-                                        {branch.label}
-                                    </span>
-                                    <span className="mt-1 block text-xs">
-                                        {branch.summary}
-                                    </span>
-                                </button>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="size-8 shrink-0"
-                                    aria-label={t("selection.expandDetails")}
-                                    onClick={() => openBranchDetail(branch)}
-                                >
-                                    <Maximize2 className="size-4" aria-hidden />
-                                </Button>
-                            </div>
-                        </div>
+                            testId={`exclusive-branch-${branch.branchId}`}
+                            selected={isSelected}
+                            title={branch.label}
+                            meta={branch.summary}
+                            expandLabel={t("selection.expandDetails")}
+                            onSelect={() => {
+                                if (isSelected) {
+                                    onSelect("");
+                                    return;
+                                }
+                                onSelect(branch.branchId);
+                            }}
+                            onExpand={() => openBranchDetail(branch)}
+                        />
                     );
                 })}
             </div>

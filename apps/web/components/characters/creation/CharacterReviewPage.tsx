@@ -31,7 +31,7 @@ export function CharacterReviewPage({
 
     return (
         <div className="flex flex-col gap-4">
-            <h2 className="text-lg font-bold md:sr-only">{title}</h2>
+            <h2 className="sr-only">{title}</h2>
             <DynamicForm form={form} fields={stepFields} hideSubmit />
             <div className="flex flex-col gap-4 rounded-lg border bg-muted/30 p-4">
                 <h3 className="text-sm font-bold">{t("combatPreviewTitle")}</h3>

@@ -91,10 +91,12 @@ flowchart TD
 
 ### 3.4 Layout de seleção (raça, sub-raça, classe, subclasse)
 
-- Opções dispostas **lado a lado** ou no melhor layout responsivo que caiba na página (grid de cards).
-- Cada card mostra: nome, descrição resumida, lista de recursos fixos (`GrantPreviewList`).
+- O wizard mantém um cabeçalho com o título do passo, o progresso e uma faixa do personagem (nome, raça, classe, antecedente). Voltar e Avançar ficam no pé, visíveis no celular e no desktop. A lista de passos continua livre; no celular ela abre a partir do título.
+- Opções dispostas em lista no celular e em grade a partir de `md`. Cada card mostra o nome e um fato curto (badges do catálogo, ou o resumo).
+- Tocar o corpo do card **escolhe na hora** e atualiza a prévia. O ícone abre o modal de detalhe sem trocar a escolha; Escolher no modal também aplica. Cancelar só fecha.
+- No celular a opção escolhida aparece numa tira acima da lista. No desktop o painel de descrição e recursos fica ao lado da grade.
 - Grants que são escolhas (`choose > 0`) aparecem como indicador (“você escolherá truques na próxima etapa”) — a escolha em si ocorre na sub-etapa dedicada.
-- Magias/itens fixos ou em pool são **clicáveis** → modal de detalhe (somente leitura na etapa de seleção de raça/classe; selecionáveis nas etapas de pick).
+- Magias e itens de escolha usam a mesma moldura de card. No celular a linha mostra nome e meta curta; a descrição longa fica no modal e, a partir de `md`, no próprio card.
 
 ### 3.5 Ordem: subclasse após truques/magias de classe
 

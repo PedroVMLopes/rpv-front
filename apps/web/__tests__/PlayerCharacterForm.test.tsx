@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -213,10 +213,10 @@ describe("PlayerCharacterForm", () => {
             />
         );
 
-        const sidebar = getCreationSidebar();
+        const footer = screen.getByTestId("creation-wizard-footer");
 
         await user.click(
-            sidebar.getByRole("button", { name: "Save Character" })
+            within(footer).getByRole("button", { name: "Save Character" })
         );
 
         expect(onSave).toHaveBeenCalled();
@@ -372,9 +372,9 @@ describe("PlayerCharacterForm save payload", () => {
             />
         );
 
-        const sidebar = getCreationSidebar();
+        const footer = screen.getByTestId("creation-wizard-footer");
         await user.click(
-            sidebar.getByRole("button", { name: "Save Character" })
+            within(footer).getByRole("button", { name: "Save Character" })
         );
 
         expect(onSave).toHaveBeenCalledWith(

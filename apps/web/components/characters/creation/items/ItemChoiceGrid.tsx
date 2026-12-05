@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Maximize2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { UseFormReturn } from "react-hook-form";
 import { getItem } from "@rpv/content";
@@ -16,7 +15,7 @@ import {
 } from "@/lib/content/buildItemPickContentModel";
 import type { ContentDetailModel } from "@/lib/content/contentDetail.types";
 import { ContentDetailModal } from "@/components/content/ContentDetailModal";
-import { Button } from "@/components/ui/button";
+import { CreationChoiceRow } from "@/components/characters/creation/CreationChoiceRow";
 import type { SystemKey } from "@/presets";
 import { cn } from "@/lib/utils";
 
@@ -185,81 +184,41 @@ export function ItemChoiceGrid({
                                 );
 
                                 return (
-                                    <div
+                                    <CreationChoiceRow
                                         key={`${choice.key}-${option.value}`}
-                                        data-testid={`item-option-${choice.key}-${option.value}`}
-                                        className={cn(
-                                            "flex flex-col gap-2 rounded-xl border-3 border-border bg-popover text-popover-foreground p-3 transition-colors",
-                                            isSelected
-                                                ? "bg-primary text-primary-foreground"
-                                                : "",
-                                            option.disabled &&
-                                                !isSelected &&
-                                                "opacity-50"
-                                        )}
-                                    >
-                                        <div className="flex items-start justify-between gap-2">
-                                            <button
-                                                type="button"
-                                                disabled={
-                                                    option.disabled && !isSelected
-                                                }
-                                                className="min-w-0 flex-1 text-left"
-                                                onClick={() => {
-                                                    if (isSelected) {
-                                                        setGrantPick(
-                                                            form,
-                                                            choice.key,
-                                                            ""
-                                                        );
-                                                        return;
-                                                    }
+                                        testId={`item-option-${choice.key}-${option.value}`}
+                                        selected={isSelected}
+                                        disabled={option.disabled && !isSelected}
+                                        title={option.label}
+                                        meta={
+                                            badges.length > 0
+                                                ? badges.join(" · ")
+                                                : undefined
+                                        }
+                                        expandLabel={t("selection.expandDetails")}
+                                        onSelect={() => {
+                                            if (isSelected) {
+                                                setGrantPick(form, choice.key, "");
+                                                return;
+                                            }
 
-                                                    if (option.disabled) {
-                                                        return;
-                                                    }
+                                            if (option.disabled) {
+                                                return;
+                                            }
 
-                                                    setGrantPick(
-                                                        form,
-                                                        choice.key,
-                                                        option.value
-                                                    );
-                                                }}
-                                            >
-                                                <span className="font-serif font-semibold leading-tight">
-                                                    {option.label}
-                                                </span>
-                                                {badges.length > 0 ? (
-                                                    <span className="mt-1 block text-xs">
-                                                        {badges.join(" · ")}
-                                                    </span>
-                                                ) : null}
-                                            </button>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                className="size-8 shrink-0"
-                                                aria-label={t(
-                                                    "selection.expandDetails"
-                                                )}
-                                                onClick={() =>
-                                                    openOptionDetail(
-                                                        choice,
-                                                        Number.parseInt(
-                                                            option.value,
-                                                            10
-                                                        )
-                                                    )
-                                                }
-                                            >
-                                                <Maximize2
-                                                    className="size-4"
-                                                    aria-hidden
-                                                />
-                                            </Button>
-                                        </div>
-                                    </div>
+                                            setGrantPick(
+                                                form,
+                                                choice.key,
+                                                option.value
+                                            );
+                                        }}
+                                        onExpand={() =>
+                                            openOptionDetail(
+                                                choice,
+                                                Number.parseInt(option.value, 10)
+                                            )
+                                        }
+                                    />
                                 );
                             })}
                         </div>

@@ -72,7 +72,7 @@ export default function Navbar() {
             </nav>
 
             <div className="flex shrink-0 items-center gap-1">
-                <SyncStatusBadge className="mr-1" />
+                <SyncStatusBadge className="mr-1 max-sm:hidden" />
                 <Button
                     asChild
                     variant="ghost"
