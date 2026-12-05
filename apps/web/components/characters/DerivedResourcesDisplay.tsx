@@ -73,7 +73,11 @@ export function DerivedResourcesDisplay({
     }
 
     const formatLabel = (ref: string) =>
-        formatResourceRefLabel(ref, (key) => tResources(key));
+        formatResourceRefLabel(
+            ref,
+            (key) => tResources(key),
+            (key) => tResources.has(key)
+        );
 
     return (
         <div className={compact ? "flex flex-col gap-3" : "flex flex-col gap-4"}>

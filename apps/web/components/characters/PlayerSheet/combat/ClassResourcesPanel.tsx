@@ -79,7 +79,8 @@ export function ClassResourcesPanel({
                         {other.map((entry) => {
                             const displayLabel = formatResourceRefLabel(
                                 entry.ref,
-                                (key) => tResources(key)
+                                (key) => tResources(key),
+                                (key) => tResources.has(key)
                             );
 
                             return (

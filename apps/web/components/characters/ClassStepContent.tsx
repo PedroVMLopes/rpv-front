@@ -75,8 +75,10 @@ export function ClassStepContent({
                                     contentLocale,
                                     (ref) => tAbilities(ref),
                                     (ref) =>
-                                        formatResourceRefLabel(ref, (key) =>
-                                            tResources(key)
+                                        formatResourceRefLabel(
+                                            ref,
+                                            (key) => tResources(key),
+                                            (key) => tResources.has(key)
                                         ),
                                     translateSpellSlots
                                 )}

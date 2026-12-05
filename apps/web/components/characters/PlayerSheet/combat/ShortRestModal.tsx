@@ -138,7 +138,8 @@ export function ShortRestModal({
                                         <span>
                                             {formatResourceRefLabel(
                                                 recovery.ref,
-                                                (key) => tResources(key)
+                                                (key) => tResources(key),
+                                                (key) => tResources.has(key)
                                             )}
                                         </span>
                                         <span className="tabular-nums font-semibold">

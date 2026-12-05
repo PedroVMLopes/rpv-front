@@ -74,7 +74,8 @@ export function CombatResourceStrip({
                     {compactEntries.map((entry) => {
                         const displayLabel = formatResourceRefLabel(
                             entry.ref,
-                            (key) => tResources(key)
+                            (key) => tResources(key),
+                            (key) => tResources.has(key)
                         );
                         const shortLabel =
                             entry.spellLevel !== undefined
