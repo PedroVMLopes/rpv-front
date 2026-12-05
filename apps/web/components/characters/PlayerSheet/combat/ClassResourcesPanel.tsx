@@ -103,7 +103,7 @@ export function ClassResourcesPanel({
                                             type="button"
                                             variant="ghost"
                                             size="icon"
-                                            className="size-8"
+                                            className="size-11"
                                             disabled={
                                                 !canAdjustCombatResource(
                                                     entry,
@@ -119,7 +119,7 @@ export function ClassResourcesPanel({
                                             type="button"
                                             variant="ghost"
                                             size="icon"
-                                            className="size-8"
+                                            className="size-11"
                                             disabled={
                                                 !canAdjustCombatResource(
                                                     entry,

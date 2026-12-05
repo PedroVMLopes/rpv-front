@@ -123,6 +123,7 @@ function CombatActionEntry({
     return (
         <FeatureActionCard
             action={action}
+            characterId={stored.id}
             costLabel={costLabel}
             sourceLabel={sourceLabel}
             hideShortDescription

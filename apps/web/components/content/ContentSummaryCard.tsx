@@ -66,7 +66,7 @@ export function ContentSummaryCard({
                     <Button
                         type="button"
                         variant="ghost"
-                        className="size-6 cursor-pointer"
+                        className="size-11 cursor-pointer"
                         aria-label={expandLabel}
                         onClick={onExpand}
                     >
@@ -104,7 +104,7 @@ export function ContentSummaryCard({
                                         type="button"
                                         variant="secondary"
                                         size="sm"
-                                        className="w-full font-semibold"
+                                        className="min-h-11 w-full font-semibold"
                                         disabled={action.disabled}
                                         onClick={() => onUse?.(action)}
                                     >

@@ -56,7 +56,7 @@ export function CombatActionFilter({
                 type="button"
                 aria-pressed={showAll}
                 className={cn(
-                    "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                    "min-h-11 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                     showAll
                         ? "border border-card-foreground/10 bg-card text-card-foreground shadow-sm"
                         : "text-card-foreground/60 hover:text-card-foreground"
@@ -75,7 +75,7 @@ export function CombatActionFilter({
                         type="button"
                         aria-pressed={pressed}
                         className={cn(
-                            "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                            "min-h-11 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                             pressed
                                 ? "border border-card-foreground/10 bg-card text-card-foreground shadow-sm"
                                 : "text-card-foreground/60 hover:text-card-foreground"

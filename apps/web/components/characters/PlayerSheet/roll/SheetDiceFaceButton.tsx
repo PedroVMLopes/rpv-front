@@ -22,7 +22,10 @@ export function SheetDiceFaceButton({
             size="sm"
             variant={selected ? "default" : "secondary"}
             aria-pressed={selected}
-            className={cn("border-2 font-semibold", className)}
+            className={cn(
+                "min-h-11 border-2 font-semibold sm:min-h-9",
+                className
+            )}
             {...props}
         />
     );

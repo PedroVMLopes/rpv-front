@@ -6,6 +6,7 @@ import {
     useContext,
     useMemo,
     useReducer,
+    useState,
     type ReactNode,
 } from "react";
 import type { DieSides } from "@/lib/roll/diceRoll";
@@ -55,6 +56,8 @@ type RollAssistantContextValue = {
     state: RollAssistantState;
     characterId?: string;
     hasInspirationAvailable: boolean;
+    /** Session preference; survives assistant close. */
+    sessionD20RollMode: D20RollMode;
     openManualRoll: () => void;
     openRollRequest: (request: RollRequest) => void;
     selectDie: (sides: DieSides) => void;
@@ -383,6 +386,8 @@ export function RollAssistantProvider({
     characterId,
 }: RollAssistantProviderProps) {
     const [state, dispatch] = useReducer(reducer, initialState);
+    const [sessionD20RollMode, setSessionD20RollMode] =
+        useState<D20RollMode>("normal");
 
     const character = useCharacterStore((store) =>
         characterId
@@ -399,7 +404,7 @@ export function RollAssistantProvider({
 
     const openRollRequest = useCallback(
         (request: RollRequest) => {
-            let d20RollMode: D20RollMode = "normal";
+            let d20RollMode: D20RollMode = sessionD20RollMode;
             let extraDice: number[] = [];
 
             if (characterId) {
@@ -411,7 +416,12 @@ export function RollAssistantProvider({
                     currentCharacter?.system ?? "dnd"
                 );
                 const appliesTo = appliesToOf(request);
-                d20RollMode = defaultAdvantageMode(effects, appliesTo);
+                const conditionMode = defaultAdvantageMode(effects, appliesTo);
+                // Conditions override session preference when they force a mode.
+                d20RollMode =
+                    conditionMode !== "normal"
+                        ? conditionMode
+                        : sessionD20RollMode;
                 extraDice = extraDiceSidesFor(effects, appliesTo);
             }
 
@@ -422,7 +432,7 @@ export function RollAssistantProvider({
                 extraDice,
             });
         },
-        [characterId]
+        [characterId, sessionD20RollMode]
     );
 
     const selectDie = useCallback((sides: DieSides) => {
@@ -430,6 +440,7 @@ export function RollAssistantProvider({
     }, []);
 
     const setD20RollMode = useCallback((mode: D20RollMode) => {
+        setSessionD20RollMode(mode);
         dispatch({ type: "set_d20_roll_mode", mode });
     }, []);
 
@@ -451,6 +462,7 @@ export function RollAssistantProvider({
             state,
             characterId,
             hasInspirationAvailable,
+            sessionD20RollMode,
             openManualRoll,
             openRollRequest,
             selectDie,
@@ -463,6 +475,7 @@ export function RollAssistantProvider({
             state,
             characterId,
             hasInspirationAvailable,
+            sessionD20RollMode,
             openManualRoll,
             openRollRequest,
             selectDie,
