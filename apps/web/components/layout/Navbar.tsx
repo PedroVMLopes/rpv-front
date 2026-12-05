@@ -31,6 +31,9 @@ export default function Navbar() {
     const isHomeActive = isRouteActive(pathname, "/");
     const isCharactersActive = isRouteActive(pathname, "/characters");
     const isEncountersActive = isRouteActive(pathname, "/encounters");
+    const isCampaignsActive =
+        isRouteActive(pathname, "/campaigns") ||
+        isRouteActive(pathname, "/join");
     const isUserActive = isRouteActive(pathname, "/user");
 
     return (
@@ -63,6 +66,12 @@ export default function Navbar() {
                     {t("characters")}
                 </Link>
 
+                <Link
+                    href="/campaigns"
+                    className={navLinkClassName(isCampaignsActive)}
+                >
+                    {t("campaigns")}
+                </Link>
                 <Link
                     href="/encounters"
                     className={navLinkClassName(isEncountersActive)}

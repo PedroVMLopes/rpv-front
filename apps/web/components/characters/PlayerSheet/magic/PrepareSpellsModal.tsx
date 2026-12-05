@@ -18,7 +18,7 @@ import {
 import { readPreparedSpells } from "@/lib/character/castableSpells";
 import { computePreparedSpellQuotaForStored } from "@/lib/character/preparedSpellQuota";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
-import { useCharacterStore } from "@/store/useCharacterStore";
+import { selectStoredCharacter, useCharacterStore } from "@/store/useCharacterStore";
 import { useContentLocale } from "@/store/useContentLocale";
 
 type PrepareSpellsModalProps = {
@@ -39,7 +39,7 @@ export function PrepareSpellsModal({
 
     const liveStored =
         useCharacterStore((state) =>
-            state.characters.find((character) => character.id === stored.id)
+            selectStoredCharacter(state, stored.id)
         ) ?? stored;
 
     const pool = useMemo(

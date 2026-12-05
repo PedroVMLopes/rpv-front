@@ -16,6 +16,7 @@ import {
     GUEST_NAMESPACE,
     type DehydratedCharacterBundle,
     type LocalCharacterRow,
+    type LocalRosterLink,
     type LocalCharacterSelections,
     type LocalConditionRow,
     type LocalInventoryRow,
@@ -657,6 +658,51 @@ export function createSupabaseSyncTransport(
         return bundles;
     }
 
+    async function pullRosterLinks(): Promise<LocalRosterLink[]> {
+        const [members, sessions, campaigns] = await Promise.all([
+            unwrap(
+                await client
+                    .from("session_members")
+                    .select("character_id, user_id, session_id"),
+                "session_members"
+            ),
+            unwrap(
+                await client
+                    .from("sessions")
+                    .select("id, campaign_id, status, deleted_at")
+                    .is("deleted_at", null),
+                "sessions"
+            ),
+            unwrap(
+                await client
+                    .from("campaigns")
+                    .select("id, is_solo, deleted_at")
+                    .eq("is_solo", false)
+                    .is("deleted_at", null),
+                "campaigns"
+            ),
+        ]);
+
+        const sessionById = new Map(sessions.map((session) => [session.id, session]));
+        const campaignIds = new Set(campaigns.map((campaign) => campaign.id));
+        const links: LocalRosterLink[] = [];
+        for (const member of members) {
+            if (!member.character_id) continue;
+            const session = sessionById.get(member.session_id);
+            if (!session || session.status !== "active" || session.deleted_at) {
+                continue;
+            }
+            if (!campaignIds.has(session.campaign_id)) continue;
+            links.push({
+                characterId: member.character_id,
+                campaignId: session.campaign_id,
+                sessionId: session.id,
+                userId: member.user_id,
+            });
+        }
+        return links;
+    }
+
     async function pullChangesSince(
         params: PullChangesParams
     ): Promise<PullChangesResult> {
@@ -665,8 +711,23 @@ export function createSupabaseSyncTransport(
             pullRolls(params.afterRollSeq),
         ]);
 
+        let rosterLinks: LocalRosterLink[] = [];
+        let rosterQuerySucceeded = false;
+        try {
+            rosterLinks = await pullRosterLinks();
+            rosterQuerySucceeded = true;
+        } catch {
+            rosterLinks = [];
+            rosterQuerySucceeded = false;
+        }
+
         const referencedIds = [
-            ...new Set(events.map((remote) => remote.event.characterId)),
+            ...new Set([
+                ...events.map((remote) => remote.event.characterId),
+                ...(rosterQuerySucceeded
+                    ? rosterLinks.map((link) => link.characterId)
+                    : []),
+            ]),
         ];
         const isInitialPull = params.afterEventSeq === 0;
 
@@ -706,6 +767,8 @@ export function createSupabaseSyncTransport(
             deletedCharacterIds,
             maxEventSeq,
             maxRollSeq,
+            rosterLinks,
+            rosterQuerySucceeded,
         };
     }
 

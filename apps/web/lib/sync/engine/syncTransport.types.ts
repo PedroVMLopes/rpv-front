@@ -10,6 +10,7 @@
 import type {
     DehydratedCharacterBundle,
     LocalNoteRow,
+    LocalRosterLink,
 } from "@/lib/localDb";
 import type { GameEvent, RollLogEntry } from "@/lib/sync/events";
 
@@ -52,6 +53,12 @@ export interface PullChangesResult {
     deletedCharacterIds: string[];
     maxEventSeq: number;
     maxRollSeq: number;
+    /**
+     * Seats on non-solo campaigns the caller can read. Absent or failed
+     * queries must not prune local characters.
+     */
+    rosterLinks?: LocalRosterLink[];
+    rosterQuerySucceeded?: boolean;
 }
 
 export interface SyncRemoteTransport {

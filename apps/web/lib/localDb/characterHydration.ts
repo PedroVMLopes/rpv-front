@@ -493,6 +493,35 @@ function groupBy<T>(rows: T[], key: (row: T) => string): Map<string, T[]> {
     return grouped;
 }
 
+/** Owner of each local character row, including ones hydration skips. */
+export async function loadCharacterOwnerMap(
+    db: RpvLocalDb
+): Promise<Record<string, string>> {
+    const rows = await db.characters.toArray();
+    const owners: Record<string, string> = {};
+    for (const row of rows) owners[row.id] = row.ownerId;
+    return owners;
+}
+
+/**
+ * Removes one character and its child rows. Must run inside a transaction
+ * that already includes the character tables, events, rolls and the outbox.
+ */
+export async function deleteLocalCharacterRows(
+    db: RpvLocalDb,
+    characterId: string
+): Promise<void> {
+    await db.characters.delete(characterId);
+    await db.inventories.delete(characterId);
+    await db.sessionStates.delete(characterId);
+    await db.resources.where("characterId").equals(characterId).delete();
+    await db.conditions.where("characterId").equals(characterId).delete();
+    await db.notes.where("characterId").equals(characterId).delete();
+    await db.localEvents.where("characterId").equals(characterId).delete();
+    await db.rollLogs.where("characterId").equals(characterId).delete();
+    await db.outbox.where("characterId").equals(characterId).delete();
+}
+
 /** One `'r'` transaction, one full scan per table (no N+1). */
 export function loadAllHydratedCharacters(
     db: RpvLocalDb

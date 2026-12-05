@@ -28,7 +28,8 @@ import {
     findNextUndoableEvent,
     type GameEvent,
 } from "@/lib/sync/events";
-import { useCharacterStore } from "@/store/useCharacterStore";
+import { selectStoredCharacter, useCharacterStore } from "@/store/useCharacterStore";
+import { useSheetCapabilities } from "./SheetAccess";
 import { useContentLocale } from "@/store/useContentLocale";
 import { cn } from "@/lib/utils";
 import { CombatStatsBlock } from "./CombatStatsBlock";
@@ -83,6 +84,7 @@ type PlayerSheetHeaderProps = {
     showMagic?: boolean;
     combatMode?: boolean;
     onCombatModeChange?: (next: boolean) => void;
+    backHref?: string;
 };
 
 const EMPTY_CONDITIONS: string[] = [];
@@ -95,6 +97,7 @@ export function PlayerSheetHeader({
     showMagic = true,
     combatMode = false,
     onCombatModeChange,
+    backHref = "/characters/player",
 }: PlayerSheetHeaderProps) {
     const t = useTranslations("playerSheet");
     const tCharacter = useTranslations("character");
@@ -103,6 +106,7 @@ export function PlayerSheetHeader({
     const tResources = useTranslations("classResources");
     const contentLocale = useContentLocale((state) => state.contentLocale);
     const isMdUp = useIsMdUp();
+    const { canUndo, canEditBuild, canEditConcentration } = useSheetCapabilities();
     const [vitalsExpanded, setVitalsExpanded] = useState(false);
     const showExpandedVitals = isMdUp || vitalsExpanded;
 
@@ -122,24 +126,20 @@ export function PlayerSheetHeader({
     );
     const concentratingOn = useCharacterStore(
         (state) =>
-            state.characters.find((c) => c.id === stored.id)?.session
-                ?.concentratingOn
+            selectStoredCharacter(state, stored.id)?.session?.concentratingOn
     );
     const activeConditions = useCharacterStore(
         (state) =>
-            state.characters.find((c) => c.id === stored.id)?.session
+            selectStoredCharacter(state, stored.id)?.session
                 ?.activeConditions ?? EMPTY_CONDITIONS
     );
     const exhaustion = useCharacterStore(
         (state) =>
-            state.characters.find((c) => c.id === stored.id)?.session
-                ?.exhaustion ?? 0
+            selectStoredCharacter(state, stored.id)?.session?.exhaustion ?? 0
     );
     const currentHp = useCharacterStore(
         (state) =>
-            state.characters.find((c) => c.id === stored.id)?.resources[
-                HP_RESOURCE
-            ] ?? 0
+            selectStoredCharacter(state, stored.id)?.resources[HP_RESOURCE] ?? 0
     );
     const resolved = getResolvedStats(stored.id);
 
@@ -223,11 +223,13 @@ export function PlayerSheetHeader({
         <button
             type="button"
             className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary"
-            onClick={() =>
+            disabled={!canEditConcentration}
+            onClick={() => {
+                if (!canEditConcentration) return;
                 setCharacterSession(stored.id, {
                     concentratingOn: null,
-                })
-            }
+                });
+            }}
             aria-label={t("combat.stopConcentrating")}
         >
             <span className="truncate">{concentratingLabel}</span>
@@ -255,12 +257,15 @@ export function PlayerSheetHeader({
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                    <Link href={`/characters/player/edit/${stored.id}`}>
-                        <FaGear className="size-4" aria-hidden />
-                        {t("edit")}
-                    </Link>
-                </DropdownMenuItem>
+                {canEditBuild ? (
+                    <DropdownMenuItem asChild>
+                        <Link href={`/characters/player/edit/${stored.id}`}>
+                            <FaGear className="size-4" aria-hidden />
+                            {t("edit")}
+                        </Link>
+                    </DropdownMenuItem>
+                ) : null}
+                {canUndo ? (
                 <DropdownMenuItem
                     disabled={!nextUndoableEvent}
                     onSelect={() => {
@@ -272,6 +277,7 @@ export function PlayerSheetHeader({
                         ? t("undo.button")
                         : t("undo.nothingToUndo")}
                 </DropdownMenuItem>
+                ) : null}
                 {onCombatModeChange ? (
                     <DropdownMenuItem
                         onSelect={() => {
@@ -298,7 +304,7 @@ export function PlayerSheetHeader({
                         className="size-9 shrink-0 md:size-11"
                         aria-label={t("back")}
                     >
-                        <Link href="/characters/player">
+                        <Link href={backHref}>
                             <FaArrowLeft />
                         </Link>
                     </Button>

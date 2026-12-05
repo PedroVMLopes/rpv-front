@@ -35,7 +35,7 @@ import {
 } from "@/lib/roll/buildRollRequest";
 import { ContentActionCard } from "@/components/content/ContentActionCard";
 import { useRollAssistant } from "../roll/RollAssistantProvider";
-import { useCharacterStore } from "@/store/useCharacterStore";
+import { selectStoredCharacter, useCharacterStore } from "@/store/useCharacterStore";
 import { useContentLocale } from "@/store/useContentLocale";
 import { InventoryAttuneButton } from "./InventoryAttuneButton";
 import { InventoryEquipMenu } from "./InventoryEquipMenu";
@@ -361,10 +361,10 @@ export function InventoryItemContentCard({
                 spendItemCharges(stored.id, instanceId, amount),
             applyCondition: (conditionRef) => {
                 const current =
-                    useCharacterStore
-                        .getState()
-                        .characters.find((c) => c.id === stored.id)?.session
-                        ?.activeConditions ?? [];
+                    selectStoredCharacter(
+                        useCharacterStore.getState(),
+                        stored.id
+                    )?.session?.activeConditions ?? [];
                 if (current.includes(conditionRef)) {
                     return;
                 }

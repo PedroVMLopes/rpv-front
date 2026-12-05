@@ -19,7 +19,7 @@ import { getHitDicePool } from "@/lib/character/hitDice";
 import { formatResourceRefLabel } from "@/lib/character/resourceLabels";
 import { getSystemRules } from "@/lib/character/systemRules";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
-import { useCharacterStore } from "@/store/useCharacterStore";
+import { selectStoredCharacter, useCharacterStore } from "@/store/useCharacterStore";
 import { sheetInset } from "../playerSheetSurfaces";
 import { cn } from "@/lib/utils";
 
@@ -46,7 +46,7 @@ export function ShortRestModal({
     const getResolvedStats = useCharacterStore((state) => state.getResolvedStats);
     const live = useCharacterStore(
         (state) =>
-            state.characters.find((character) => character.id === stored.id) ??
+            selectStoredCharacter(state, stored.id) ??
             stored
     );
     const [pickingDie, setPickingDie] = useState(false);

@@ -184,3 +184,99 @@ export function startRealtimeSession(
         },
     };
 }
+
+export interface CampaignPresenceOptions {
+    campaignId: string;
+    userId: string;
+    displayName?: string;
+    onPeersChange?: (peers: RealtimePeer[]) => void;
+    client?: SupabaseBrowserClient;
+    now?: () => string;
+}
+
+/**
+ * Presence for one shared campaign. Does not listen to postgres changes:
+ * the solo workspace channel remains the pull hint.
+ */
+export function startCampaignPresence(
+    options: CampaignPresenceOptions
+): RealtimeSessionHandle {
+    const client = options.client ?? getSupabaseBrowserClient();
+    const now = options.now ?? (() => new Date().toISOString());
+    const topic = `rpv:campaign:${options.campaignId}`;
+    let disposed = false;
+
+    const channel: RealtimeChannel = client.channel(topic, {
+        config: { presence: { key: options.userId } },
+    });
+
+    channel.on("presence", { event: "sync" }, () => {
+        if (disposed) return;
+        options.onPeersChange?.(
+            collectPeers(
+                channel.presenceState() as unknown as Record<
+                    string,
+                    PresencePayload[]
+                >,
+                options.userId
+            )
+        );
+    });
+
+    channel.subscribe((status) => {
+        if (disposed || status !== "SUBSCRIBED") return;
+        void channel
+            .track({
+                userId: options.userId,
+                displayName: options.displayName ?? "",
+                onlineAt: now(),
+            })
+            .catch(() => undefined);
+    });
+
+    return {
+        dispose: () => {
+            if (disposed) return;
+            disposed = true;
+            void Promise.resolve(channel.untrack()).catch(() => undefined);
+            void Promise.resolve(client.removeChannel(channel)).catch(
+                () => undefined
+            );
+        },
+    };
+}
+
+/** Refetch hint when the roster of one session changes. RLS still applies. */
+export function subscribeSessionRoster(
+    sessionId: string,
+    onChange: () => void,
+    client?: SupabaseBrowserClient
+): RealtimeSessionHandle {
+    const supabase = client ?? getSupabaseBrowserClient();
+    let disposed = false;
+    const channel = supabase
+        .channel(`rpv:roster:${sessionId}`)
+        .on(
+            "postgres_changes",
+            {
+                event: "*",
+                schema: "public",
+                table: "session_members",
+                filter: `session_id=eq.${sessionId}`,
+            },
+            () => {
+                if (!disposed) onChange();
+            }
+        )
+        .subscribe();
+
+    return {
+        dispose: () => {
+            if (disposed) return;
+            disposed = true;
+            void Promise.resolve(supabase.removeChannel(channel)).catch(
+                () => undefined
+            );
+        },
+    };
+}

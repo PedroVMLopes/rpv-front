@@ -12,7 +12,8 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useCharacterStore } from "@/store/useCharacterStore";
+import { selectStoredCharacter, useCharacterStore } from "@/store/useCharacterStore";
+import { useSheetCapabilities } from "@/components/characters/PlayerSheet/SheetAccess";
 import { cn } from "@/lib/utils";
 import { getSystemRules } from "@/lib/character/systemRules";
 import { buildDeathSaveRollRequest } from "@/lib/roll/buildRollRequest";
@@ -42,9 +43,10 @@ export function HitPointsControl({
     );
     const getResolvedStats = useCharacterStore((state) => state.getResolvedStats);
     const stored = useCharacterStore((state) =>
-        state.characters.find((character) => character.id === characterId)
+        selectStoredCharacter(state, characterId)
     );
     const rollAssistant = useOptionalRollAssistant();
+    const { canEditVitals, canEditDeathSaves } = useSheetCapabilities();
 
     const currentHp = stored?.resources[HP_RESOURCE] ?? 0;
     const tempHp = stored?.session?.tempHp ?? 0;
@@ -146,7 +148,7 @@ export function HitPointsControl({
         />
     );
 
-    const tempRow = hasVitality ? (
+    const tempRow = hasVitality && canEditVitals ? (
         <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase">
                 {t("vitality.tempHp")}
@@ -184,7 +186,7 @@ export function HitPointsControl({
     ) : null;
 
     const deathSaveBlock =
-        showDeathSaves && stored ? (
+        showDeathSaves && stored && canEditDeathSaves ? (
             <DeathSavePips
                 hp={currentHp}
                 saves={deathSaves ?? undefined}
@@ -225,6 +227,7 @@ export function HitPointsControl({
                             ) : null}
                         </p>
                     </div>
+                    {canEditVitals ? (
                     <div className="flex flex-row items-center gap-1">
                         <Tooltip delayDuration={500}>
                             <TooltipTrigger asChild>
@@ -260,8 +263,9 @@ export function HitPointsControl({
                             </TooltipContent>
                         </Tooltip>
                     </div>
+                    ) : null}
                 </div>
-                {showSlider ? (
+                {showSlider && canEditVitals ? (
                     <HealthSlider
                         className="mt-1 px-1"
                         max={sliderMax}
@@ -300,7 +304,7 @@ export function HitPointsControl({
                 </span>
             </div>
 
-            {showSlider ? (
+            {showSlider && canEditVitals ? (
                 <HealthSlider
                     max={sliderMax}
                     step={1}
@@ -310,6 +314,7 @@ export function HitPointsControl({
                 />
             ) : null}
 
+            {canEditVitals ? (
             <div className="flex items-center gap-1.5">
                 <Button
                     type="button"
@@ -331,6 +336,7 @@ export function HitPointsControl({
                     {t("damage")}
                 </Button>
             </div>
+            ) : null}
             {tempRow}
             {deathSaveBlock}
         </div>

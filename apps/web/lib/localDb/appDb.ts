@@ -161,6 +161,14 @@ export interface RollLogOutboxItem extends OutboxItemBase {
 
 export type OutboxItem = GameEventOutboxItem | RollLogOutboxItem;
 
+/** A character linked to a non-solo campaign seat. Not a rules concept. */
+export interface LocalRosterLink {
+    characterId: string;
+    campaignId: string;
+    sessionId: string;
+    userId: string;
+}
+
 export interface LocalSyncMetaRow {
     key: typeof SYNC_META_KEY;
     deviceId: string;
@@ -169,6 +177,8 @@ export interface LocalSyncMetaRow {
     defaultCampaignId: string | null;
     defaultSessionId: string | null;
     legacyMigratedAt: string | null;
+    /** Last successful roster pull. Omitted until the first one. */
+    rosterLinks?: LocalRosterLink[];
 }
 
 /* -------------------------------------------------------------------------- */
