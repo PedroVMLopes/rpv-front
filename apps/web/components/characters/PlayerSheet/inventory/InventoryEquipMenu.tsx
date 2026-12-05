@@ -33,8 +33,8 @@ type InventoryEquipMenuProps = {
     row: InventoryDisplayRow;
     stored: StoredCharacter;
     inventory: CharacterInventory;
-    /** Slightly larger trigger for modal footer. */
-    size?: "card" | "footer";
+    /** Slightly larger trigger for modal footer. Status sits under the item name. */
+    size?: "card" | "footer" | "status";
 };
 
 export function InventoryEquipMenu({
@@ -107,7 +107,9 @@ export function InventoryEquipMenu({
                     className={
                         size === "footer"
                             ? "h-9 shrink-0 px-3 text-sm font-semibold"
-                            : "h-6 shrink-0 px-1.5 text-xs font-semibold"
+                            : size === "status"
+                              ? "h-auto justify-start px-0 py-0 text-xs font-medium"
+                              : "h-8 shrink-0 px-2 text-xs font-semibold"
                     }
                     aria-label={
                         row.equipped ? t("equippedBadge") : t("equip")

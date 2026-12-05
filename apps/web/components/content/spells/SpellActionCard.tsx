@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import type { StatKey } from "@rpv/domain";
@@ -24,14 +24,12 @@ import type {
     ContentUseActionSpec,
 } from "@/lib/content/contentDetail.types";
 import { ContentActionCard } from "../ContentActionCard";
-import { Button } from "@/components/ui/button";
 
 type SpellActionCardProps = {
     stored: StoredCharacter;
     spell: SpellAction;
     spellcastingAbility?: StatKey | null;
     openRollRequest: (request: RollRequest) => void;
-    hideShortDescription?: boolean;
     /** When false, card is read-only (known but unprepared). Defaults to true. */
     castable?: boolean;
 };
@@ -91,7 +89,6 @@ export function SpellActionCard({
     spell,
     spellcastingAbility,
     openRollRequest,
-    hideShortDescription,
     castable = true,
 }: SpellActionCardProps) {
     const tContentDetail = useTranslations("contentDetail");
@@ -115,15 +112,7 @@ export function SpellActionCard({
     );
     const concentrating = concentratingOn?.slug === spell.slug;
     const baseLevel = spellBaseLevel(spell, catalogEntry?.levelInt);
-    const persistedSlot = concentratingOn?.slotLevel;
-    const [draftSlotLevel, setDraftSlotLevel] = useState(
-        concentrating && persistedSlot !== undefined ? persistedSlot : baseLevel
-    );
-    const slotLevel = concentrating
-        ? (persistedSlot ?? draftSlotLevel)
-        : draftSlotLevel;
-    const canUpcast =
-        (catalogEntry?.levelInt ?? spell.levelInt ?? 0) > 0;
+    const canUpcast = (catalogEntry?.levelInt ?? spell.levelInt ?? 0) > 0;
 
     const formatters = useMemo<SpellContentFormatters>(
         () => ({
@@ -174,31 +163,35 @@ export function SpellActionCard({
         tMagic,
     ]);
 
-    const setConcentration = (nextSlot: number | undefined) => {
-        setCharacterSession(stored.id, {
-            concentratingOn: {
-                slug: spell.slug,
-                ...(nextSlot !== undefined ? { slotLevel: nextSlot } : {}),
-            },
-        });
-    };
-
-    const clearConcentration = () => {
-        setCharacterSession(stored.id, { concentratingOn: null });
-    };
-
     const handleUse = (useAction: ContentUseActionSpec) => {
         if (!castable || useAction.disabled) {
             return;
         }
 
         if (useAction.kind === "cast") {
-            const ritualLabel =
-                useAction.role === "ritual" ? tCombat("castAsRitual") : null;
+            const ritual = useAction.role === "ritual";
+
+            if (catalogEntry?.requiresConcentration && canUpcast) {
+                openRollRequest({
+                    kind: "spell_cast",
+                    id: `spell-cast:${spell.slug}`,
+                    label: spell.name,
+                    characterId: stored.id,
+                    spellSlug: spell.slug,
+                    baseLevel,
+                    maxLevel: 9,
+                    ritual,
+                });
+                return;
+            }
+
+            const ritualLabel = ritual ? tCombat("castAsRitual") : null;
             toast(ritualLabel ? `${spell.name} (${ritualLabel})` : spell.name);
 
             if (catalogEntry?.requiresConcentration) {
-                setConcentration(canUpcast ? slotLevel : undefined);
+                setCharacterSession(stored.id, {
+                    concentratingOn: { slug: spell.slug },
+                });
             }
             return;
         }
@@ -221,57 +214,6 @@ export function SpellActionCard({
         }
     };
 
-    const handleSlotChange = (next: number) => {
-        setDraftSlotLevel(next);
-        if (concentrating) {
-            setConcentration(next);
-        }
-    };
-
-    const afterContent =
-        castable && (catalogEntry?.requiresConcentration || canUpcast) ? (
-            <div className="flex flex-col gap-2">
-                {canUpcast ? (
-                    <label className="flex items-center justify-between gap-2 text-sm">
-                        <span>{tCombat("upcastSlot")}</span>
-                        <select
-                            className="rounded-md border bg-muted text-muted-foreground px-2 py-1 text-sm"
-                            value={slotLevel}
-                            onChange={(event) =>
-                                handleSlotChange(Number(event.target.value))
-                            }
-                            aria-label={tCombat("upcastSlot")}
-                        >
-                            {Array.from(
-                                { length: 10 - baseLevel },
-                                (_, index) => baseLevel + index
-                            ).map((level) => (
-                                <option key={level} value={level}>
-                                    {tCombat("slotLevel", { level })}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                ) : null}
-                {catalogEntry?.requiresConcentration ? (
-                    concentrating ? (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={clearConcentration}
-                        >
-                            {tCombat("stopConcentrating")}
-                        </Button>
-                    ) : (
-                        <p className="text-xs text-muted-foreground">
-                            {tCombat("concentrationHint")}
-                        </p>
-                    )
-                ) : null}
-            </div>
-        ) : null;
-
     const canUse =
         Boolean(summary.useActions?.length) || Boolean(summary.useAction);
 
@@ -281,8 +223,6 @@ export function SpellActionCard({
             detail={detail}
             expandLabel={tContentDetail("expand", { title: spell.name })}
             onUse={canUse ? handleUse : undefined}
-            hideShortDescription={hideShortDescription}
-            afterContent={afterContent}
             className={castable ? undefined : "opacity-60"}
         />
     );

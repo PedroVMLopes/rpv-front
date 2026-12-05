@@ -135,7 +135,7 @@ export function MagicSpellbookPanel({
             <div className="flex flex-col gap-4">
                 {cantrips.length > 0 ? (
                     <ActionsCollapsible title={t("cantrips")} defaultOpen>
-                        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <ul className="flex flex-col gap-1">
                             {cantrips.map((entry) => (
                                 <li key={entry.spell.id} className="min-w-0">
                                     <SpellActionCard
@@ -187,7 +187,7 @@ export function MagicSpellbookPanel({
                                     {t("noSpellsAtLevel", { level })}
                                 </p>
                             ) : (
-                                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <ul className="flex flex-col gap-1">
                                     {levelSpells.map((levelEntry) => (
                                         <li
                                             key={levelEntry.spell.id}

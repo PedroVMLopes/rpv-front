@@ -76,7 +76,7 @@ function renderInventory() {
 }
 
 function cardForName(name: string) {
-    const heading = screen.getByRole("heading", { name });
+    const heading = screen.getByRole("button", { name: `Expand ${name}` });
     const card = heading.closest("[data-testid^='inventory-card-']");
     if (!card || !(card instanceof HTMLElement)) {
         throw new Error(`No card for ${name}`);

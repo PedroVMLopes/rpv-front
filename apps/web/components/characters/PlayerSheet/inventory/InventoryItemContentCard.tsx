@@ -416,6 +416,15 @@ export function InventoryItemContentCard({
         deleteInventoryItem(stored.id, { slug: row.slug });
     };
 
+    const equippedStatus =
+        row.equipped && showEquipMenu ? (
+            <InventoryEquipMenu
+                row={row}
+                stored={stored}
+                inventory={inventory}
+                size="status"
+            />
+        ) : null;
     const equipMenuCard =
         showEquipMenu || needsAttunement ? (
             <>
@@ -427,7 +436,7 @@ export function InventoryItemContentCard({
                         size="card"
                     />
                 ) : null}
-                {showEquipMenu ? (
+                {showEquipMenu && !row.equipped ? (
                     <InventoryEquipMenu
                         row={row}
                         stored={stored}
@@ -470,6 +479,7 @@ export function InventoryItemContentCard({
                     : undefined
             }
             headerActions={equipMenuCard}
+            belowTitle={equippedStatus}
             quantityHandlers={{
                 onAdjustQuantity: handleAdjustQuantity,
                 canDecrementQuantity: displayQuantity > 0,

@@ -611,6 +611,7 @@
       "attackPairTitleAdvantage": "{label} — ataque d20 {modifier} — rola duas vezes, usa o maior ({index}/{of})",
       "attackPairTitleDisadvantage": "{label} — ataque d20 {modifier} — rola duas vezes, usa o menor ({index}/{of})",
       "attackPairTitleInspiration": "{label} — ataque d20 {modifier} — gasta Inspiração, usa o maior ({index}/{of})",
+      "confirmCast": "Conjurar",
       "modeHint": {
         "normal": "Rola o d20 uma vez.",
         "advantage": "Rola duas vezes e utiliza o maior resultado.",
@@ -967,6 +968,7 @@
     "description": "Descrição",
     "summary": "Resumo",
     "higherLevel": "Em níveis superiores",
+    "moreUses": "Mais usos",
     "toHitCaption": "Para acertar",
     "damageCaption": "Dano",
     "yes": "Sim",

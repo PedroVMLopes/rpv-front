@@ -611,6 +611,7 @@
       "attackPairTitleAdvantage": "{label} — attack d20 {modifier} — roll twice, use the higher ({index}/{of})",
       "attackPairTitleDisadvantage": "{label} — attack d20 {modifier} — roll twice, use the lower ({index}/{of})",
       "attackPairTitleInspiration": "{label} — attack d20 {modifier} — spend Inspiration, use the higher ({index}/{of})",
+      "confirmCast": "Cast",
       "modeHint": {
         "normal": "Roll the d20 once.",
         "advantage": "Roll twice and use the higher result.",
@@ -967,6 +968,7 @@
     "description": "Description",
     "summary": "Summary",
     "higherLevel": "At higher levels",
+    "moreUses": "More uses",
     "toHitCaption": "To hit",
     "damageCaption": "Damage",
     "yes": "Yes",

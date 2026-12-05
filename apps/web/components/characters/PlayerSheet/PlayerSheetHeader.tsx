@@ -219,6 +219,28 @@ export function PlayerSheetHeader({
                 : t("levelLine", { level: levelNum })
             : identityLine;
 
+    const concentrationChip = concentratingLabel ? (
+        <button
+            type="button"
+            className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary"
+            onClick={() =>
+                setCharacterSession(stored.id, {
+                    concentratingOn: null,
+                })
+            }
+            aria-label={t("combat.stopConcentrating")}
+        >
+            <span className="truncate">{concentratingLabel}</span>
+            {concentratingOn?.slotLevel !== undefined ? (
+                <span className="shrink-0 tabular-nums">
+                    {t("combat.slotLevel", {
+                        level: concentratingOn.slotLevel,
+                    })}
+                </span>
+            ) : null}
+        </button>
+    ) : null;
+
     const moreMenu = (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -298,7 +320,8 @@ export function PlayerSheetHeader({
                 </div>
 
                 {!showExpandedVitals ? (
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-1">
                         <div
                             className="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto rounded-lg border border-border/50 bg-card px-2.5 py-1.5 text-card-foreground"
                             data-testid="sheet-vitals-collapsed"
@@ -345,6 +368,8 @@ export function PlayerSheetHeader({
                         >
                             <ChevronDown className="size-5" aria-hidden />
                         </Button>
+                        </div>
+                        {concentrationChip}
                     </div>
                 ) : (
                     <div className="flex flex-col gap-2">
@@ -382,32 +407,7 @@ export function PlayerSheetHeader({
                                     "flex max-w-full flex-wrap items-center gap-1"
                                 )}
                             >
-                                {concentratingLabel ? (
-                                    <button
-                                        type="button"
-                                        className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary"
-                                        onClick={() =>
-                                            setCharacterSession(stored.id, {
-                                                concentratingOn: null,
-                                            })
-                                        }
-                                        aria-label={t(
-                                            "combat.stopConcentrating"
-                                        )}
-                                    >
-                                        <span className="truncate">
-                                            {concentratingLabel}
-                                        </span>
-                                        {concentratingOn?.slotLevel !==
-                                        undefined ? (
-                                            <span className="shrink-0 tabular-nums">
-                                                {t("combat.slotLevel", {
-                                                    level: concentratingOn.slotLevel,
-                                                })}
-                                            </span>
-                                        ) : null}
-                                    </button>
-                                ) : null}
+                                {concentrationChip}
                                 {exhaustion > 0 ? (
                                     <span
                                         className="inline-flex max-w-full items-center truncate rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-medium text-amber-900 dark:text-amber-100"
