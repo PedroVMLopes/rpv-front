@@ -48,7 +48,7 @@ function PlayerFormHarness({
 }
 
 describe("PlayerCharacterForm", () => {
-    it("keeps step progress and identity in the footer between navigation controls", async () => {
+    it("keeps step progress in the footer between navigation controls", async () => {
         render(<PlayerFormHarness initialStepId="race" />);
 
         const footer = screen.getByTestId("creation-wizard-footer");
@@ -60,8 +60,8 @@ describe("PlayerCharacterForm", () => {
             within(footer).getByRole("button", { name: /Race/i })
         ).toBeInTheDocument();
         expect(
-            within(footer).getByLabelText("Character so far")
-        ).toBeInTheDocument();
+            within(footer).queryByLabelText("Character so far")
+        ).not.toBeInTheDocument();
         const backButtons = within(footer).getAllByRole("button", {
             name: "Back",
         });
@@ -70,6 +70,21 @@ describe("PlayerCharacterForm", () => {
         expect(
             within(footer).getAllByRole("button", { name: "Next" }).length
         ).toBeGreaterThan(0);
+    });
+
+    it("shows identity in the footer only after choices exist", () => {
+        render(
+            <PlayerFormHarness
+                initialStepId="race"
+                defaultValues={{ name: "Mira", race: "elf" }}
+            />
+        );
+
+        const footer = screen.getByTestId("creation-wizard-footer");
+        const identity = within(footer).getByLabelText("Character so far");
+        expect(identity).toHaveTextContent("Mira");
+        expect(identity).toHaveTextContent("Elf");
+        expect(identity).not.toHaveTextContent("—");
     });
 
     it("allows navigating to any step without prerequisites", async () => {

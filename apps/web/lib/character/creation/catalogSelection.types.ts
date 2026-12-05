@@ -32,6 +32,8 @@ export type CatalogSelectionEntry = {
     detailDescription: string;
     grants: Grant[];
     badges?: CatalogSelectionBadge[];
+    /** Compact list of nested options (subraces / subclasses) for the card. */
+    optionsSummary?: string;
     metadata?: CatalogSelectionMetadata;
 };
 

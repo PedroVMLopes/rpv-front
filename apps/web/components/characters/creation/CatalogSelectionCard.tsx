@@ -60,6 +60,11 @@ export function CatalogSelectionCard({
                         {fact}
                     </span>
                 ) : null}
+                {entry.optionsSummary ? (
+                    <span className="line-clamp-2 text-xs leading-snug text-muted-foreground">
+                        {entry.optionsSummary}
+                    </span>
+                ) : null}
             </button>
             <button
                 type="button"

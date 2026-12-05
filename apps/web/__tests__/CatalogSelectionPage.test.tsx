@@ -129,6 +129,35 @@ describe("CatalogSelectionPage", () => {
         expect(grid?.className).toMatch(/md:grid/);
     });
 
+    it("lists subraces on the compact race card", () => {
+        render(<CatalogHarness />);
+
+        expect(card("dwarf")).toHaveTextContent(/Hill Dwarf/);
+        expect(card("elf")).toHaveTextContent(/High Elf/);
+    });
+
+    it("lists subclasses on the compact class card", () => {
+        function ClassHarness() {
+            const form = useForm({ defaultValues: {} });
+
+            return (
+                <NextIntlClientProvider locale="en" messages={enMessages}>
+                    <CatalogSelectionPage
+                        formField="characterClass"
+                        form={form}
+                        contentLocale="en"
+                        system="dnd"
+                    />
+                </NextIntlClientProvider>
+            );
+        }
+
+        render(<ClassHarness />);
+
+        expect(card("fighter")).toHaveTextContent(/Champion/);
+        expect(card("fighter")).toHaveTextContent(/d10/);
+    });
+
     it("changes race on card click when grant picks exist", async () => {
         const user = userEvent.setup();
         render(

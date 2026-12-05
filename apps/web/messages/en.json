@@ -432,7 +432,8 @@
       "editTitle": "Edit {name}",
       "levelUpTitle": "Level up — {name}",
       "cancelAria": "Cancel and go back",
-      "systemLabel": "Rules system"
+      "systemLabel": "System:",
+      "systemLabelAria": "Rules system"
     },
     "navigation": {
       "back": "Back",

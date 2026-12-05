@@ -28,6 +28,7 @@ export function resolveCreationIdentity(
     const raceSlug = readText(formValues.race);
     const subraceSlug = readText(formValues.subrace);
     const classSlug = readText(formValues.characterClass);
+    const subclassSlug = readText(formValues.subclass);
     const backgroundSlug = readText(formValues.background);
 
     const race = raceSlug ? repo.getRace(raceSlug, contentLocale) : undefined;
@@ -36,6 +37,9 @@ export function resolveCreationIdentity(
         : undefined;
     const characterClass = classSlug
         ? repo.getClass(classSlug, contentLocale)
+        : undefined;
+    const subclass = subclassSlug
+        ? repo.getSubclass(subclassSlug, contentLocale)
         : undefined;
     const background = backgroundSlug
         ? repo.getBackground(backgroundSlug, contentLocale)
@@ -46,10 +50,17 @@ export function resolveCreationIdentity(
     const raceLabel =
         raceName && subraceName ? `${raceName} · ${subraceName}` : raceName;
 
+    const className = characterClass?.name ?? classSlug ?? null;
+    const subclassName = subclass?.name ?? null;
+    const classLabel =
+        className && subclassName
+            ? `${className} · ${subclassName}`
+            : className;
+
     return {
         name,
         race: raceLabel,
-        characterClass: characterClass?.name ?? classSlug ?? null,
+        characterClass: classLabel,
         background: background?.name ?? backgroundSlug ?? null,
     };
 }

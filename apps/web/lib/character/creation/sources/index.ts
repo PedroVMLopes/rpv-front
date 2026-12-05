@@ -20,25 +20,38 @@ import {
 function listDndRaces(locale: Locale): CatalogSelectionEntry[] {
     return contentRepo("dnd")
         .listRaces(locale)
-        .map((race) => ({
-            slug: race.slug,
-            title: race.name,
-            summary: truncateSummary(race.description),
-            detailDescription: race.description,
-            grants: extractRaceGrants(race),
-            badges: [
-                { label: race.size, variant: "muted" },
-                { label: `${race.speedWalk} ft`, variant: "muted" },
-            ],
-            metadata: {
-                speedWalk: race.speedWalk,
-                visionDesc: race.visionDesc,
-                size: race.size,
-                asiDesc: race.asiDesc,
-                ageDesc: race.ageDesc,
-                alignmentDesc: race.alignmentDesc,
-            },
-        }));
+        .map((race) => {
+            const subraceLabels = race.subraces
+                .map((subrace) => subrace.name.trim())
+                .filter((label) => label.length > 0);
+
+            return {
+                slug: race.slug,
+                title: race.name,
+                summary: truncateSummary(race.description),
+                detailDescription: race.description,
+                grants: extractRaceGrants(race),
+                badges: [
+                    { label: race.size, variant: "muted" as const },
+                    {
+                        label: `${race.speedWalk} ft`,
+                        variant: "muted" as const,
+                    },
+                ],
+                optionsSummary:
+                    subraceLabels.length > 0
+                        ? subraceLabels.join(" · ")
+                        : undefined,
+                metadata: {
+                    speedWalk: race.speedWalk,
+                    visionDesc: race.visionDesc,
+                    size: race.size,
+                    asiDesc: race.asiDesc,
+                    ageDesc: race.ageDesc,
+                    alignmentDesc: race.alignmentDesc,
+                },
+            };
+        });
 }
 
 function listDndSubraces(
@@ -78,6 +91,11 @@ function listDndClasses(
         .map((classEntry) => {
             const subclassLevel = getClassSubclassLevel(classEntry.slug);
 
+            const subclassLabels = contentRepo("dnd")
+                .listSubclassesForClass(classEntry.slug, locale)
+                .map((subclass) => subclass.name.trim())
+                .filter((label) => label.length > 0);
+
             return {
                 slug: classEntry.slug,
                 title: classEntry.name,
@@ -87,7 +105,7 @@ function listDndClasses(
                 badges: [
                     {
                         label: `d${classEntry.hitDie}`,
-                        variant: "muted",
+                        variant: "muted" as const,
                     },
                     ...(subclassLevel
                         ? [
@@ -98,6 +116,10 @@ function listDndClasses(
                           ]
                         : []),
                 ],
+                optionsSummary:
+                    subclassLabels.length > 0
+                        ? subclassLabels.join(" · ")
+                        : undefined,
                 metadata: {
                     hitDie: classEntry.hitDie,
                     subclassLevel,

@@ -30,7 +30,7 @@ export function CreationPageChrome({
         <header
             data-testid="creation-page-chrome"
             className={cn(
-                "flex shrink-0 flex-wrap items-center gap-2 border-b border-border/60 pb-3",
+                "flex shrink-0 items-start gap-2 border-b border-border/60 pb-3",
                 className
             )}
         >
@@ -46,29 +46,33 @@ export function CreationPageChrome({
                 </Link>
             </Button>
 
-            <h1 className="min-w-0 flex-1 truncate font-serif text-lg font-bold sm:text-xl">
-                {title}
-            </h1>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <h1 className="truncate text-sm font-medium text-muted-foreground">
+                    {title}
+                </h1>
 
-            {showSystem ? (
-                <label className="flex min-w-0 items-center gap-2">
-                    <span className="sr-only">{t("page.systemLabel")}</span>
-                    <select
-                        className="min-h-11 max-w-[11rem] rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-card-foreground shadow-xs"
-                        value={system}
-                        onChange={(event) =>
-                            onSystemChange(event.target.value as SystemKey)
-                        }
-                        aria-label={t("page.systemLabel")}
-                    >
-                        {Object.entries(presets).map(([key, preset]) => (
-                            <option key={key} value={key}>
-                                {preset.name}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-            ) : null}
+                {showSystem ? (
+                    <label className="flex min-w-0 items-center gap-2">
+                        <span className="shrink-0 font-serif text-base font-bold leading-tight sm:text-lg">
+                            {t("page.systemLabel")}
+                        </span>
+                        <select
+                            className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-card-foreground shadow-xs"
+                            value={system}
+                            onChange={(event) =>
+                                onSystemChange(event.target.value as SystemKey)
+                            }
+                            aria-label={t("page.systemLabelAria")}
+                        >
+                            {Object.entries(presets).map(([key, preset]) => (
+                                <option key={key} value={key}>
+                                    {preset.name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                ) : null}
+            </div>
         </header>
     );
 }
