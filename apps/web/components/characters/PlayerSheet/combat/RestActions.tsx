@@ -14,6 +14,7 @@ import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import { HitDiceControl } from "./HitDiceControl";
 import { ShortRestModal } from "./ShortRestModal";
+import { useSheetCapabilities } from "../SheetAccess";
 
 type RestActionsProps = {
     stored: StoredCharacter;
@@ -24,6 +25,7 @@ export function RestActions({ stored }: RestActionsProps) {
     const applyRest = useCharacterStore((state) => state.applyRest);
     const [shortRestOpen, setShortRestOpen] = useState(false);
     const [recoveries, setRecoveries] = useState<ShortRestRecovery[]>([]);
+    const { canRest } = useSheetCapabilities();
 
     const rest = (kind: RestKind) => {
         if (kind === "short_rest") {
@@ -37,6 +39,8 @@ export function RestActions({ stored }: RestActionsProps) {
 
         applyRest(stored.id, kind);
     };
+
+    if (!canRest) return null;
 
     return (
         <OverviewPanel

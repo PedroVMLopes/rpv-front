@@ -29,7 +29,7 @@ import {
     getRequestPhase,
     useRollAssistant,
 } from "./RollAssistantProvider";
-import { useCharacterStore } from "@/store/useCharacterStore";
+import { selectStoredCharacter, useCharacterStore } from "@/store/useCharacterStore";
 import { getSystemRules } from "@/lib/character/systemRules";
 import {
     suggestDeathSaveOutcome,
@@ -223,9 +223,10 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
         }
 
         if (request.kind === "hit_die") {
-            const character = useCharacterStore
-                .getState()
-                .characters.find((entry) => entry.id === request.characterId);
+            const character = selectStoredCharacter(
+                useCharacterStore.getState(),
+                request.characterId
+            );
             const constitution =
                 getResolvedStats(request.characterId)?.constitution ?? 10;
             const heal =

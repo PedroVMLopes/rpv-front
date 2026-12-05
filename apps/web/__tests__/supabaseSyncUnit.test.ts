@@ -860,6 +860,8 @@ describe("createSupabaseSyncTransport", () => {
                 deletedCharacterIds: [],
                 maxEventSeq: 42,
                 maxRollSeq: 9,
+                rosterLinks: [],
+                rosterQuerySucceeded: true,
             });
             expect(fake.callsFor("characters")).toEqual([]);
         });

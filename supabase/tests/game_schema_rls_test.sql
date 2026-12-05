@@ -11,7 +11,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(205);
+select plan(206);
 
 -- ---------------------------------------------------------------------------
 -- Setup
@@ -678,21 +678,21 @@ select is(
   'payload.color overrides note.color'
 );
 
--- GM edits the player's shared note (fresh baseVersion).
+-- Owner edits the shared note (fresh baseVersion). A non-owner cannot.
 set local role authenticated;
-select public.t_as('a0000000-0000-0000-0000-000000000001');
+select public.t_as('a0000000-0000-0000-0000-000000000002');
 select is(
   (public.t_ev(81, 'NOTE_UPSERTED', 'char-legacy-a',
-     '{"note": {"id": "note-shared", "body": "v2 gm", "visibility": "party"}, "baseVersion": 1}'))->>'version',
+     '{"note": {"id": "note-shared", "body": "v2", "visibility": "party"}, "baseVersion": 1}'))->>'version',
   '2',
-  'GM can edit a party note with the current baseVersion'
+  'owner can edit a party note with the current baseVersion'
 );
 reset role;
 select is(
   (select jsonb_build_array(author_id, body, version) from public.character_notes
     where character_id = 'char-legacy-a' and id = 'note-shared'),
-  jsonb_build_array('a0000000-0000-0000-0000-000000000002'::uuid, 'v2 gm', 2),
-  'the original author is preserved when another editor updates a shared note'
+  jsonb_build_array('a0000000-0000-0000-0000-000000000002'::uuid, 'v2', 2),
+  'the original author is preserved when the owner updates a shared note'
 );
 select is(
   (select color from public.character_notes where character_id = 'char-legacy-a' and id = 'note-shared'),
@@ -714,7 +714,7 @@ select is(
 select is(
   (public.t_ev(83, 'NOTE_UPSERTED', 'char-legacy-a',
      '{"note": {"id": "note-shared", "body": "stale player 2", "visibility": "party"}, "baseVersion": 1}'))->'conflict_row'->>'body',
-  'v2 gm',
+  'v2',
   'conflict returns the current server row'
 );
 reset role;
@@ -723,10 +723,10 @@ select is((select count(*)::integer from public.game_events), (select n from t_m
 select is(
   (select jsonb_build_array(body, version) from public.character_notes
     where character_id = 'char-legacy-a' and id = 'note-shared'),
-  jsonb_build_array('v2 gm', 2),
+  jsonb_build_array('v2', 2),
   'conflict does not modify the note');
 
--- Player edits at the current version, then the GM (stale) conflicts.
+-- Player edits at the current version, then a stale replay conflicts.
 set local role authenticated;
 select public.t_as('a0000000-0000-0000-0000-000000000002');
 select is(
@@ -734,12 +734,11 @@ select is(
      '{"note": {"id": "note-shared", "body": "v3 player", "visibility": "party"}, "baseVersion": 2}'))->>'status',
   'applied',
   'player edit at the current version applies');
-select public.t_as('a0000000-0000-0000-0000-000000000001');
 select is(
   (public.t_ev(85, 'NOTE_UPSERTED', 'char-legacy-a',
-     '{"note": {"id": "note-shared", "body": "stale gm", "visibility": "party"}, "baseVersion": 2}'))->>'status',
+     '{"note": {"id": "note-shared", "body": "stale owner", "visibility": "party"}, "baseVersion": 2}'))->>'status',
   'conflict',
-  'concurrent GM edit on a stale baseVersion is a conflict');
+  'a stale owner edit on an old baseVersion is a conflict');
 
 -- Owner's own private note: stale owner edit conflicts.
 select public.t_as('a0000000-0000-0000-0000-000000000002');
@@ -752,7 +751,7 @@ select is(
      '{"note": {"id": "note-1", "body": "stale", "visibility": "private"}, "baseVersion": 1}'))->>'status',
   'conflict', 'stale owner edit of a private note is a conflict');
 
--- GM cannot touch the player's private note.
+-- GM cannot edit or delete notes on a character they do not own.
 select public.t_as('a0000000-0000-0000-0000-000000000001');
 select throws_ok(
   $$select public.t_ev(88, 'NOTE_UPSERTED', 'char-legacy-a',
@@ -761,16 +760,20 @@ select throws_ok(
 select throws_ok(
   $$select public.t_ev(89, 'NOTE_DELETED', 'char-legacy-a', '{"noteId": "note-1", "deletedAt": "2026-01-01T00:00:00Z"}'::jsonb)$$,
   '42501', null, 'GM cannot delete a private note via the RPC');
+select throws_ok(
+  $$select public.t_ev(91, 'NOTE_UPSERTED', 'char-legacy-a',
+      '{"note": {"id": "note-shared", "body": "gm reply", "visibility": "party"}, "baseVersion": 3}'::jsonb)$$,
+  '42501', null, 'GM cannot edit a party note');
 
--- GM-only note authored by the player; GM can edit it.
+-- GM-only note authored by the player stays the player's to edit.
 select public.t_as('a0000000-0000-0000-0000-000000000002');
 select public.t_ev(90, 'NOTE_UPSERTED', 'char-legacy-a',
   '{"note": {"id": "note-gm", "body": "for gm eyes", "visibility": "gm"}}');
 select public.t_as('a0000000-0000-0000-0000-000000000001');
-select is(
-  (public.t_ev(91, 'NOTE_UPSERTED', 'char-legacy-a',
-     '{"note": {"id": "note-gm", "body": "gm reply", "visibility": "gm"}, "baseVersion": 1}'))->>'status',
-  'applied', 'GM can edit a gm-visibility note');
+select throws_ok(
+  $$select public.t_ev(93, 'NOTE_UPSERTED', 'char-legacy-a',
+      '{"note": {"id": "note-gm", "body": "gm reply", "visibility": "gm"}, "baseVersion": 1}'::jsonb)$$,
+  '42501', null, 'GM cannot edit a gm-visibility note');
 
 -- NOTE_DELETED.
 select public.t_as('a0000000-0000-0000-0000-000000000002');
@@ -971,7 +974,7 @@ select is((select count(*)::integer from public.roll_log), 3, 'owner reads all o
 select is(
   (select count(*)::integer from public.game_events where character_id = 'char-legacy-a' and event_type in ('NOTE_UPSERTED', 'NOTE_DELETED')),
   7,
-  'owner reads note events (all except the GM edit of a gm-only note)');
+  'owner reads their note events');
 select is(
   (select count(*)::integer from public.game_events
     where character_id = 'char-legacy-a' and event_type = 'UNDO_APPLIED'

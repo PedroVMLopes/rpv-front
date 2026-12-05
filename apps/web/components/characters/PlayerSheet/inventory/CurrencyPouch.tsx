@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { contentRepo } from "@/lib/content/contentRepository";
 import { getTotalCurrency } from "@/lib/character/materializeCurrencyGrants";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
-import { useCharacterStore } from "@/store/useCharacterStore";
+import { selectStoredCharacter, useCharacterStore } from "@/store/useCharacterStore";
 import { CurrencyStone } from "./CurrencyStone";
 
 type CurrencyPouchProps = {
@@ -18,7 +18,7 @@ export function CurrencyPouch({ stored }: CurrencyPouchProps) {
     const setCurrency = useCharacterStore((state) => state.setCurrency);
     const liveCurrency = useCharacterStore(
         (state) =>
-            state.characters.find((character) => character.id === stored.id)
+            selectStoredCharacter(state, stored.id)
                 ?.selections.currency
     );
     const denoms = useMemo(

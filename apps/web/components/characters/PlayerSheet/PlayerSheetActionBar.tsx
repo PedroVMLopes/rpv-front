@@ -11,6 +11,7 @@ import { DiceRollAssistant } from "./roll/DiceRollAssistant";
 import { useRollAssistant } from "./roll/RollAssistantProvider";
 import { QuickNotePanel } from "./notes/QuickNotePanel";
 import { SheetFindPanel } from "./find/SheetFindPanel";
+import { useSheetCapabilities } from "./SheetAccess";
 
 type PlayerSheetActionBarProps = {
     stored?: StoredCharacter;
@@ -34,6 +35,7 @@ export function PlayerSheetActionBar({ stored }: PlayerSheetActionBarProps) {
     const tSheet = useTranslations("playerSheet");
     const tRoll = useTranslations("playerSheet.roll");
     const { state, openManualRoll, close } = useRollAssistant();
+    const { canEditNotes } = useSheetCapabilities();
     const [panel, setPanel] = useState<ActionBarPanel | null>(null);
     const [expanded, setExpanded] = useState(false);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -314,6 +316,7 @@ export function PlayerSheetActionBar({ stored }: PlayerSheetActionBarProps) {
                         >
                             <Dices className="size-5" aria-hidden />
                         </Button>
+                        {canEditNotes ? (
                         <Button
                             type="button"
                             variant="ghost"
@@ -326,6 +329,7 @@ export function PlayerSheetActionBar({ stored }: PlayerSheetActionBarProps) {
                         >
                             <NotebookPen className="size-4" aria-hidden />
                         </Button>
+                        ) : null}
                         <Button
                             type="button"
                             variant="ghost"

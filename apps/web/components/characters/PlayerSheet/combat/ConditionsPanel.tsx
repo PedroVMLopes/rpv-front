@@ -3,7 +3,8 @@
 import { useTranslations } from "next-intl";
 import { contentRepo } from "@/lib/content/contentRepository";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
-import { useCharacterStore } from "@/store/useCharacterStore";
+import { selectStoredCharacter, useCharacterStore } from "@/store/useCharacterStore";
+import { useSheetCapabilities } from "../SheetAccess";
 import { useContentLocale } from "@/store/useContentLocale";
 import { Button } from "@/components/ui/button";
 import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
@@ -20,18 +21,18 @@ export function ConditionsPanel({ stored }: ConditionsPanelProps) {
     const t = useTranslations("playerSheet");
     const tCombat = useTranslations("playerSheet.combat");
     const contentLocale = useContentLocale((state) => state.contentLocale);
+    const { canEditConditions, canEditExhaustion } = useSheetCapabilities();
     const setCharacterSession = useCharacterStore(
         (state) => state.setCharacterSession
     );
     const activeConditions = useCharacterStore(
         (state) =>
-            state.characters.find((character) => character.id === stored.id)
-                ?.session?.activeConditions ?? EMPTY_CONDITIONS
+            selectStoredCharacter(state, stored.id)?.session?.activeConditions ??
+            EMPTY_CONDITIONS
     );
     const exhaustion = useCharacterStore(
         (state) =>
-            state.characters.find((character) => character.id === stored.id)
-                ?.session?.exhaustion ?? 0
+            selectStoredCharacter(state, stored.id)?.session?.exhaustion ?? 0
     );
     const catalog = contentRepo(stored.system).listConditions(contentLocale);
     const activeSet = new Set(activeConditions);
@@ -78,7 +79,7 @@ export function ConditionsPanel({ stored }: ConditionsPanelProps) {
                             type="button"
                             size="sm"
                             variant="outline"
-                            disabled={exhaustion <= 0}
+                            disabled={!canEditExhaustion || exhaustion <= 0}
                             onClick={() => setExhaustion(exhaustion - 1)}
                             aria-label={tCombat("exhaustionDecrease")}
                         >
@@ -94,7 +95,7 @@ export function ConditionsPanel({ stored }: ConditionsPanelProps) {
                             type="button"
                             size="sm"
                             variant="outline"
-                            disabled={exhaustion >= EXHAUSTION_MAX}
+                            disabled={!canEditExhaustion || exhaustion >= EXHAUSTION_MAX}
                             onClick={() => setExhaustion(exhaustion + 1)}
                             aria-label={tCombat("exhaustionIncrease")}
                         >
@@ -117,7 +118,11 @@ export function ConditionsPanel({ stored }: ConditionsPanelProps) {
                                         type="button"
                                         size="sm"
                                         variant="secondary"
-                                        onClick={() => removeCondition(slug)}
+                                        disabled={!canEditConditions}
+                                        onClick={() => {
+                                            if (!canEditConditions) return;
+                                            removeCondition(slug);
+                                        }}
                                         aria-label={tCombat("removeCondition", {
                                             name,
                                         })}
@@ -129,7 +134,7 @@ export function ConditionsPanel({ stored }: ConditionsPanelProps) {
                         })}
                     </ul>
                 )}
-                {available.length > 0 ? (
+                {canEditConditions && available.length > 0 ? (
                     <label className="flex flex-col gap-1 text-sm">
                         <span className="text-muted-foreground">
                             {tCombat("addCondition")}

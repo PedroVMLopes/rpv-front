@@ -341,6 +341,27 @@ isOneToOne: false
 "bootstrap_solo_workspace":
 { Args: { "p_campaign_name"?: string,"p_display_name"?: string,"p_session_name"?: string,"p_system_key": string }; Returns: Json
                            },
+"create_campaign":
+{ Args: { "p_name": string,"p_system_key": string }; Returns: Json
+                           },
+"join_campaign":
+{ Args: { "p_character_id": string,"p_code": string }; Returns: Json
+                           },
+"lookup_campaign_invite":
+{ Args: { "p_code": string }; Returns: Json
+                           },
+"leave_campaign":
+{ Args: { "p_campaign_id": string }; Returns: Json
+                           },
+"regenerate_campaign_invite":
+{ Args: { "p_campaign_id": string }; Returns: Json
+                           },
+"remove_campaign_member":
+{ Args: { "p_campaign_id": string,"p_user_id": string }; Returns: Json
+                           },
+"set_my_campaign_character":
+{ Args: { "p_campaign_id": string,"p_character_id": string }; Returns: Json
+                           },
 "can_mutate_character_session":
 { Args: { "p_character_id": string }; Returns: boolean
                            },

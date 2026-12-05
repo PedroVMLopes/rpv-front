@@ -16,6 +16,7 @@ import { OverviewPanel } from "../overview/OverviewPanel";
 import { sheetInset } from "../playerSheetSurfaces";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useSheetCapabilities } from "../SheetAccess";
 import { FaMinus, FaPlus } from "react-icons/fa6";
 import { SpellSlotsPanel } from "../magic/SpellSlotsPanel";
 
@@ -32,6 +33,7 @@ export function ClassResourcesPanel({
     const t = useTranslations("playerSheet");
     const tResources = useTranslations("classResources");
     const updateResource = useCharacterStore((state) => state.updateResource);
+    const { canEditResources } = useSheetCapabilities();
 
     const entries = useMemo(
         () => listCombatResources(stored.grants ?? [], stored.resources),
@@ -110,6 +112,7 @@ export function ClassResourcesPanel({
                                             size="icon"
                                             className="size-11"
                                             disabled={
+                                                !canEditResources ||
                                                 !canAdjustCombatResource(
                                                     entry,
                                                     -1
@@ -126,6 +129,7 @@ export function ClassResourcesPanel({
                                             size="icon"
                                             className="size-11"
                                             disabled={
+                                                !canEditResources ||
                                                 !canAdjustCombatResource(
                                                     entry,
                                                     1

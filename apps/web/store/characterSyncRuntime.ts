@@ -11,12 +11,15 @@ import {
     commitLocalGameEvent,
     commitLocalRollLog,
     dehydrateStoredCharacter,
+    SYNC_META_KEY,
     getLocalDb,
     getOrCreateSyncMeta,
+    loadCharacterOwnerMap,
     normalizeNamespace,
     replaceCharacterSnapshot,
     updateSyncMeta,
     type LocalEventRow,
+    type LocalRosterLink,
     type RpvLocalDb,
 } from "@/lib/localDb";
 import type { GameEvent, RollLogEntry } from "@/lib/sync/events";
@@ -70,7 +73,11 @@ export interface BindSyncRuntimeOptions {
 }
 
 export interface CharacterStoreRuntimeAdapter {
-    applyExternalCharacters: (characters: StoredCharacter[]) => void;
+    applyExternalCharacters: (
+        characters: StoredCharacter[],
+        owners: Record<string, string>,
+        rosterLinks: LocalRosterLink[]
+    ) => void;
     applyEventHistory: (historyMap: Record<string, GameEvent[]>) => void;
     hydrateFromDb: (options?: HydrateCharactersOptions | string) => Promise<void>;
     setActiveNamespace: (namespace: string) => void;
@@ -330,9 +337,21 @@ export async function bindSyncRuntime(
         createId: options.createId,
         scheduleTimer: options.scheduleTimer,
         clearTimer: options.clearTimer,
+        actorId: activeActorId,
         onCharactersChanged: (characters) => {
             if (boundEpoch !== runtimeEpoch) return;
-            storeAdapter?.applyExternalCharacters(characters);
+            void (async () => {
+                const [owners, meta] = await Promise.all([
+                    loadCharacterOwnerMap(db),
+                    db.syncMeta.get(SYNC_META_KEY),
+                ]);
+                if (boundEpoch !== runtimeEpoch) return;
+                storeAdapter?.applyExternalCharacters(
+                    characters,
+                    owners,
+                    meta?.rosterLinks ?? []
+                );
+            })().catch(() => undefined);
             void loadCharacterHistoryMap(db)
                 .then((historyMap) => {
                     if (boundEpoch !== runtimeEpoch) return;

@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { sheetInset } from "../playerSheetSurfaces";
 import { SessionAdvantageControl } from "./SessionAdvantageControl";
+import { useSheetCapabilities } from "../SheetAccess";
 
 type CombatResourceStripProps = {
     stored: StoredCharacter;
@@ -29,6 +30,7 @@ export function CombatResourceStrip({
     const t = useTranslations("playerSheet");
     const tResources = useTranslations("classResources");
     const updateResource = useCharacterStore((state) => state.updateResource);
+    const { canEditResources } = useSheetCapabilities();
 
     const entries = useMemo(
         () => listCombatResources(stored.grants ?? [], stored.resources),
@@ -68,7 +70,7 @@ export function CombatResourceStrip({
             aria-label={t("combatMode.resourceStripLabel")}
             data-testid="combat-resource-strip"
         >
-            <SessionAdvantageControl />
+            {canEditResources ? <SessionAdvantageControl /> : null}
             {compactEntries.length > 0 ? (
                 <ul className="flex gap-2 overflow-x-auto pb-0.5">
                     {compactEntries.map((entry) => {
@@ -104,6 +106,7 @@ export function CombatResourceStrip({
                                     size="icon"
                                     className="size-11 shrink-0"
                                     disabled={
+                                        !canEditResources ||
                                         !canAdjustCombatResource(entry, -1)
                                     }
                                     aria-label={`${displayLabel} −`}
@@ -117,6 +120,7 @@ export function CombatResourceStrip({
                                     size="icon"
                                     className="size-11 shrink-0"
                                     disabled={
+                                        !canEditResources ||
                                         !canAdjustCombatResource(entry, 1)
                                     }
                                     aria-label={`${displayLabel} +`}

@@ -25,7 +25,7 @@ import {
     getMetaPoint,
     INSPIRATION_REF,
 } from "@/lib/character/sessionMetaPoints";
-import { useCharacterStore } from "@/store/useCharacterStore";
+import { selectStoredCharacter, useCharacterStore } from "@/store/useCharacterStore";
 
 export type RollAssistantMode = "manual" | "request";
 
@@ -395,9 +395,7 @@ export function RollAssistantProvider({
         useState<D20RollMode>("normal");
 
     const character = useCharacterStore((store) =>
-        characterId
-            ? store.characters.find((entry) => entry.id === characterId)
-            : undefined
+        characterId ? selectStoredCharacter(store, characterId) : undefined
     );
 
     const hasInspirationAvailable =
@@ -413,9 +411,10 @@ export function RollAssistantProvider({
             let extraDice: number[] = [];
 
             if (characterId) {
-                const currentCharacter = useCharacterStore
-                    .getState()
-                    .characters.find((entry) => entry.id === characterId);
+                const currentCharacter = selectStoredCharacter(
+                    useCharacterStore.getState(),
+                    characterId
+                );
                 const effects = collectRollEffectsFromActiveConditions(
                     currentCharacter?.session?.activeConditions,
                     currentCharacter?.system ?? "dnd"

@@ -22,14 +22,16 @@ o alvo de sincronização quando o usuário entra numa conta
 | 3 | `20261204020916_game_schema.sql` | `characters`, `character_inventory`, `character_session_state`, `character_resources`, `character_conditions`, `character_notes`, `game_events`, `roll_log` (colunas opacas, sem regras de sistema) |
 | 4 | `20261204020918_game_rls_and_rpc.sql` | RLS de jogo (`can_read_character`, `can_mutate_character_session`, helpers GM/dono), guarda de identidade das notas e a RPC idempotente `apply_game_event` (projeção server-side + `inversePatch`) |
 | 5 | `20261204032322_realtime_publication_and_solo_bootstrap.sql` | Publicação Realtime das tabelas de jogo e a RPC `bootstrap_solo_workspace` (campanha/sessão solo sem corrida) |
+| 6 | `20261205120000_campaign_roster_and_invites.sql` | Convite revogável (`campaign_invites`), RPCs de criar/entrar/trocar/sair/expulsar, publicação de `session_members` e limite de escrita do mestre a vitais e condições |
 
-### As 3 suítes pgTAP (`supabase/tests/`) — 258 asserções
+### As 4 suítes pgTAP (`supabase/tests/`) — 296 asserções
 
 | Arquivo | Asserções |
 |---------|-----------|
 | `initial_schema_rls_test.sql` | 17 |
-| `game_schema_rls_test.sql` | 205 |
+| `game_schema_rls_test.sql` | 206 |
 | `realtime_and_solo_bootstrap_test.sql` | 36 |
+| `campaign_roster_test.sql` | 37 |
 
 **O que falta (ações manuais — só você pode fazer):**
 
@@ -73,7 +75,7 @@ npx supabase login        # abre o navegador; cole o token gerado
 cd /home/pv/rpv-front
 npx supabase start           # primeira subida baixa as imagens (alguns minutos)
 npx supabase db reset        # aplica as 5 migrations do zero + seed
-npx supabase test db         # roda as 3 suítes pgTAP — esperado: Files=3, Tests=258, Result: PASS
+npx supabase test db         # roda as 4 suítes pgTAP — esperado: Files=4, Tests=296, Result: PASS
 npx supabase status          # mostra URLs/chaves locais
 ```
 
@@ -114,7 +116,7 @@ npx supabase migration list --remote               # confere o histórico aplica
 ```
 
 > Só rode `db push --remote` depois de `npx supabase db reset && npx supabase test db`
-> passarem localmente (258 asserções). Depois do push, ative **Realtime** para
+> passarem localmente (296 asserções). Depois do push, ative **Realtime** para
 > as tabelas de jogo (já incluídas pela migration 5) e confira que a confirmação
 > de e-mail do Auth está configurada como você espera (o app trata o caso
 > "confirme seu e-mail").

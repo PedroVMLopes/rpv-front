@@ -13,7 +13,7 @@ import {
     splitNoteBody,
 } from "@/lib/character/notes";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
-import { useCharacterStore } from "@/store/useCharacterStore";
+import { selectStoredCharacter, useCharacterStore } from "@/store/useCharacterStore";
 import { cn } from "@/lib/utils";
 
 type CharacterNotesListProps = {
@@ -26,9 +26,7 @@ export function CharacterNotesList({ stored }: CharacterNotesListProps) {
     const locale = useLocale();
     const [openNoteId, setOpenNoteId] = useState<string | null>(null);
     const liveNotes = useCharacterStore((state) => {
-        const match = state.characters.find(
-            (character) => character.id === stored.id
-        );
+        const match = selectStoredCharacter(state, stored.id);
         return match?.notes ?? stored.notes;
     });
     const notes = listCharacterNotes(liveNotes);

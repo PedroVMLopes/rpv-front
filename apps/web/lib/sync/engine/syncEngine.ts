@@ -26,6 +26,7 @@ import {
     dehydrateStoredCharacter,
     getOrCreateSyncMeta,
     hydrateStoredCharacter,
+    deleteLocalCharacterRows,
     loadAllHydratedCharacters,
     replaceCharacterSnapshotInTx,
     type DehydratedCharacterBundle,
@@ -89,6 +90,8 @@ export interface SyncEngineOptions {
     transport: SyncRemoteTransport | null;
     statusStore?: SyncStatusStoreApi;
     onCharactersChanged?: (characters: StoredCharacter[]) => void;
+    /** Signed-in user id. Foreign characters outside the roster are pruned only when this is set. */
+    actorId?: string;
     locale?: Locale;
     baseBackoffMs?: number;
     maxBackoffMs?: number;
@@ -214,6 +217,7 @@ export class SyncEngine {
     private readonly transport: SyncRemoteTransport | null;
     private readonly statusStore: SyncStatusStoreApi;
     private readonly onCharactersChanged?: (characters: StoredCharacter[]) => void;
+    private readonly actorId: string | null;
     private readonly locale?: Locale;
     private readonly baseBackoffMs: number;
     private readonly maxBackoffMs: number;
@@ -254,6 +258,7 @@ export class SyncEngine {
         this.transport = options.transport;
         this.statusStore = options.statusStore ?? useSyncStatusStore;
         this.onCharactersChanged = options.onCharactersChanged;
+        this.actorId = options.actorId ?? null;
         this.locale = options.locale;
         this.baseBackoffMs = options.baseBackoffMs ?? DEFAULT_BASE_BACKOFF_MS;
         this.maxBackoffMs = options.maxBackoffMs ?? DEFAULT_MAX_BACKOFF_MS;
@@ -1313,7 +1318,24 @@ export class SyncEngine {
                     }
                 }
 
-                // 6) Advance pull watermarks atomically.
+                // 6) Drop foreign characters that left every roster we can read.
+                // A failed roster query must not delete anything.
+                if (pulled.rosterQuerySucceeded && this.actorId) {
+                    const keep = new Set(
+                        (pulled.rosterLinks ?? []).map((link) => link.characterId)
+                    );
+                    const localRows = await this.db.characters.toArray();
+                    for (const row of localRows) {
+                        if (row.ownerId === this.actorId || keep.has(row.id)) {
+                            continue;
+                        }
+                        await deleteLocalCharacterRows(this.db, row.id);
+                        result.charactersMutated = true;
+                        result.deletedCharacters += 1;
+                    }
+                }
+
+                // 7) Advance pull watermarks atomically.
                 const currentMeta =
                     (await this.db.syncMeta.get(SYNC_META_KEY)) ?? syncMeta;
                 await this.db.syncMeta.put({
@@ -1326,6 +1348,9 @@ export class SyncEngine {
                         currentMeta.lastPulledRollSeq,
                         pulled.maxRollSeq
                     ),
+                    ...(pulled.rosterQuerySucceeded
+                        ? { rosterLinks: pulled.rosterLinks ?? [] }
+                        : {}),
                 });
             }
         );

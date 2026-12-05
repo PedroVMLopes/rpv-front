@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
 import { characterHasMagic } from "@/lib/character/characterHasMagic";
 import {
@@ -24,6 +25,11 @@ import {
 } from "./find/SheetFindProvider";
 import { RollAssistantProvider } from "./roll/RollAssistantProvider";
 import { useCombatMode } from "./useCombatMode";
+import {
+    SheetAccessProvider,
+    useSheetCapabilities,
+    type SheetAccess,
+} from "./SheetAccess";
 
 /** Aligns with Tailwind `md` (768px): narrower viewports open on Combat. */
 const MOBILE_MAX_WIDTH_QUERY = "(max-width: 767px)";
@@ -44,22 +50,38 @@ function initialSheetTab(): PlayerSheetTabId {
 
 type PlayerSheetProps = {
     stored: StoredCharacter;
+    access?: SheetAccess;
+    backHref?: string;
 };
 
-export function PlayerSheet({ stored }: PlayerSheetProps) {
+export function PlayerSheet({
+    stored,
+    access = "owner",
+    backHref,
+}: PlayerSheetProps) {
     return (
-        <RollAssistantProvider characterId={stored.id}>
-            <SheetFindProvider>
-                <PlayerSheetFrame stored={stored} />
-            </SheetFindProvider>
-        </RollAssistantProvider>
+        <SheetAccessProvider access={access}>
+            <RollAssistantProvider characterId={stored.id}>
+                <SheetFindProvider>
+                    <PlayerSheetFrame stored={stored} backHref={backHref} />
+                </SheetFindProvider>
+            </RollAssistantProvider>
+        </SheetAccessProvider>
     );
 }
 
-function PlayerSheetFrame({ stored }: PlayerSheetProps) {
+function PlayerSheetFrame({
+    stored,
+    backHref,
+}: {
+    stored: StoredCharacter;
+    backHref?: string;
+}) {
     const [activeTab, setActiveTab] = useState<PlayerSheetTabId>(initialSheetTab);
     const showMagic = characterHasMagic(stored);
     const { combatMode, setCombatMode } = useCombatMode(stored.id);
+    const { access, canEditInventory, canEditNotes } = useSheetCapabilities();
+    const banner = useTranslations("campaigns");
     const { request } = useSheetFind();
     const [appliedFindToken, setAppliedFindToken] = useState<number | null>(null);
 
@@ -92,7 +114,13 @@ function PlayerSheetFrame({ stored }: PlayerSheetProps) {
                     showMagic={showMagic}
                     combatMode={combatMode}
                     onCombatModeChange={setCombatMode}
+                    backHref={backHref}
                 />
+                {access === "gm" || access === "read" ? (
+                    <p className="border-x border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+                        {access === "gm" ? banner("gmBanner") : banner("readBanner")}
+                    </p>
+                ) : null}
                 <main
                     id={SHEET_TABPANEL_ID}
                     className={cn(
@@ -109,12 +137,38 @@ function PlayerSheetFrame({ stored }: PlayerSheetProps) {
                         <CombatTab stored={stored} combatMode={combatMode} />
                     ) : null}
                     {visibleTab === "inventory" ? (
-                        <InventoryTab stored={stored} />
+                        <div
+                            className={
+                                canEditInventory
+                                    ? undefined
+                                    : "[&_button]:pointer-events-none [&_input]:pointer-events-none [&_select]:pointer-events-none [&_textarea]:pointer-events-none"
+                            }
+                        >
+                            <InventoryTab stored={stored} />
+                        </div>
                     ) : null}
                     {visibleTab === "magic" && showMagic ? (
-                        <MagicTab stored={stored} />
+                        <div
+                            className={
+                                canEditInventory
+                                    ? undefined
+                                    : "[&_button]:pointer-events-none [&_input]:pointer-events-none [&_select]:pointer-events-none [&_textarea]:pointer-events-none"
+                            }
+                        >
+                            <MagicTab stored={stored} />
+                        </div>
                     ) : null}
-                    {visibleTab === "notes" ? <NotesTab stored={stored} /> : null}
+                    {visibleTab === "notes" ? (
+                        <div
+                            className={
+                                canEditNotes
+                                    ? undefined
+                                    : "[&_button]:pointer-events-none [&_input]:pointer-events-none [&_select]:pointer-events-none [&_textarea]:pointer-events-none"
+                            }
+                        >
+                            <NotesTab stored={stored} />
+                        </div>
+                    ) : null}
                 </main>
                 <PlayerSheetActionBar stored={stored} />
             </div>

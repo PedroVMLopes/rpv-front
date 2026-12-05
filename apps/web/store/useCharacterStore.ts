@@ -34,10 +34,18 @@ import type {
 } from "@/lib/character/storedCharacter";
 import {
     GUEST_NAMESPACE,
+    SYNC_META_KEY,
     getLocalDb,
     loadAllHydratedCharacters,
+    loadCharacterOwnerMap,
     requestPersistentBrowserStorage,
 } from "@/lib/localDb";
+import {
+    NON_OWNER_EVENT_TYPES,
+    partitionStoredCharacters,
+    stampsFromRosterLinks,
+    type CharacterTableStamp,
+} from "@/lib/campaigns/library";
 import {
     buildUndoEvent,
     enrichEventForServer,
@@ -179,6 +187,11 @@ interface CharacterStore {
     hydrateCharactersFromDb: (
         options?: HydrateCharactersOptions | string
     ) => Promise<void>;
+    tableCharacters: StoredCharacter[];
+    /** Local row owner, keyed by character id. Not part of the snapshot. */
+    characterOwners: Record<string, string>;
+    /** Non-solo seat that should stamp events for a linked character. */
+    characterTableStamp: Record<string, CharacterTableStamp>;
     getResolvedStats: (id: string) => Stats | undefined;
     getCharacterProps: (id: string) => CharacterProps | undefined;
     getFormDefaults: (id: string) => Record<string, unknown> | undefined;
@@ -188,6 +201,19 @@ interface CharacterStore {
 /* Helpers                                                                     */
 /* -------------------------------------------------------------------------- */
 
+export function selectStoredCharacter(
+    state: {
+        characters: readonly StoredCharacter[];
+        tableCharacters?: readonly StoredCharacter[];
+    },
+    id: string
+): StoredCharacter | undefined {
+    return (
+        state.characters.find((character) => character.id === id) ??
+        state.tableCharacters?.find((character) => character.id === id)
+    );
+}
+
 function makeGameEvent<T extends GameEventType>(
     characterId: string,
     type: T,
@@ -195,10 +221,11 @@ function makeGameEvent<T extends GameEventType>(
     nowIso: string = new Date().toISOString()
 ): GameEventOf<T> {
     const ctx = getRuntimeEventContext();
+    const stamp = useCharacterStore.getState().characterTableStamp?.[characterId];
     return {
         id: globalThis.crypto.randomUUID(),
-        campaignId: ctx.campaignId,
-        sessionId: ctx.sessionId,
+        campaignId: stamp?.campaignId ?? ctx.campaignId,
+        sessionId: stamp?.sessionId ?? ctx.sessionId,
         characterId,
         actorId: ctx.actorId,
         deviceId: ctx.deviceId,
@@ -249,13 +276,26 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
         };
     };
 
+    const storedById = (id: string): StoredCharacter | undefined =>
+        selectStoredCharacter(get(), id);
+
     const dispatchCharacterEvent = (
         characterId: string,
         event: GameEvent,
         localeOverride?: Locale
     ): GameEvent | null => {
-        const current = get().characters.find((c) => c.id === characterId);
+        const current = storedById(characterId);
         if (!current) return null;
+
+        const ownerId = get().characterOwners?.[characterId];
+        const actorId = getRuntimeEventContext().actorId;
+        if (
+            ownerId &&
+            ownerId !== actorId &&
+            !NON_OWNER_EVENT_TYPES.has(event.type)
+        ) {
+            return null;
+        }
 
         const locale =
             localeOverride ?? useContentLocale.getState().contentLocale;
@@ -274,21 +314,29 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
             } as GameEvent;
         }
 
-        internalSet((state) => ({
-            characters:
+        internalSet((state) => {
+            const inTable = (state.tableCharacters ?? []).some(
+                (character) => character.id === characterId
+            );
+            const listKey = inTable ? "tableCharacters" : "characters";
+            const list = state[listKey] ?? [];
+            const nextList =
                 enriched.type === "CHARACTER_DELETED"
-                    ? state.characters.filter((c) => c.id !== characterId)
-                    : state.characters.map((c) =>
-                          c.id === characterId && projected.character
+                    ? list.filter((character) => character.id !== characterId)
+                    : list.map((character) =>
+                          character.id === characterId && projected.character
                               ? projected.character
-                              : c
-                      ),
-            characterEventHistory: appendHistory(
-                state.characterEventHistory,
-                characterId,
-                enriched
-            ),
-        }));
+                              : character
+                      );
+            return {
+                [listKey]: nextList,
+                characterEventHistory: appendHistory(
+                    state.characterEventHistory,
+                    characterId,
+                    enriched
+                ),
+            };
+        });
 
         enqueueEventPersistence({
             event: enriched,
@@ -306,6 +354,9 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
 
     return {
         characters: [],
+        tableCharacters: [],
+        characterOwners: {},
+        characterTableStamp: {},
         activeNamespace: GUEST_NAMESPACE,
         hasHydratedFromDb: false,
         characterEventHistory: {},
@@ -385,7 +436,7 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
         },
 
         updateCharacter: (id, formData) => {
-            const current = get().characters.find((c) => c.id === id);
+            const current = storedById(id);
             if (!current) return;
 
             const locale = useContentLocale.getState().contentLocale;
@@ -458,7 +509,7 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
             }),
 
         updateResource: (id, resourceName, delta) => {
-            const current = get().characters.find((c) => c.id === id);
+            const current = storedById(id);
             if (!current) return;
 
             const maxCap = getResourceMax(current, resourceName);
@@ -489,7 +540,7 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
         },
 
         applyVitalityChange: (id, change, options) => {
-            const current = get().characters.find((c) => c.id === id);
+            const current = storedById(id);
             if (!current) return;
 
             const rollLogId = options?.rollLogId;
@@ -547,7 +598,7 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
         },
 
         addNote: (id, body) => {
-            const current = get().characters.find((c) => c.id === id);
+            const current = storedById(id);
             if (!current) return;
 
             const note = createCharacterNote(body);
@@ -558,7 +609,7 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
         },
 
         updateNote: (id, noteId, body, color) => {
-            const current = get().characters.find((c) => c.id === id);
+            const current = storedById(id);
             if (!current) return;
 
             const existing = (current.notes ?? []).find(
@@ -588,7 +639,7 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
         },
 
         setCharacterSession: (id, patch) => {
-            const current = get().characters.find((c) => c.id === id);
+            const current = storedById(id);
             if (!current) return;
 
             if ("concentratingOn" in patch) {
@@ -601,7 +652,7 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
             }
 
             if ("activeConditions" in patch) {
-                const latest = get().characters.find((c) => c.id === id);
+                const latest = storedById(id);
                 const prev = latest?.session?.activeConditions ?? [];
                 const target = sanitizeConditionList(patch.activeConditions);
 
@@ -676,7 +727,7 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
             const target = findNextUndoableEvent(history);
             if (!target) return null;
 
-            const current = get().characters.find((c) => c.id === characterId);
+            const current = storedById(characterId);
             if (!current) return null;
 
             const ctx = getRuntimeEventContext();
@@ -741,10 +792,21 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
             }
 
             const db = getLocalDb(targetNamespace);
-            const [characters, historyMap] = await Promise.all([
+            const [hydrated, historyMap, owners, meta] = await Promise.all([
                 loadAllHydratedCharacters(db),
                 loadCharacterHistoryMap(db),
+                loadCharacterOwnerMap(db),
+                db.syncMeta.get(SYNC_META_KEY),
             ]);
+            const selfId =
+                targetNamespace === GUEST_NAMESPACE
+                    ? GUEST_NAMESPACE
+                    : targetNamespace;
+            const partitioned = partitionStoredCharacters(
+                hydrated,
+                owners,
+                selfId
+            );
 
             if (expectedEpoch !== getRuntimeEpoch()) {
                 return;
@@ -752,7 +814,8 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
 
             if (
                 preserveInMemoryIfDbEmpty &&
-                characters.length === 0 &&
+                partitioned.characters.length === 0 &&
+                partitioned.tableCharacters.length === 0 &&
                 get().characters.length > 0
             ) {
                 internalSet({
@@ -763,7 +826,10 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
             }
 
             internalSet({
-                characters,
+                characters: partitioned.characters,
+                tableCharacters: partitioned.tableCharacters,
+                characterOwners: owners,
+                characterTableStamp: stampsFromRosterLinks(meta?.rosterLinks ?? []),
                 characterEventHistory: historyMap,
                 activeNamespace: targetNamespace,
                 hasHydratedFromDb: true,
@@ -771,7 +837,7 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
         },
 
         getResolvedStats: (id) => {
-            const char = get().characters.find((c) => c.id === id);
+            const char = storedById(id);
             if (!char) return undefined;
             return getResolvedStatsForCharacter(
                 storedCharacterToProps(char),
@@ -788,13 +854,13 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
         },
 
         getCharacterProps: (id) => {
-            const char = get().characters.find((c) => c.id === id);
+            const char = storedById(id);
             if (!char) return undefined;
             return storedCharacterToProps(char);
         },
 
         getFormDefaults: (id) => {
-            const char = get().characters.find((c) => c.id === id);
+            const char = storedById(id);
             if (!char) return undefined;
             return flattenStoredToForm(char, char.system);
         },
@@ -815,10 +881,17 @@ useCharacterStore.subscribe((state, prevState) => {
 });
 
 registerCharacterStoreRuntimeAdapter({
-    applyExternalCharacters: (characters) => {
+    applyExternalCharacters: (characters, owners, rosterLinks) => {
+        const selfId = getRuntimeEventContext().actorId;
+        const partitioned = partitionStoredCharacters(characters, owners, selfId);
         isInternalMutation = true;
         try {
-            useCharacterStore.setState({ characters });
+            useCharacterStore.setState({
+                characters: partitioned.characters,
+                tableCharacters: partitioned.tableCharacters,
+                characterOwners: owners,
+                characterTableStamp: stampsFromRosterLinks(rosterLinks),
+            });
         } finally {
             isInternalMutation = false;
         }
@@ -846,6 +919,9 @@ registerCharacterStoreRuntimeAdapter({
         try {
             useCharacterStore.setState({
                 characters: [],
+                tableCharacters: [],
+                characterOwners: {},
+                characterTableStamp: {},
                 activeNamespace: GUEST_NAMESPACE,
                 hasHydratedFromDb: false,
                 characterEventHistory: {},

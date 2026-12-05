@@ -70,16 +70,24 @@ export default function CreatePlayer() {
         return raw && raw.trim().length > 0 ? raw : undefined;
     }, [searchParams]);
 
+    const returnTo = useMemo(() => {
+        const next = searchParams.get("next");
+        if (next && next.startsWith("/join/") && !next.startsWith("//")) {
+            return next;
+        }
+        return "/characters/player";
+    }, [searchParams]);
+
     function handleSave(data: Record<string, unknown>) {
         addCharacter(data, type, system);
-        router.push("/characters/player");
+        router.push(returnTo);
     }
 
     return (
         <div className="flex flex-col gap-3">
             <CreationPageChrome
                 title={t("page.createTitle")}
-                cancelHref="/characters/player"
+                cancelHref={returnTo}
                 system={system}
                 onSystemChange={setSystem}
             />
