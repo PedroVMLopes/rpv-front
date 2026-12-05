@@ -21,6 +21,7 @@ import { ConsumableActionCard } from "@/components/content/consumables/Consumabl
 import { useContentLocale } from "@/store/useContentLocale";
 import { useCharacterStore } from "@/store/useCharacterStore";
 import { CombatActionFilter } from "./CombatActionFilter";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import { useRollAssistant } from "../roll/RollAssistantProvider";
 
@@ -91,7 +92,6 @@ function CombatActionEntry({
                 stored={stored}
                 weapon={action.weapon}
                 openRollRequest={openRollRequest}
-                hideShortDescription
             />
         );
     }
@@ -103,7 +103,6 @@ function CombatActionEntry({
                 action={action}
                 spellcastingAbility={spellcastingAbility}
                 openRollRequest={openRollRequest}
-                hideShortDescription
             />
         );
     }
@@ -115,7 +114,6 @@ function CombatActionEntry({
                 spell={action.spell}
                 spellcastingAbility={spellcastingAbility}
                 openRollRequest={openRollRequest}
-                hideShortDescription
             />
         );
     }
@@ -126,7 +124,6 @@ function CombatActionEntry({
             characterId={stored.id}
             costLabel={costLabel}
             sourceLabel={sourceLabel}
-            hideShortDescription
         />
     );
 }
@@ -175,7 +172,10 @@ export function AttacksActionsPanel({ stored }: AttacksActionsPanelProps) {
     const hasCatalog = actions.length > 0;
 
     return (
-        <OverviewPanel title={t("combat.attacksActions")}>
+        <OverviewPanel
+            id={SHEET_FIND_ANCHORS.attacks}
+            title={t("combat.attacksActions")}
+        >
             {!hasCatalog ? (
                 <p className="text-sm text-muted-foreground">
                     {t("combat.noActions")}
@@ -203,7 +203,7 @@ export function AttacksActionsPanel({ stored }: AttacksActionsPanelProps) {
                                     <p className="text-xs font-semibold uppercase text-muted-foreground">
                                         {costLabel}
                                     </p>
-                                    <ul className="flex flex-col lg:grid lg:grid-cols-3 gap-2">
+                                    <ul className="flex flex-col gap-1">
                                         {group.actions.map((action) => (
                                             <li
                                                 key={action.id}

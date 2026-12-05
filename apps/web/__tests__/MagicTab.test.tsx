@@ -219,7 +219,7 @@ describe("MagicSpellbookPanel", () => {
         expect(screen.getByText(/Unprepared/)).toBeInTheDocument();
 
         const missileCard = screen
-            .getByRole("heading", { name: "Magic Missile" })
+            .getByRole("button", { name: "Expand Magic Missile" })
             .closest("div.min-w-0.h-fit");
         expect(missileCard).not.toBeNull();
         expect(missileCard).toHaveClass("opacity-60");

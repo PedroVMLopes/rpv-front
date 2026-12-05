@@ -67,7 +67,7 @@ export function InventoryAttuneButton({
             className={
                 size === "footer"
                     ? "h-9 shrink-0 px-3 text-sm font-semibold"
-                    : "h-6 shrink-0 px-1.5 text-xs font-semibold"
+                            : "h-8 shrink-0 px-2 text-xs font-semibold"
             }
             aria-label={label}
             data-testid={`inventory-attune-${size}-${slug}`}

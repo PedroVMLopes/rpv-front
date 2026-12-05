@@ -36,7 +36,8 @@ export type RequestPhase =
     | { type: "damage_only"; index: number }
     | { type: "hit_die" }
     | { type: "heal"; index: number; of: number }
-    | { type: "death_save_outcome" };
+    | { type: "death_save_outcome" }
+    | { type: "spell_cast" };
 
 export type RollAssistantState = {
     open: boolean;
@@ -115,6 +116,10 @@ export function getRequestPhase(
     const { request } = state;
     if (!request) {
         return null;
+    }
+
+    if (request.kind === "spell_cast") {
+        return { type: "spell_cast" };
     }
 
     if (request.kind === "damage_only") {

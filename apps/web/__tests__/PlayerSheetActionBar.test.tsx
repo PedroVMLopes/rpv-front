@@ -1,10 +1,11 @@
 /**
  * @jest-environment jsdom
  */
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { PlayerSheetActionBar } from "../components/characters/PlayerSheet/PlayerSheetActionBar";
+import { SheetFindProvider } from "../components/characters/PlayerSheet/find/SheetFindProvider";
 import { RollAssistantProvider } from "../components/characters/PlayerSheet/roll/RollAssistantProvider";
 import type { StoredCharacter } from "../lib/character/storedCharacter";
 import { useCharacterStore } from "../store/useCharacterStore";
@@ -47,27 +48,31 @@ function renderBar() {
     return render(
         <NextIntlClientProvider locale="en" messages={enMessages}>
             <RollAssistantProvider>
-                <PlayerSheetActionBar stored={storedCharacter} />
+                <SheetFindProvider>
+                    <PlayerSheetActionBar stored={storedCharacter} />
+                </SheetFindProvider>
             </RollAssistantProvider>
         </NextIntlClientProvider>
     );
 }
 
 describe("PlayerSheetActionBar", () => {
-    it("renders three enabled icon buttons", () => {
+    it("renders four enabled icon buttons with find on the right", () => {
         renderBar();
 
+        const toolbar = screen.getByRole("toolbar", { name: "Session actions" });
         expect(
-            screen.getByRole("toolbar", { name: "Session actions" })
-        ).toBeInTheDocument();
+            within(toolbar)
+                .getAllByRole("button")
+                .map((button) => button.getAttribute("aria-label"))
+        ).toEqual([
+            "Skills and abilities",
+            "Open dice roller",
+            "Quick note",
+            "Find on sheet",
+        ]);
         expect(
-            screen.getByRole("button", { name: "Skills and abilities" })
-        ).toBeEnabled();
-        expect(
-            screen.getByRole("button", { name: "Open dice roller" })
-        ).toBeEnabled();
-        expect(
-            screen.getByRole("button", { name: "Quick note" })
+            screen.getByRole("button", { name: "Find on sheet" })
         ).toBeEnabled();
     });
 
@@ -178,6 +183,28 @@ describe("PlayerSheetActionBar", () => {
 
         expect(field).toHaveValue("a".repeat(1200));
         expect(screen.getByText("1200/1200")).toBeInTheDocument();
+    });
+
+    it("filters sheet places while typing", async () => {
+        const user = userEvent.setup();
+        renderBar();
+
+        await user.click(screen.getByRole("button", { name: "Find on sheet" }));
+        const results = screen.getByRole("list", { name: "Sheet places" });
+        expect(
+            within(results).getByRole("button", { name: /Proficiencies/i })
+        ).toBeInTheDocument();
+        expect(
+            within(results).queryByRole("button", { name: /^Magic/i })
+        ).not.toBeInTheDocument();
+
+        await user.type(
+            screen.getByRole("textbox", { name: "Find on sheet" }),
+            "zzzz"
+        );
+        expect(
+            screen.getByText("Nothing on the sheet has that name.")
+        ).toBeInTheDocument();
     });
 
     it("opens die selection from the dice button", async () => {

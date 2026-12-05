@@ -564,6 +564,40 @@
       "skills": "Perícias e habilidades",
       "notes": "Nota rápida"
     },
+    "finder": {
+      "open": "Buscar na ficha",
+      "placeholder": "Buscar na ficha",
+      "empty": "Nada com esse nome na ficha.",
+      "resultsLabel": "Lugares da ficha",
+      "hints": {
+        "tab": "Aba"
+      },
+      "synonyms": {
+        "overview": "ficha, resumo, sheet, summary",
+        "abilities": "atributos, habilidade, ability, scores, força",
+        "skills": "perícia, perícias, skill, skills, teste",
+        "proficiencies": "proficiência, proficiency, arma, armadura, ferramenta",
+        "features": "traços, características, traits, features",
+        "combat": "ações, ataques, actions, attacks",
+        "attacks": "ataque, ataques, attack, ação, arma",
+        "classResources": "hp, vida, pontos de vida, recursos, resources",
+        "defense": "ca, ac, classe de armadura, resistência, save",
+        "conditions": "condição, condition, exaustão, exhaustion",
+        "casting": "conjuração, spellcasting, magia, spell, cd",
+        "rest": "descanso, rest, descanso curto, dado de vida, hit die",
+        "damageAffinity": "resistência, resistance, imunidade, vulnerability",
+        "reminders": "lembrete, lembretes, reminder, passivo",
+        "inventory": "mochila, bag, itens, items, equipamento",
+        "equipment": "equipado, equipped, equipamento, worn",
+        "possessions": "posses, mochila, backpack, carregado",
+        "cosmetic": "aparência, cosmetic, appearance, visual",
+        "magic": "magia, magias, spell, spells, feitiço",
+        "spellbook": "grimório, spellbook, truque, cantrip",
+        "spellSlots": "espaços, slots, espaço de magia, spell slot",
+        "prepareSpells": "preparar, prepare, preparadas, prepared",
+        "notes": "anotação, anotações, note, notes, diário"
+      }
+    },
     "notes": {
       "saveNote": "Salvar nota",
       "placeholder": "Escreva uma nota",
@@ -614,6 +648,7 @@
       "attackPairTitleAdvantage": "{label} — ataque d20 {modifier} — rola duas vezes, usa o maior ({index}/{of})",
       "attackPairTitleDisadvantage": "{label} — ataque d20 {modifier} — rola duas vezes, usa o menor ({index}/{of})",
       "attackPairTitleInspiration": "{label} — ataque d20 {modifier} — gasta Inspiração, usa o maior ({index}/{of})",
+      "confirmCast": "Conjurar",
       "modeHint": {
         "normal": "Rola o d20 uma vez.",
         "advantage": "Rola duas vezes e utiliza o maior resultado.",
@@ -970,6 +1005,7 @@
     "description": "Descrição",
     "summary": "Resumo",
     "higherLevel": "Em níveis superiores",
+    "moreUses": "Mais usos",
     "toHitCaption": "Para acertar",
     "damageCaption": "Dano",
     "yes": "Sim",

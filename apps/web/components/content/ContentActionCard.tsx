@@ -17,15 +17,16 @@ export type ContentActionCardProps = {
     expandLabel: string;
     onUse?: (useAction: ContentUseActionSpec) => void;
     headerActions?: ReactNode;
+    /** Status under the summary title, such as an equipped marker. */
+    belowTitle?: ReactNode;
     quantityHandlers?: ContentDetailQuantityHandlers;
     onDelete?: () => void;
     deleteLabel?: string;
     equipActions?: ReactNode;
+    /** Rendered in the detail modal only. */
     afterContent?: ReactNode;
     /** Optional test id wrapper attribute on the summary root. */
     "data-testid"?: string;
-    /** When true, omit shortDescription from the list card (detail modal still has it). */
-    hideShortDescription?: boolean;
     className?: string;
 };
 
@@ -44,13 +45,13 @@ export function ContentActionCard({
     expandLabel,
     onUse,
     headerActions,
+    belowTitle,
     quantityHandlers,
     onDelete,
     deleteLabel,
     equipActions,
     afterContent,
     "data-testid": testId,
-    hideShortDescription,
     className,
 }: ContentActionCardProps) {
     const [detailOpen, setDetailOpen] = useState(false);
@@ -73,8 +74,7 @@ export function ContentActionCard({
                     hasUseActions(summary) && handleUse ? handleUse : undefined
                 }
                 headerActions={headerActions}
-                hideShortDescription={hideShortDescription}
-                afterContent={afterContent}
+                belowTitle={belowTitle}
             />
             <ContentDetailModal
                 model={detail}

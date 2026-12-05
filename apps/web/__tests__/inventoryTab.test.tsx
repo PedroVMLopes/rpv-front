@@ -101,7 +101,9 @@ function possessionsPanel() {
 }
 
 function cardForName(name: string, scope: HTMLElement = document.body) {
-    const heading = within(scope).getByRole("heading", { name });
+    const heading = within(scope).getByRole("button", {
+        name: `Expand ${name}`,
+    });
     const card =
         heading.closest("[data-testid^='inventory-card-']") ??
         heading.closest("div.rounded-lg");

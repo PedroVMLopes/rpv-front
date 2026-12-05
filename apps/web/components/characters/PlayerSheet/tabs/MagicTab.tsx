@@ -13,6 +13,7 @@ import { CastingStatsPanel } from "../combat/CastingStatsPanel";
 import { SpellSlotsPanel } from "../magic/SpellSlotsPanel";
 import { MagicSpellbookPanel } from "../magic/MagicSpellbookPanel";
 import { PrepareSpellsModal } from "../magic/PrepareSpellsModal";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import { listSheetLockedSpellRefs } from "@/lib/character/sheetPreparedSpells";
 import { useContentLocale } from "@/store/useContentLocale";
@@ -56,7 +57,10 @@ export function MagicTab({ stored }: MagicTabProps) {
                 <CastingStatsPanel stored={stored} />
                 <SpellSlotsPanel stored={stored} />
                 {canPrepare ? (
-                    <OverviewPanel title={tMagic("preparePanelTitle")}>
+                    <OverviewPanel
+                        id={SHEET_FIND_ANCHORS.prepareSpells}
+                        title={tMagic("preparePanelTitle")}
+                    >
                         <div className="flex flex-col items-start gap-2">
                             <p className="text-sm text-muted-foreground">
                                 {tMagic("prepareHelp")}

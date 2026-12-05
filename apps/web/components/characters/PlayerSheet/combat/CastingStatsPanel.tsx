@@ -16,6 +16,7 @@ import { formatModifier } from "@/lib/character/skillModifiers";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
 import { useCharacterStore } from "@/store/useCharacterStore";
 import { useContentLocale } from "@/store/useContentLocale";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import { sheetInset } from "../playerSheetSurfaces";
 import { cn } from "@/lib/utils";
@@ -87,7 +88,10 @@ export function CastingStatsPanel({ stored }: CastingStatsPanelProps) {
     ];
 
     return (
-        <OverviewPanel title={t("combat.casting")}>
+        <OverviewPanel
+            id={SHEET_FIND_ANCHORS.casting}
+            title={t("combat.casting")}
+        >
             <dl className="flex flex-col lg:grid lg:grid-cols-2 gap-2 text-sm">
                 {rows.map((row) => (
                     <div

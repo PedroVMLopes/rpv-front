@@ -11,6 +11,7 @@ import {
 import { formatResourceRefLabel } from "@/lib/character/resourceLabels";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
 import { useCharacterStore } from "@/store/useCharacterStore";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import { isSlotUsed } from "../overview/sheetResourceSquares";
 import { SpellSlotLevelBlock } from "../combat/SpellSlotLevelBlock";
@@ -70,6 +71,11 @@ export function SpellSlotsPanel({ stored }: SpellSlotsPanelProps) {
         <>
             {pactSlots.length > 0 ? (
                 <OverviewPanel
+                    id={
+                        wizardSlots.length > 0
+                            ? undefined
+                            : SHEET_FIND_ANCHORS.spellSlots
+                    }
                     title={formatResourceRefLabel(
                         pactSlots[0]?.ref ?? "pact-slots",
                         (key) => tResources(key),
@@ -113,7 +119,10 @@ export function SpellSlotsPanel({ stored }: SpellSlotsPanelProps) {
             ) : null}
 
             {wizardSlots.length > 0 ? (
-                <OverviewPanel title={t("combat.spellSlots")}>
+                <OverviewPanel
+                    id={SHEET_FIND_ANCHORS.spellSlots}
+                    title={t("combat.spellSlots")}
+                >
                     <div className="flex min-w-0 flex-wrap items-start gap-2">
                         {wizardSlots.map((entry) => {
                             const spellLevel = entry.spellLevel;

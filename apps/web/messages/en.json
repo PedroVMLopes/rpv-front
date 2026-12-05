@@ -564,6 +564,40 @@
       "skills": "Skills and abilities",
       "notes": "Quick note"
     },
+    "finder": {
+      "open": "Find on sheet",
+      "placeholder": "Find on sheet",
+      "empty": "Nothing on the sheet has that name.",
+      "resultsLabel": "Sheet places",
+      "hints": {
+        "tab": "Tab"
+      },
+      "synonyms": {
+        "overview": "sheet, summary, ficha, resumo",
+        "abilities": "ability, abilities, scores, atributos, strength",
+        "skills": "skill, skills, perícia, perícias, check",
+        "proficiencies": "proficiency, proficiência, weapon, armor, tool",
+        "features": "traits, features, traços, características",
+        "combat": "actions, attacks, ataques, ações, fight",
+        "attacks": "attack, ataque, weapon, action, ação",
+        "classResources": "hp, hit points, vida, resources, recursos",
+        "defense": "ac, ca, armor class, save, resistência",
+        "conditions": "condition, condição, exhaustion, exaustão",
+        "casting": "spellcasting, conjuração, spell, magia, dc",
+        "rest": "rest, descanso, short rest, hit die, dado de vida",
+        "damageAffinity": "resistance, resistência, immunity, vulnerability",
+        "reminders": "reminder, lembrete, passive, passivo",
+        "inventory": "bag, mochila, items, itens, gear",
+        "equipment": "equipped, equipado, worn, equipamento",
+        "possessions": "backpack, mochila, carried, posses",
+        "cosmetic": "cosmetic, aparência, appearance, outfit",
+        "magic": "spell, spells, magia, magias, feitiço",
+        "spellbook": "spellbook, grimório, cantrip, truque",
+        "spellSlots": "slots, espaços, spell slot, espaço de magia",
+        "prepareSpells": "prepare, preparar, prepared, preparadas",
+        "notes": "note, notes, anotação, anotações, journal"
+      }
+    },
     "notes": {
       "saveNote": "Save note",
       "placeholder": "Write a note",
@@ -614,6 +648,7 @@
       "attackPairTitleAdvantage": "{label} — attack d20 {modifier} — roll twice, use the higher ({index}/{of})",
       "attackPairTitleDisadvantage": "{label} — attack d20 {modifier} — roll twice, use the lower ({index}/{of})",
       "attackPairTitleInspiration": "{label} — attack d20 {modifier} — spend Inspiration, use the higher ({index}/{of})",
+      "confirmCast": "Cast",
       "modeHint": {
         "normal": "Roll the d20 once.",
         "advantage": "Roll twice and use the higher result.",
@@ -970,6 +1005,7 @@
     "description": "Description",
     "summary": "Summary",
     "higherLevel": "At higher levels",
+    "moreUses": "More uses",
     "toHitCaption": "To hit",
     "damageCaption": "Damage",
     "yes": "Yes",

@@ -8,6 +8,7 @@ import {
     listDamageAffinitiesForCharacter,
 } from "@/lib/character/damageAffinityDisplay";
 import { useContentLocale } from "@/store/useContentLocale";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 
 type DamageAffinityPanelProps = {
@@ -80,7 +81,10 @@ export function DamageAffinityPanel({ stored }: DamageAffinityPanelProps) {
     };
 
     return (
-        <OverviewPanel title={t("damageAffinities")}>
+        <OverviewPanel
+            id={SHEET_FIND_ANCHORS.damageAffinity}
+            title={t("damageAffinities")}
+        >
             {!hasAnyDamageAffinity(affinity) ? (
                 <p className="text-sm text-muted-foreground">{t("noAffinities")}</p>
             ) : (

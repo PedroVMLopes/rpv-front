@@ -67,7 +67,7 @@ describe("ContentSummaryCard", () => {
         );
     });
 
-    it("hides shortDescription when hideShortDescription is set", () => {
+    it("keeps the short description off the row", () => {
         const model: ContentSummaryModel = {
             id: "feature-1",
             kind: "feature",
@@ -82,7 +82,6 @@ describe("ContentSummaryCard", () => {
                 model={model}
                 expandLabel="Expand Dash"
                 onExpand={() => undefined}
-                hideShortDescription
             />
         );
 

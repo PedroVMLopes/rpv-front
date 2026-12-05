@@ -711,4 +711,68 @@ describe("DiceRollAssistant", () => {
                 ?.inspiration
         ).toBeUndefined();
     });
+
+    it("records the chosen slot when confirming a concentration cast", async () => {
+        const user = userEvent.setup();
+        useCharacterStore.setState({
+            characters: [
+                {
+                    id: "caster",
+                    schemaVersion: 1,
+                    type: "player",
+                    system: "dnd",
+                    language: "en",
+                    name: "Caster",
+                    baseStats: {
+                        strength: 10,
+                        dexterity: 10,
+                        constitution: 10,
+                        intelligence: 10,
+                        wisdom: 10,
+                        charisma: 10,
+                        armorClass: 10,
+                        hitPoints: 8,
+                    },
+                    modifiers: [],
+                    grants: [],
+                    selections: { inventory: emptyInventory(), choices: {} },
+                    resources: { hp: 8 },
+                    systemData: {},
+                },
+            ],
+        });
+
+        render(
+            <NextIntlClientProvider locale="en" messages={enMessages}>
+                <RollAssistantProvider characterId="caster">
+                    <ContextRollTrigger
+                        request={{
+                            kind: "spell_cast",
+                            id: "spell-cast:bless",
+                            label: "Bless",
+                            characterId: "caster",
+                            spellSlug: "bless",
+                            baseLevel: 1,
+                            maxLevel: 9,
+                        }}
+                    />
+                    <PlayerSheetActionBar />
+                </RollAssistantProvider>
+            </NextIntlClientProvider>
+        );
+
+        await user.click(
+            screen.getByRole("button", { name: "Open contextual roll" })
+        );
+        await user.selectOptions(
+            screen.getByRole("combobox", { name: "Slot level" }),
+            "3"
+        );
+        await user.click(screen.getByRole("button", { name: "Cast" }));
+
+        expect(toastMock).toHaveBeenCalledWith("Bless");
+        expect(
+            useCharacterStore.getState().characters[0]?.session?.concentratingOn
+        ).toEqual({ slug: "bless", slotLevel: 3 });
+    });
 });

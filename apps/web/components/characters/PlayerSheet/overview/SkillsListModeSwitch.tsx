@@ -65,7 +65,7 @@ export function SkillsListModeSwitch({
                     "relative shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                     value === "proficient"
                         ? "font-semibold text-primary-foreground"
-                        : "text-accent-foreground/60 hover:text-accent-foreground"
+                        : "text-accent-foreground"
                 )}
                 onClick={() => {
                     if (value !== "proficient") {
@@ -85,7 +85,7 @@ export function SkillsListModeSwitch({
                     "relative shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                     value === "all"
                         ? "font-semibold text-primary-foreground"
-                        : "text-accent-foreground/60 hover:text-accent-foreground"
+                        : "text-accent-foreground"
                 )}
                 onClick={() => {
                     if (value !== "all") {

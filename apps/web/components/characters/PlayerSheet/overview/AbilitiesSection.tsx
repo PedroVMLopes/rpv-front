@@ -20,6 +20,7 @@ import { AbilityStone } from "../AbilityStone";
 import { InspirationToggle } from "./InspirationToggle";
 import { OverviewPanel } from "./OverviewPanel";
 import { useRollAssistant } from "../roll/RollAssistantProvider";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { sheetInset } from "../playerSheetSurfaces";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +66,10 @@ export function AbilitiesSection({ stored }: AbilitiesSectionProps) {
     };
 
     return (
-        <OverviewPanel contentClassName="overflow-visible">
+        <OverviewPanel
+            id={SHEET_FIND_ANCHORS.abilities}
+            contentClassName="overflow-visible"
+        >
             <div className="grid grid-cols-3 gap-x-2 gap-y-3 pt-1">
                 {display.abilities.map((ability) => {
                     const mod = abilityModifier(ability.resolved);

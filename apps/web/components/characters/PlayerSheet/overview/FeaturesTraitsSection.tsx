@@ -10,6 +10,7 @@ import {
     type OverviewTrait,
 } from "@/lib/character/overviewTraits";
 import { useContentLocale } from "@/store/useContentLocale";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "./OverviewPanel";
 import { sheetInset } from "../playerSheetSurfaces";
 import { cn } from "@/lib/utils";
@@ -66,7 +67,10 @@ export function FeaturesTraitsSection({ stored }: FeaturesTraitsSectionProps) {
     };
 
     return (
-        <OverviewPanel title={t("featuresTraitsTitle")}>
+        <OverviewPanel
+            id={SHEET_FIND_ANCHORS.features}
+            title={t("featuresTraitsTitle")}
+        >
             <div className="flex flex-col gap-3">
                 {groups.map((group) => (
                     <div key={group.sourceType}>

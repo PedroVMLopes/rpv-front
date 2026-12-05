@@ -11,6 +11,7 @@ import {
 import { formatResourceRefLabel } from "@/lib/character/resourceLabels";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
 import { useCharacterStore } from "@/store/useCharacterStore";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import { sheetInset } from "../playerSheetSurfaces";
 import { cn } from "@/lib/utils";
@@ -74,7 +75,10 @@ export function ClassResourcesPanel({
     return (
         <>
             {other.length > 0 ? (
-                <OverviewPanel title={t("combat.classResources")}>
+                <OverviewPanel
+                    id={SHEET_FIND_ANCHORS.classResources}
+                    title={t("combat.classResources")}
+                >
                     <ul className="flex flex-col gap-2">
                         {other.map((entry) => {
                             const displayLabel = formatResourceRefLabel(

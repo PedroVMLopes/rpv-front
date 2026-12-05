@@ -15,6 +15,7 @@ import type { StoredCharacter } from "@/lib/character/storedCharacter";
 import { useCharacterStore } from "@/store/useCharacterStore";
 import { Button } from "@/components/ui/button";
 import { useRollAssistant } from "../roll/RollAssistantProvider";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import { sheetInset } from "../playerSheetSurfaces";
 import { cn } from "@/lib/utils";
@@ -64,7 +65,10 @@ export function DefenseSavesPanel({ stored }: DefenseSavesPanelProps) {
     );
 
     return (
-        <OverviewPanel title={t("combat.defenseSaves")}>
+        <OverviewPanel
+            id={SHEET_FIND_ANCHORS.defense}
+            title={t("combat.defenseSaves")}
+        >
             {armorWarnings.length > 0 ? (
                 <p className="px-1 text-xs font-medium text-amber-700 dark:text-amber-400">
                     {t("combat.armorNotProficientBanner")}
