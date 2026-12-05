@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -55,6 +56,7 @@ const DEATH_SAVE_OUTCOMES: DeathSaveOutcome[] = [
 
 export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
     const t = useTranslations("playerSheet.roll");
+    const tCombat = useTranslations("playerSheet.combat");
     const tVitality = useTranslations("playerSheet.vitality");
     const tInspiration = useTranslations("playerSheet.inspiration");
     const applyVitalityChange = useCharacterStore(
@@ -75,6 +77,13 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
     } = useRollAssistant();
     const { mode, request, selectedDie, stepIndex, attackRoll, damageRolls } =
         state;
+    const [slotLevel, setSlotLevel] = useState(1);
+
+    useEffect(() => {
+        if (request?.kind === "spell_cast") {
+            setSlotLevel(request.baseLevel);
+        }
+    }, [request]);
     const phase = getRequestPhase(state);
     const showAdvantageToggle =
         mode === "request" &&
@@ -101,6 +110,22 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
 
     const handleDismiss = () => {
         onDismiss();
+    };
+
+    const confirmSpellCast = () => {
+        if (request?.kind !== "spell_cast") {
+            return;
+        }
+
+        setCharacterSession(request.characterId, {
+            concentratingOn: {
+                slug: request.spellSlug,
+                slotLevel,
+            },
+        });
+        const ritualLabel = request.ritual ? tCombat("castAsRitual") : null;
+        toast(ritualLabel ? `${request.label} (${ritualLabel})` : request.label);
+        handleDismiss();
     };
 
     const completeManualRoll = (sides: number, value: number) => {
@@ -517,6 +542,10 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
 
     const panelTitle = (() => {
         if (mode === "request" && request) {
+            if (request.kind === "spell_cast") {
+                return request.label;
+            }
+
             if (phase?.type === "death_save_outcome") {
                 return tVitality("outcomeTitle");
             }
@@ -686,6 +715,36 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
                     sides={resultSides}
                     onSelectValue={handleSelectValue}
                 />
+            ) : null}
+            {request?.kind === "spell_cast" ? (
+                <div className="flex flex-col gap-2">
+                    <label className="flex items-center justify-between gap-2 text-sm">
+                        <span>{tCombat("upcastSlot")}</span>
+                        <select
+                            className="rounded-md border bg-muted px-2 py-1 text-sm text-muted-foreground"
+                            value={slotLevel}
+                            aria-label={tCombat("upcastSlot")}
+                            onChange={(event) =>
+                                setSlotLevel(Number(event.target.value))
+                            }
+                        >
+                            {Array.from(
+                                {
+                                    length:
+                                        request.maxLevel - request.baseLevel + 1,
+                                },
+                                (_, index) => request.baseLevel + index
+                            ).map((level) => (
+                                <option key={level} value={level}>
+                                    {tCombat("slotLevel", { level })}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <Button type="button" onClick={confirmSpellCast}>
+                        {t("confirmCast")}
+                    </Button>
+                </div>
             ) : null}
             {phase?.type === "death_save_outcome" ? (
                 <div className="flex flex-col gap-2">

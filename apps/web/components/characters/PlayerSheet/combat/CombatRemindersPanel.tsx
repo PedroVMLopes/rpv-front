@@ -56,7 +56,7 @@ export function CombatRemindersPanel({ stored }: CombatRemindersPanelProps) {
 
     return (
         <OverviewPanel title={costLabel}>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-1">
                 {reminders.map((action) => (
                     <li key={action.id} className="min-w-0">
                         <FeatureActionCard

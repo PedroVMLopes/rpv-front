@@ -68,10 +68,23 @@ export type DeathSaveRequest = {
     die: 20;
 };
 
+/** Confirms a concentration cast and records the slot level. No dice. */
+export type SpellCastRequest = {
+    kind: "spell_cast";
+    id: string;
+    label: string;
+    characterId: string;
+    spellSlug: string;
+    baseLevel: number;
+    maxLevel: number;
+    ritual?: boolean;
+};
+
 export type RollRequest =
     | D20TestRequest
     | AttackThenDamageRequest
     | DamageOnlyRequest
     | HitDieRequest
     | HealRequest
-    | DeathSaveRequest;
+    | DeathSaveRequest
+    | SpellCastRequest;

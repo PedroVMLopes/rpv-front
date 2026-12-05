@@ -16,7 +16,6 @@ type FeatureActionCardProps = {
     characterId: string;
     costLabel?: string;
     sourceLabel: string;
-    hideShortDescription?: boolean;
 };
 
 export function FeatureActionCard({
@@ -24,7 +23,6 @@ export function FeatureActionCard({
     characterId,
     costLabel,
     sourceLabel,
-    hideShortDescription,
 }: FeatureActionCardProps) {
     const tContentDetail = useTranslations("contentDetail");
     const tCombat = useTranslations("playerSheet.combat");
@@ -32,7 +30,7 @@ export function FeatureActionCard({
 
     const isPassive = action.actionCost === "passive";
     const resource = action.resource;
-    const resourceLabel =
+    const resourceFraction =
         resource?.current != null && resource.max != null
             ? `${resource.current}/${resource.max}`
             : undefined;
@@ -44,8 +42,10 @@ export function FeatureActionCard({
                 description: action.description,
                 sourceLabel,
                 costLabel,
-                resourceLabel,
-                useLabel: isPassive ? undefined : tCombat("use"),
+                resourceLabel: isPassive ? resourceFraction : undefined,
+                useLabel: isPassive
+                    ? undefined
+                    : (resourceFraction ?? tCombat("use")),
                 depleted: action.availability === "depleted",
             }),
         [
@@ -55,7 +55,7 @@ export function FeatureActionCard({
             action.title,
             costLabel,
             isPassive,
-            resourceLabel,
+            resourceFraction,
             sourceLabel,
             tCombat,
         ]
@@ -121,7 +121,6 @@ export function FeatureActionCard({
             detail={detail}
             expandLabel={tContentDetail("expand", { title: action.title })}
             onUse={handleUse}
-            hideShortDescription={hideShortDescription}
             afterContent={afterContent}
         />
     );

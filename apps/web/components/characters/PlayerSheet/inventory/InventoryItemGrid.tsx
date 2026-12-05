@@ -37,7 +37,7 @@ export function InventoryItemGrid({
     }
 
     return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+        <div className="flex flex-col gap-1">
             {rows.map((row) => (
                 <InventoryItemContentCard
                     key={row.key}

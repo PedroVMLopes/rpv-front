@@ -23,7 +23,6 @@ type ConsumableActionCardProps = {
     action: DisplayAction;
     spellcastingAbility?: StatKey | null;
     openRollRequest: (request: RollRequest) => void;
-    hideShortDescription?: boolean;
 };
 
 export function ConsumableActionCard({
@@ -31,7 +30,6 @@ export function ConsumableActionCard({
     action,
     spellcastingAbility,
     openRollRequest,
-    hideShortDescription,
 }: ConsumableActionCardProps) {
     const tContentDetail = useTranslations("contentDetail");
     const tSpells = useTranslations("spells");
@@ -212,7 +210,6 @@ export function ConsumableActionCard({
             detail={detail}
             expandLabel={tContentDetail("expand", { title: summary.title })}
             onUse={canUse ? handleUse : undefined}
-            hideShortDescription={hideShortDescription}
         />
     );
 }
