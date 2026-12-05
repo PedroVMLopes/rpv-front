@@ -155,7 +155,7 @@ export function LevelProgressionPage({
 
     return (
         <div className="flex flex-col gap-4">
-            <h2 className="text-lg font-bold">{title}</h2>
+            <h2 className="sr-only">{title}</h2>
 
             {showSummary ? <LevelGainSummaryPanel summary={summary} /> : null}
 

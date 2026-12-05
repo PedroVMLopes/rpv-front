@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Maximize2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { UseFormReturn } from "react-hook-form";
 import { getSpell } from "@rpv/content";
@@ -24,7 +23,8 @@ import {
 import { buildSpellPickContentModel } from "@/lib/content/buildSpellPickContentModel";
 import type { ContentDetailModel } from "@/lib/content/contentDetail.types";
 import { ContentDetailModal } from "@/components/content/ContentDetailModal";
-import { Button } from "@/components/ui/button";
+import { CreationChoiceRow } from "@/components/characters/creation/CreationChoiceRow";
+import { QuotaPips } from "@/components/characters/creation/QuotaPips";
 import type { SystemKey } from "@/presets";
 import { cn } from "@/lib/utils";
 
@@ -158,14 +158,16 @@ export function SpellChoiceGrid({
                             poolFocused && "ring-2 ring-primary ring-offset-2"
                         )}
                     >
-                        <div className="flex flex-col gap-1">
+                        <div className="flex flex-wrap items-center gap-2">
                             <h3 className="text-sm font-bold">{pool.label}</h3>
-                            <p className="text-sm text-muted-foreground">
-                                {tSpellPicks("count", {
+                            <QuotaPips
+                                selected={selectedRefs.length}
+                                quota={quota}
+                                label={tSpellPicks("count", {
                                     selected: selectedRefs.length,
                                     quota,
                                 })}
-                            </p>
+                            />
                         </div>
 
                         {levelBuckets.map((bucket) => (
@@ -199,74 +201,38 @@ export function SpellChoiceGrid({
                                         );
                                         const shortDescription =
                                             catalogEntry?.shortDescription.trim();
+                                        const title =
+                                            owned ||
+                                            (pickedElsewhere && !isSelected)
+                                                ? `✓ ${option.label}`
+                                                : option.label;
 
                                         return (
-                                            <div
+                                            <CreationChoiceRow
                                                 key={`${pool.poolKey}-${option.value}`}
-                                                className={cn(
-                                                    "flex flex-col gap-2 rounded-xl border-3 border-border p-3 transition-colors",
-                                                    isSelected
-                                                        ? "ring-1 bg-card text-card-foreground"
-                                                        : "bg-accent text-accent-foreground",
-                                                    disabled &&
-                                                        !isSelected &&
-                                                        "opacity-40"
+                                                selected={isSelected}
+                                                disabled={disabled}
+                                                title={title}
+                                                meta={catalogEntry?.school}
+                                                description={shortDescription}
+                                                expandLabel={t(
+                                                    "selection.expandDetails"
                                                 )}
-                                            >
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <button
-                                                        type="button"
-                                                        disabled={disabled}
-                                                        className="min-w-0 flex-1 text-left"
-                                                        aria-pressed={isSelected}
-                                                        onClick={() => {
-                                                            if (disabled) {
-                                                                return;
-                                                            }
+                                                onSelect={() => {
+                                                    if (disabled) {
+                                                        return;
+                                                    }
 
-                                                            toggleSpellInPool(
-                                                                form,
-                                                                pool.slots,
-                                                                option.value
-                                                            );
-                                                        }}
-                                                    >
-                                                        <span className="font-serif font-semibold leading-tight">
-                                                            {owned ||
-                                                            (pickedElsewhere &&
-                                                                !isSelected)
-                                                                ? `✓ ${option.label}`
-                                                                : option.label}
-                                                        </span>
-                                                        {shortDescription ? (
-                                                            <span className="mt-1 block text-xs leading-snug opacity-80">
-                                                                {
-                                                                    shortDescription
-                                                                }
-                                                            </span>
-                                                        ) : null}
-                                                    </button>
-                                                    <Button
-                                                        type="button"
-                                                        variant="link"
-                                                        size="icon"
-                                                        className="size-8 shrink-0 hover:text-primary hover:cursor-pointer"
-                                                        aria-label={t(
-                                                            "selection.expandDetails"
-                                                        )}
-                                                        onClick={() =>
-                                                            openSpellDetail(
-                                                                option.value
-                                                            )
-                                                        }
-                                                    >
-                                                        <Maximize2
-                                                            className="size-4"
-                                                            aria-hidden
-                                                        />
-                                                    </Button>
-                                                </div>
-                                            </div>
+                                                    toggleSpellInPool(
+                                                        form,
+                                                        pool.slots,
+                                                        option.value
+                                                    );
+                                                }}
+                                                onExpand={() =>
+                                                    openSpellDetail(option.value)
+                                                }
+                                            />
                                         );
                                     })}
                                 </div>

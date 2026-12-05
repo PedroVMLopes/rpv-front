@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type PressableSelectionCardProps = {
@@ -12,6 +13,20 @@ type PressableSelectionCardProps = {
     "aria-label"?: string;
     "data-testid"?: string;
 };
+
+export function selectionCardClassName(
+    selected: boolean,
+    disabled = false
+): string {
+    return cn(
+        "rounded-xl border bg-card p-3 text-left text-card-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        disabled
+            ? "cursor-not-allowed opacity-50"
+            : selected
+              ? "cursor-pointer border-[3px] border-primary shadow-xs"
+              : "cursor-pointer border-border hover:bg-accent hover:shadow-xs"
+    );
+}
 
 export function PressableSelectionCard({
     selected,
@@ -31,15 +46,14 @@ export function PressableSelectionCard({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                "flex items-center gap-2 rounded-xl border-3 border-border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                disabled
-                    ? "cursor-not-allowed opacity-50 bg-popover text-popover-foreground"
-                    : selected
-                      ? "cursor-pointer ring-1 ring-primary/20 bg-primary text-primary-foreground hover:bg-primary/50 hover:text-primary-foreground shadow-xs"
-                      : "cursor-pointer bg-popover text-popover-foreground hover:bg-primary/50 hover:shadow-xs",
+                "flex items-center gap-2",
+                selectionCardClassName(selected, disabled),
                 className
             )}
         >
+            {selected ? (
+                <Check className="size-4 shrink-0 text-primary" aria-hidden />
+            ) : null}
             {children}
         </button>
     );

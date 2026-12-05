@@ -4,6 +4,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import type { Locale } from "@rpv/domain";
+import { getSystemRules } from "@/lib/character/systemRules";
+import type { SystemKey } from "@/presets";
+import { AbilityStone } from "@/components/characters/PlayerSheet/AbilityStone";
 import type {
     AbilityScoreMethod,
     PresetAbilityAttribute,
@@ -36,6 +39,7 @@ type AbilityScoresFieldProps = {
     abilities: PresetAbilityAttribute[];
     statConfig: Pick<PresetStatConfig, "defaultAbilityValue" | "abilityGeneration">;
     contentLocale: Locale;
+    system: SystemKey;
     mode?: PlayerFormMode;
 };
 
@@ -91,8 +95,10 @@ export function AbilityScoresField({
     abilities,
     statConfig,
     contentLocale,
+    system,
     mode = "create",
 }: AbilityScoresFieldProps) {
+    const abilityModifier = getSystemRules(system).abilityModifier;
     const t = useTranslations("abilityScores");
     const tAbilities = useTranslations("abilities");
     const config = statConfig.abilityGeneration;
@@ -286,11 +292,12 @@ export function AbilityScoresField({
         <div className="space-y-4 border rounded-lg p-4 bg-card text-card-foreground">
             <div className="flex flex-col gap-2">
                 <span className="text-sm font-bold">{t("title")}</span>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex gap-2 overflow-x-auto pb-1">
                     {config.methods.map((entry) => (
                         <PressableSelectionCard
                             key={entry}
                             selected={method === entry}
+                            className="shrink-0"
                             onClick={() => {
                                 userChangedMethodRef.current = true;
                                 form.setValue(
@@ -327,25 +334,30 @@ export function AbilityScoresField({
                 <p className="text-xs">{t("migrationHint")}</p>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {abilities.map((ability, index) => {
                     const value = attributeValues[index] ?? UNASSIGNED_ABILITY_VALUE;
                     const raceBonus = raceBonusByStat.get(ability.statKey) ?? 0;
-                    const total =
-                        value === UNASSIGNED_ABILITY_VALUE
-                            ? null
-                            : value + raceBonus;
+                    const unassigned = value === UNASSIGNED_ABILITY_VALUE;
+                    const total = unassigned ? null : value + raceBonus;
+                    const label = ability.labelKey
+                        ? tAbilities(ability.name)
+                        : ability.label ?? ability.name;
 
                     return (
-                        <div
+                        <AbilityStone
                             key={ability.name}
-                            className={cn("flex flex-col gap-2 rounded border p-3 bg-popover text-popover-foreground border-custom rounded-xl")}
-                        >
-                            <span className="text-sm font-semibold">
-                                {ability.labelKey
-                                    ? tAbilities(ability.name)
-                                    : ability.label ?? ability.name}
-                            </span>
+                            score={total ?? 0}
+                            modifier={
+                                total === null ? 0 : abilityModifier(total)
+                            }
+                            valueLabel={unassigned ? "—" : undefined}
+                            hideModifier={unassigned}
+                            shortLabel={label}
+                            ariaLabel={label}
+                            className="w-full"
+                            footer={
+                                <div className="flex w-full flex-col gap-2">
 
                             {method === "manual" && (
                                 <Input
@@ -353,7 +365,7 @@ export function AbilityScoresField({
                                     min={0}
                                     max={20}
                                     value={value === UNASSIGNED_ABILITY_VALUE ? "" : value}
-                                    className="font-bold border-2"
+                                    className="h-11 border font-bold"
                                     onChange={(event) => {
                                         const nextValue = event.target.value;
                                         setAttributeValue(
@@ -392,7 +404,7 @@ export function AbilityScoresField({
                                                 }
                                                 aria-pressed={selected}
                                                 className={cn(
-                                                    "border-2",
+                                                    "min-h-11 min-w-11",
                                                     takenElsewhere &&
                                                         "opacity-50"
                                                 )}
@@ -408,44 +420,49 @@ export function AbilityScoresField({
                             )}
 
                             {method === "point-buy" && (
-                                <div className="flex items-center gap-2">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="icon"
-                                        disabled={!canDecreasePointBuy(index)}
-                                        onClick={() =>
-                                            setAttributeValue(
-                                                form,
-                                                abilities,
-                                                index,
-                                                value - 1
-                                            )
-                                        }
-                                    >
-                                        -
-                                    </Button>
-                                    <span className="min-w-8 text-center font-semibold">
-                                        {value}
-                                    </span>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="icon"
-                                        disabled={!canIncreasePointBuy(index)}
-                                        onClick={() =>
-                                            setAttributeValue(
-                                                form,
-                                                abilities,
-                                                index,
-                                                value + 1
-                                            )
-                                        }
-                                    >
-                                        +
-                                    </Button>
-                                    <span className="text-xs text-muted-foreground">
-                                        ({pointBuyCost(value, config.pointBuy)} {t("points")})
+                                <div className="flex w-full flex-col items-center gap-1">
+                                    <div className="flex items-center justify-center gap-1">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="size-11"
+                                            disabled={!canDecreasePointBuy(index)}
+                                            onClick={() =>
+                                                setAttributeValue(
+                                                    form,
+                                                    abilities,
+                                                    index,
+                                                    value - 1
+                                                )
+                                            }
+                                        >
+                                            -
+                                        </Button>
+                                        <span className="min-w-6 text-center font-semibold">
+                                            {value}
+                                        </span>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="size-11"
+                                            disabled={!canIncreasePointBuy(index)}
+                                            onClick={() =>
+                                                setAttributeValue(
+                                                    form,
+                                                    abilities,
+                                                    index,
+                                                    value + 1
+                                                )
+                                            }
+                                        >
+                                            +
+                                        </Button>
+                                    </div>
+                                    <span className="text-center text-[11px] leading-tight text-accent-foreground">
+                                        {pointBuyCost(value, config.pointBuy)}{" "}
+                                        {t("points")}
                                     </span>
                                 </div>
                             )}
@@ -473,7 +490,7 @@ export function AbilityScoresField({
                                                 }
                                                 aria-pressed={selected}
                                                 className={cn(
-                                                    "border-2",
+                                                    "min-h-11 min-w-11",
                                                     taken && "opacity-50"
                                                 )}
                                                 onClick={() =>
@@ -489,7 +506,7 @@ export function AbilityScoresField({
 
                             {value !== UNASSIGNED_ABILITY_VALUE && (
                                 <div
-                                    className={`grid gap-2 text-xs text-muted-foreground ${
+                                    className={`grid w-full gap-1 text-center text-[11px] leading-tight text-accent-foreground/80 ${
                                         [
                                             value !== statConfig.defaultAbilityValue,
                                             raceBonus !== 0,
@@ -515,12 +532,14 @@ export function AbilityScoresField({
                                             })}
                                         </span>
                                     )}
-                                    <span className="font-medium text-foreground">
+                                    <span className="font-medium text-accent-foreground">
                                         {t("columns.total", { total: total ?? value })}
                                     </span>
                                 </div>
                             )}
-                        </div>
+                                </div>
+                            }
+                        />
                     );
                 })}
             </div>

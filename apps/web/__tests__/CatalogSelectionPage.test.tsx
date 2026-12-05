@@ -28,6 +28,14 @@ function CatalogHarness({
     );
 }
 
+function card(slug: string) {
+    return screen.getByTestId(`catalog-card-${slug}`);
+}
+
+function selectButton(slug: string) {
+    return within(card(slug)).getAllByRole("button")[0]!;
+}
+
 describe("CatalogSelectionPage", () => {
     it("shows placeholder when nothing is selected", () => {
         render(<CatalogHarness />);
@@ -37,69 +45,61 @@ describe("CatalogSelectionPage", () => {
         );
     });
 
-    it("opens modal on card click without selecting until Choose", async () => {
+    it("selects on card click without opening the modal", async () => {
         const user = userEvent.setup();
         render(<CatalogHarness />);
 
-        const dwarfCard = screen.getByTestId("catalog-card-dwarf");
-        await user.click(dwarfCard);
+        await user.click(selectButton("dwarf"));
 
-        expect(screen.getByTestId("race-value")).not.toHaveTextContent("dwarf");
-        expect(
-            screen.getByTestId("catalog-detail-placeholder")
-        ).toBeInTheDocument();
-
-        const dialog = await screen.findByRole("dialog");
-        expect(dialog).toBeInTheDocument();
-        expect(
-            within(dialog).getByRole("button", { name: "Cancel" })
-        ).toBeInTheDocument();
-        expect(
-            within(dialog).getByRole("button", { name: "Choose" })
-        ).toBeInTheDocument();
+        expect(screen.getByTestId("race-value")).toHaveTextContent("dwarf");
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(card("dwarf").className).toMatch(/border-primary/);
+        expect(screen.getByTestId("catalog-detail-panel")).toBeInTheDocument();
+        expect(screen.getByTestId("catalog-selection-strip")).toHaveTextContent(
+            "Dwarf"
+        );
     });
 
-    it("keeps selection unchanged when Cancel closes the modal", async () => {
+    it("opens details from the expand control without changing the selection", async () => {
         const user = userEvent.setup();
         render(<CatalogHarness defaultValues={{ race: "elf" }} />);
 
-        await user.click(screen.getByTestId("catalog-card-dwarf"));
+        await user.click(screen.getByTestId("catalog-expand-dwarf"));
 
         const dialog = await screen.findByRole("dialog");
+        expect(dialog).toBeInTheDocument();
+        expect(screen.getByTestId("race-value")).toHaveTextContent("elf");
+
         await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
 
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         expect(screen.getByTestId("race-value")).toHaveTextContent("elf");
-        expect(screen.getByTestId("catalog-card-elf").className).toMatch(
-            /ring-primary/
-        );
+        expect(card("elf").className).toMatch(/border-primary/);
     });
 
-    it("applies selection and shows detail panel on Choose", async () => {
+    it("applies selection from Choose inside the detail modal", async () => {
         const user = userEvent.setup();
         render(<CatalogHarness />);
 
-        await user.click(screen.getByTestId("catalog-card-dwarf"));
+        await user.click(screen.getByTestId("catalog-expand-dwarf"));
 
         const dialog = await screen.findByRole("dialog");
         await user.click(within(dialog).getByRole("button", { name: "Choose" }));
 
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         expect(screen.getByTestId("race-value")).toHaveTextContent("dwarf");
-        expect(screen.getByTestId("catalog-card-dwarf").className).toMatch(
-            /ring-primary/
-        );
-        expect(screen.getByTestId("catalog-detail-panel")).toBeInTheDocument();
-        expect(screen.getByText("Proficiencies")).toBeInTheDocument();
-        expect(screen.getByText("Speed: 25 ft")).toBeInTheDocument();
-        expect(screen.getByText("Darkvision: 60 ft")).toBeInTheDocument();
+        expect(card("dwarf").className).toMatch(/border-primary/);
+        const panel = screen.getByTestId("catalog-detail-panel");
+        expect(within(panel).getByText("Proficiencies")).toBeInTheDocument();
+        expect(within(panel).getByText("Speed: 25 ft")).toBeInTheDocument();
+        expect(within(panel).getByText("Darkvision: 60 ft")).toBeInTheDocument();
     });
 
     it("opens modal with grouped weapons, languages, and resources", async () => {
         const user = userEvent.setup();
         render(<CatalogHarness />);
 
-        await user.click(screen.getByTestId("catalog-card-dwarf"));
+        await user.click(screen.getByTestId("catalog-expand-dwarf"));
 
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByText("Weapons")).toBeInTheDocument();
@@ -124,12 +124,12 @@ describe("CatalogSelectionPage", () => {
     it("uses responsive grid classes", () => {
         render(<CatalogHarness />);
 
-        const grid = screen.getByTestId("catalog-card-dwarf").parentElement;
+        const grid = card("dwarf").parentElement;
 
         expect(grid?.className).toMatch(/md:grid/);
     });
 
-    it("changes race only after Choose when grant picks exist", async () => {
+    it("changes race on card click when grant picks exist", async () => {
         const user = userEvent.setup();
         render(
             <CatalogHarness
@@ -146,17 +146,10 @@ describe("CatalogSelectionPage", () => {
             />
         );
 
-        await user.click(screen.getByTestId("catalog-card-elf"));
-
-        expect(screen.getByTestId("race-value")).toHaveTextContent("dwarf");
-
-        const dialog = await screen.findByRole("dialog");
-        await user.click(within(dialog).getByRole("button", { name: "Choose" }));
+        await user.click(selectButton("elf"));
 
         expect(screen.getByTestId("race-value")).toHaveTextContent("elf");
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-        expect(screen.getByTestId("catalog-card-elf").className).toMatch(
-            /ring-primary/
-        );
+        expect(card("elf").className).toMatch(/border-primary/);
     });
 });

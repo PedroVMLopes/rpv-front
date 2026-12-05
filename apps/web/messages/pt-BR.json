@@ -434,6 +434,8 @@
       "openSteps": "Passos",
       "stepsNav": "Passos da criação",
       "currentStep": "Passo atual",
+      "progress": "{current} de {total}",
+      "identityLabel": "Personagem até aqui",
       "pendingTitle": "Pendentes ({count})"
     },
     "progression": {
@@ -501,6 +503,7 @@
     "selection": {
       "expandDetails": "Ver detalhes",
       "choose": "Escolher",
+      "selectedSeal": "Selecionado",
       "deselect": "Limpar seleção",
       "deferredChoice": "Você escolherá {count} depois em {stepLabel} ({label})",
       "deferredChoiceGeneric": "Você fará esta escolha em um passo posterior",

@@ -434,6 +434,8 @@
       "openSteps": "Steps",
       "stepsNav": "Character creation steps",
       "currentStep": "Current step",
+      "progress": "{current} of {total}",
+      "identityLabel": "Character so far",
       "pendingTitle": "Pending ({count})"
     },
     "progression": {
@@ -501,6 +503,7 @@
     "selection": {
       "expandDetails": "View details",
       "choose": "Choose",
+      "selectedSeal": "Selected",
       "deselect": "Clear selection",
       "deferredChoice": "You will choose {count} later in {stepLabel} ({label})",
       "deferredChoiceGeneric": "You will make this choice in a later step",

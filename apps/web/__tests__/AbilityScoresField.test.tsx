@@ -34,6 +34,7 @@ function AbilityScoresHarness({
                 abilities={dndStatConfig.abilities}
                 statConfig={dndStatConfig}
                 contentLocale="en"
+                system="dnd"
                 mode={mode}
             />
             <pre data-testid="ability-output">
@@ -441,6 +442,25 @@ describe("AbilityScoresField", () => {
         expect(screen.getByText("Base: 14")).toBeInTheDocument();
         const strengthCard = screen.getByText("Base: 14").closest("div");
         expect(within(strengthCard!).queryByText(/Racial:/)).not.toBeInTheDocument();
+    });
+
+    it("shows an em dash on the stone when the score is unassigned", () => {
+        render(
+            <AbilityScoresHarness
+                defaultValues={{
+                    name: "Test Hero",
+                    abilityScoreMethod: "manual",
+                    attributes: dndStatConfig.abilities.map((ability) => ({
+                        name: ability.name,
+                        value: ability.name === "strength" ? 0 : 10,
+                    })),
+                }}
+            />
+        );
+
+        const strength = abilityCard("Strength");
+        expect(within(strength).getByText("—")).toBeInTheDocument();
+        expect(within(strength).queryByText("-5")).not.toBeInTheDocument();
     });
 
     it("shows racial bonus preview for elf dexterity", () => {

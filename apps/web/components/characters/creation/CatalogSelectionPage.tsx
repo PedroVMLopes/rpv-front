@@ -13,10 +13,12 @@ import type {
 import { getCatalogSelectionKindForField } from "@/lib/character/creation/catalogSelection.types";
 import { buildCatalogDetailModel } from "@/lib/character/creation/buildCatalogDetailModel";
 import { getCatalogSelectionSource } from "@/lib/character/creation/sources";
+import { useTranslations } from "next-intl";
 import { CatalogSelectionCard } from "@/components/characters/creation/CatalogSelectionCard";
 import { CatalogSelectionGrid } from "@/components/characters/creation/CatalogSelectionGrid";
 import { CatalogSelectionDetailPanel } from "@/components/characters/creation/CatalogSelectionDetailPanel";
 import { CatalogDetailModal } from "@/components/characters/creation/CatalogDetailModal";
+import { buildRaceResourcePreviewChips } from "@/lib/character/creation/raceCatalogResourceChips";
 import type { SystemKey } from "@/presets";
 import { readLevelFromForm } from "@/lib/character/level";
 
@@ -28,6 +30,34 @@ type CatalogSelectionPageProps = {
     context?: CatalogSelectionContext;
     disabled?: boolean;
 };
+
+function stripChips(
+    entry: CatalogSelectionEntry,
+    kind: CatalogSelectionKind,
+    labels: {
+        speed: (speed: number) => string;
+        darkvision: () => string;
+        darkvisionWithRange: (range: number) => string;
+    }
+): string[] {
+    const chips = (entry.badges ?? [])
+        .map((badge) => badge.label.trim())
+        .filter((label) => label.length > 0);
+
+    if (kind === "race") {
+        for (const chip of buildRaceResourcePreviewChips(entry.metadata, labels)) {
+            if (!chips.includes(chip.label)) {
+                chips.push(chip.label);
+            }
+        }
+    }
+
+    if (chips.length === 0 && entry.summary.trim()) {
+        chips.push(entry.summary.trim());
+    }
+
+    return chips.slice(0, 3);
+}
 
 function buildSourceForField(
     formField: CatalogFormField,
@@ -55,6 +85,7 @@ export function CatalogSelectionPage({
     context = {},
     disabled = false,
 }: CatalogSelectionPageProps) {
+    const t = useTranslations("characterCreation");
     const kind: CatalogSelectionKind = getCatalogSelectionKindForField(formField);
     const catalogSource = getCatalogSelectionSource(system, kind);
 
@@ -98,6 +129,14 @@ export function CatalogSelectionPage({
         });
     }
 
+    function handleSelect(entry: CatalogSelectionEntry) {
+        if (disabled) {
+            return;
+        }
+
+        applySelection(entry.slug);
+    }
+
     function handleOpen(entry: CatalogSelectionEntry) {
         if (disabled) {
             return;
@@ -123,26 +162,67 @@ export function CatalogSelectionPage({
         ? buildCatalogDetailModel(expandedEntry, kind)
         : null;
 
-    return (
-        <div className="flex flex-col gap-2">
-            <CatalogSelectionGrid>
-                {entries.map((entry) => (
-                    <CatalogSelectionCard
-                        key={entry.slug}
-                        entry={entry}
-                        selected={selectedSlug === entry.slug}
-                        onOpen={() => handleOpen(entry)}
-                    />
-                ))}
-            </CatalogSelectionGrid>
+    const stripLabels = selectedEntry
+        ? stripChips(selectedEntry, kind, {
+              speed: (speed) =>
+                  t("selection.preview.speedValue", { speed }),
+              darkvision: () => t("selection.preview.darkvision"),
+              darkvisionWithRange: (range) =>
+                  t("selection.preview.darkvisionValue", { range }),
+          })
+        : [];
 
-            <CatalogSelectionDetailPanel
-                entry={selectedEntry}
-                selectionKind={kind}
-                contentLocale={contentLocale}
-                system={system}
-                source={selectedSource}
-            />
+    return (
+        <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
+            <div className="flex min-w-0 flex-col gap-2">
+                {selectedEntry ? (
+                    <button
+                        type="button"
+                        data-testid="catalog-selection-strip"
+                        className="flex flex-col gap-2 rounded-xl border border-primary bg-card p-3 text-left text-card-foreground md:hidden"
+                        onClick={() => handleOpen(selectedEntry)}
+                    >
+                        <span className="font-serif text-base font-semibold">
+                            {selectedEntry.title}
+                        </span>
+                        {stripLabels.length > 0 ? (
+                            <span className="flex flex-wrap gap-1">
+                                {stripLabels.map((label) => (
+                                    <span
+                                        key={label}
+                                        className="rounded-full bg-muted px-2 py-0.5 text-xs text-foreground"
+                                    >
+                                        {label}
+                                    </span>
+                                ))}
+                            </span>
+                        ) : null}
+                    </button>
+                ) : null}
+
+                <CatalogSelectionGrid>
+                    {entries.map((entry) => (
+                        <CatalogSelectionCard
+                            key={entry.slug}
+                            entry={entry}
+                            selected={selectedSlug === entry.slug}
+                            disabled={disabled}
+                            onSelect={() => handleSelect(entry)}
+                            onOpen={() => handleOpen(entry)}
+                        />
+                    ))}
+                </CatalogSelectionGrid>
+            </div>
+
+            <div className="hidden md:sticky md:top-0 md:block">
+                <CatalogSelectionDetailPanel
+                    entry={selectedEntry}
+                    selectionKind={kind}
+                    contentLocale={contentLocale}
+                    system={system}
+                    source={selectedSource}
+                />
+            </div>
 
             {expandedModel && expandedEntry ? (
                 <CatalogDetailModal

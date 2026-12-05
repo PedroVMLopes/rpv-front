@@ -1,23 +1,17 @@
 "use client";
 
 import { useMemo } from "react";
+import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { CreationStepGraph } from "@/lib/character/creationSteps";
+import type { CreationMacroGroup, CreationStepGraph } from "@/lib/character/creationSteps";
 import type { PendingDecision } from "@/lib/character/pendingDecisions";
 
 type CharacterCreationSidebarProps = {
     graph: CreationStepGraph;
     activeStepId: string;
     pendingDecisions: PendingDecision[];
-    stepHint?: string | null;
-    isLastStep: boolean;
-    isSaving?: boolean;
     onStepSelect: (stepId: string, focusKey?: string) => void;
-    onBack: () => void;
-    onNext: () => void;
-    onSave: () => void;
 };
 
 function humanizeStepId(stepId: string): string {
@@ -43,17 +37,39 @@ function useStepLabel() {
     };
 }
 
+function macroIsComplete(
+    macro: CreationMacroGroup,
+    graph: CreationStepGraph,
+    activeIndex: number
+): boolean {
+    const lastId = macro.stepIds[macro.stepIds.length - 1];
+
+    if (!lastId || activeIndex < 0) {
+        return false;
+    }
+
+    const lastIndex = graph.getStepIndex(lastId);
+    return lastIndex >= 0 && lastIndex < activeIndex;
+}
+
+function PendingMark({ count }: { count: number }) {
+    if (count <= 0) {
+        return null;
+    }
+
+    return (
+        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-foreground">
+            <span className="size-2 rounded-full bg-primary" aria-hidden />
+            {count}
+        </span>
+    );
+}
+
 export function CharacterCreationSidebar({
     graph,
     activeStepId,
     pendingDecisions,
-    stepHint,
-    isLastStep,
-    isSaving = false,
     onStepSelect,
-    onBack,
-    onNext,
-    onSave,
 }: CharacterCreationSidebarProps) {
     const t = useTranslations("characterCreation");
     const labelFor = useStepLabel();
@@ -75,6 +91,7 @@ export function CharacterCreationSidebar({
     }, [graph, pendingDecisions]);
 
     const activeMacroId = graph.getMacroGroupForStep(activeStepId);
+    const activeIndex = graph.getStepIndex(activeStepId);
 
     function renderStepButton(stepId: string) {
         const step = graph.getStep(stepId);
@@ -91,7 +108,7 @@ export function CharacterCreationSidebar({
                 type="button"
                 onClick={() => onStepSelect(stepId)}
                 className={cn(
-                    "rounded-md px-2 py-1.5 text-left text-xs hover:bg-muted/60",
+                    "min-h-11 rounded-md px-2 py-2 text-left text-sm hover:bg-muted/60",
                     isActive &&
                         "bg-primary text-primary-foreground hover:bg-primary/90"
                 )}
@@ -104,7 +121,7 @@ export function CharacterCreationSidebar({
     return (
         <div
             data-testid="character-creation-sidebar"
-            className="flex h-full min-h-[32rem] flex-col gap-4 border-r bg-muted/20 p-4 md:min-w-[16rem] md:max-w-[18rem]"
+            className="flex h-full min-h-0 flex-col gap-4 bg-muted/20 p-4 md:min-w-[16rem] md:max-w-[18rem] md:overflow-y-auto md:border-r"
         >
             <nav aria-label={t("navigation.stepsNav")} className="flex flex-col gap-2">
                 {graph.macroGroups.map((macro) => {
@@ -135,7 +152,7 @@ export function CharacterCreationSidebar({
                                     type="button"
                                     onClick={() => onStepSelect(stepId)}
                                     className={cn(
-                                        "flex-1 rounded-md px-2 py-1.5 text-left text-xs hover:bg-muted/60",
+                                        "min-h-11 flex-1 rounded-md px-2 py-2 text-left text-sm hover:bg-muted/60",
                                         isActive &&
                                             "bg-primary text-primary-foreground hover:bg-primary/90"
                                     )}
@@ -146,11 +163,15 @@ export function CharacterCreationSidebar({
                                         step.labelValues
                                     )}
                                 </button>
-                                {macroPending > 0 ? (
-                                    <span className="shrink-0 rounded-full bg-destructive/15 px-2 py-0.5 text-xs font-semibold text-destructive">
-                                        {macroPending}
-                                    </span>
-                                ) : null}
+                                <span className="inline-flex shrink-0 items-center gap-1.5">
+                                    {macroIsComplete(macro, graph, activeIndex) ? (
+                                        <Check
+                                            className="size-4 shrink-0 text-primary"
+                                            aria-hidden
+                                        />
+                                    ) : null}
+                                    <PendingMark count={macroPending} />
+                                </span>
                             </div>
                         );
                     }
@@ -159,16 +180,22 @@ export function CharacterCreationSidebar({
                         <div key={macro.id} className="flex flex-col gap-0.5">
                             <div
                                 className={cn(
-                                    "flex items-center justify-between rounded-md px-2 py-2 text-sm font-semibold",
-                                    isActiveMacro && "text-primary"
+                                    "flex min-h-11 items-center justify-between gap-2 rounded-md px-2 py-2 text-sm font-semibold",
+                                    isActiveMacro && "text-foreground"
                                 )}
                             >
-                                <span>{labelFor(macro.labelKey, macro.id)}</span>
-                                {macroPending > 0 ? (
-                                    <span className="rounded-full bg-destructive/15 px-2 py-0.5 text-xs font-semibold text-destructive">
-                                        {macroPending}
+                                <span className="inline-flex min-w-0 items-center gap-1.5">
+                                    {macroIsComplete(macro, graph, activeIndex) ? (
+                                        <Check
+                                            className="size-4 shrink-0 text-primary"
+                                            aria-hidden
+                                        />
+                                    ) : null}
+                                    <span className="truncate">
+                                        {labelFor(macro.labelKey, macro.id)}
                                     </span>
-                                ) : null}
+                                </span>
+                                <PendingMark count={macroPending} />
                             </div>
                             <div className="flex flex-col gap-0.5 pl-3">
                                 {macro.stepIds.map((stepId) =>
@@ -192,7 +219,7 @@ export function CharacterCreationSidebar({
                             <li key={decision.id}>
                                 <button
                                     type="button"
-                                    className="w-full rounded-md px-2 py-1 text-left text-xs text-muted-foreground hover:bg-muted/60"
+                                    className="min-h-11 w-full rounded-md px-2 py-2 text-left text-sm text-muted-foreground hover:bg-muted/60"
                                     onClick={() =>
                                         onStepSelect(
                                             decision.stepId,
@@ -208,42 +235,6 @@ export function CharacterCreationSidebar({
                 </div>
             ) : null}
 
-            {stepHint ? (
-                <p className="text-sm font-medium text-destructive">{stepHint}</p>
-            ) : null}
-
-            <div className="flex items-center justify-between gap-2 border-t pt-3">
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={onBack}
-                    disabled={graph.getStepIndex(activeStepId) <= 0}
-                >
-                    {t("navigation.back")}
-                </Button>
-
-                {isLastStep ? (
-                    <Button
-                        type="button"
-                        size="sm"
-                        onClick={onSave}
-                        disabled={isSaving}
-                        className="font-semibold"
-                    >
-                        {t("navigation.save")}
-                    </Button>
-                ) : (
-                    <Button
-                        type="button"
-                        size="sm"
-                        onClick={onNext}
-                        className="font-semibold"
-                    >
-                        {t("navigation.next")}
-                    </Button>
-                )}
-            </div>
         </div>
     );
 }
