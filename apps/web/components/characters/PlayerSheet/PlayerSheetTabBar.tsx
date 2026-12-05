@@ -9,6 +9,7 @@ import {
     FaSuitcase,
     FaWandMagicSparkles,
 } from "react-icons/fa6";
+import { sheetFindTabAnchor } from "@/lib/character/sheetFind";
 import { cn } from "@/lib/utils";
 import { sheetTabActive, sheetTabInactive } from "./playerSheetSurfaces";
 
@@ -69,6 +70,7 @@ export function PlayerSheetTabBar({
                     <button
                         key={tab}
                         type="button"
+                        id={sheetFindTabAnchor(tab)}
                         role="tab"
                         aria-selected={isActive}
                         aria-label={label}

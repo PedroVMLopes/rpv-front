@@ -10,6 +10,7 @@ import {
 } from "@/lib/character/combatResources";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
 import { useCharacterStore } from "@/store/useCharacterStore";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import { HitDiceControl } from "./HitDiceControl";
 import { ShortRestModal } from "./ShortRestModal";
@@ -38,11 +39,23 @@ export function RestActions({ stored }: RestActionsProps) {
     };
 
     return (
-        <OverviewPanel title={t("rest")}>
-            <div className="flex flex-wrap gap-2">
+        <OverviewPanel
+            id={SHEET_FIND_ANCHORS.rest}
+            title={t("rest")}
+            headerAction={
+                <HitDiceControl
+                    stored={stored}
+                    showSpend={false}
+                    className="shrink-0 text-right"
+                />
+            }
+        >
+            <div className="flex gap-2">
                 <Button
                     type="button"
                     variant="secondary"
+                    size="sm"
+                    className="h-8 min-w-0 flex-1"
                     onClick={() => rest("short_rest")}
                 >
                     {t("shortRest")}
@@ -50,12 +63,13 @@ export function RestActions({ stored }: RestActionsProps) {
                 <Button
                     type="button"
                     variant="secondary"
+                    size="sm"
+                    className="h-8 min-w-0 flex-1"
                     onClick={() => rest("long_rest")}
                 >
                     {t("longRest")}
                 </Button>
             </div>
-            <HitDiceControl stored={stored} showSpend={false} />
             <ShortRestModal
                 stored={stored}
                 recoveries={recoveries}

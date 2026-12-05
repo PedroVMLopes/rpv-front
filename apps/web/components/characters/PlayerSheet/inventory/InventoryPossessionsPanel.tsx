@@ -7,6 +7,7 @@ import type {
     InventoryFilterId,
 } from "@/lib/character/inventoryDisplay";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import { InventoryItemGrid } from "./InventoryItemGrid";
 import { InventoryToolbar } from "./InventoryToolbar";
@@ -37,7 +38,10 @@ export function InventoryPossessionsPanel({
     const t = useTranslations("playerSheet.inventory");
 
     return (
-        <OverviewPanel title={t("possessionsTitle")}>
+        <OverviewPanel
+            id={SHEET_FIND_ANCHORS.possessions}
+            title={t("possessionsTitle")}
+        >
             <div className="flex flex-col gap-4">
                 <InventoryToolbar
                     activeFilter={activeFilter}

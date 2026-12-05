@@ -21,6 +21,7 @@ import { ConsumableActionCard } from "@/components/content/consumables/Consumabl
 import { useContentLocale } from "@/store/useContentLocale";
 import { useCharacterStore } from "@/store/useCharacterStore";
 import { CombatActionFilter } from "./CombatActionFilter";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import { useRollAssistant } from "../roll/RollAssistantProvider";
 
@@ -171,7 +172,10 @@ export function AttacksActionsPanel({ stored }: AttacksActionsPanelProps) {
     const hasCatalog = actions.length > 0;
 
     return (
-        <OverviewPanel title={t("combat.attacksActions")}>
+        <OverviewPanel
+            id={SHEET_FIND_ANCHORS.attacks}
+            title={t("combat.attacksActions")}
+        >
             {!hasCatalog ? (
                 <p className="text-sm text-muted-foreground">
                     {t("combat.noActions")}

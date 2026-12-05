@@ -202,6 +202,61 @@ describe("PlayerSheet", () => {
         ).toBeInTheDocument();
     });
 
+    it("jumps to proficiencies from the sheet finder and highlights the card", async () => {
+        const user = userEvent.setup();
+        renderWithProviders(<PlayerSheet stored={storedCharacter} />);
+
+        await user.click(screen.getByRole("tab", { name: "Actions" }));
+        expect(screen.getByRole("tab", { name: "Actions" })).toHaveAttribute(
+            "aria-selected",
+            "true"
+        );
+
+        await user.click(screen.getByRole("button", { name: "Find on sheet" }));
+        await user.type(
+            screen.getByRole("textbox", { name: "Find on sheet" }),
+            "Proficienc"
+        );
+        await user.click(
+            screen.getByRole("button", { name: /Proficiencies/i })
+        );
+
+        expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute(
+            "aria-selected",
+            "true"
+        );
+        expect(document.getElementById("sheet-find-proficiencies")).toHaveAttribute(
+            "data-sheet-find-hit",
+            "true"
+        );
+    });
+
+    it("opens combat-mode extra panels when the result is inside them", async () => {
+        const user = userEvent.setup();
+        renderWithProviders(<PlayerSheet stored={storedCharacter} />);
+
+        await user.click(
+            screen.getByRole("button", { name: "More sheet actions" })
+        );
+        await user.click(
+            screen.getByRole("menuitem", { name: "Enable combat mode" })
+        );
+
+        await user.click(screen.getByRole("button", { name: "Find on sheet" }));
+        const results = screen.getByRole("list", { name: "Sheet places" });
+        await user.click(
+            within(results).getByRole("button", { name: "Rest Actions" })
+        );
+
+        expect(screen.getByText("More").closest("details")).toHaveAttribute(
+            "open"
+        );
+        expect(document.getElementById("sheet-find-rest")).toHaveAttribute(
+            "data-sheet-find-hit",
+            "true"
+        );
+    });
+
     it("shows only proficient skills in the skills card", () => {
         renderWithProviders(<PlayerSheet stored={storedCharacter} />);
 
@@ -1203,6 +1258,29 @@ describe("PlayerSheet mobile combat UX", () => {
         expect(
             within(panelNav).getByRole("tab", { name: "Possessions" })
         ).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("opens the matching inventory panel from the finder on a narrow viewport", async () => {
+        mockViewport({ maxWidthMatches: true, minWidthMatches: false });
+        const user = userEvent.setup();
+        renderWithProviders(<PlayerSheet stored={storedCharacter} />);
+
+        await user.click(screen.getByRole("button", { name: "Find on sheet" }));
+        const results = screen.getByRole("list", { name: "Sheet places" });
+        await user.click(
+            within(results).getByRole("button", { name: "Possessions Inventory" })
+        );
+
+        const panelNav = screen.getByRole("tablist", {
+            name: "Inventory panels",
+        });
+        expect(
+            within(panelNav).getByRole("tab", { name: "Possessions" })
+        ).toHaveAttribute("aria-selected", "true");
+        expect(document.getElementById("sheet-find-possessions")).toHaveAttribute(
+            "data-sheet-find-hit",
+            "true"
+        );
     });
 
     it("exposes edit and undo from the more menu", async () => {

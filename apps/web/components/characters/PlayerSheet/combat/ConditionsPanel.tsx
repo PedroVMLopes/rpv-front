@@ -6,6 +6,7 @@ import type { StoredCharacter } from "@/lib/character/storedCharacter";
 import { useCharacterStore } from "@/store/useCharacterStore";
 import { useContentLocale } from "@/store/useContentLocale";
 import { Button } from "@/components/ui/button";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 
 type ConditionsPanelProps = {
@@ -58,7 +59,10 @@ export function ConditionsPanel({ stored }: ConditionsPanelProps) {
     };
 
     return (
-        <OverviewPanel title={t("combat.conditionsImmunities")}>
+        <OverviewPanel
+            id={SHEET_FIND_ANCHORS.conditions}
+            title={t("combat.conditionsImmunities")}
+        >
             <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-border/60 px-3 py-2">
                     <div className="min-w-0">

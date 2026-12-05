@@ -7,6 +7,7 @@ import type { SystemKey } from "@/presets";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
 import { listCosmeticPanelRows } from "@/lib/character/inventoryDisplay";
 import { cn } from "@/lib/utils";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import { sheetInset } from "../playerSheetSurfaces";
 import { InventoryItemGrid } from "./InventoryItemGrid";
@@ -30,7 +31,10 @@ export function InventoryCosmeticPanel({
     );
 
     return (
-        <OverviewPanel title={t("cosmeticTitle")}>
+        <OverviewPanel
+            id={SHEET_FIND_ANCHORS.cosmetic}
+            title={t("cosmeticTitle")}
+        >
             {rows.length === 0 ? (
                 <p
                     className={cn(

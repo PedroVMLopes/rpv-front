@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
+import { useSheetFindRequest } from "../find/SheetFindProvider";
 import { AttacksActionsPanel } from "../combat/AttacksActionsPanel";
 import { CastingStatsPanel } from "../combat/CastingStatsPanel";
 import { ClassResourcesPanel } from "../combat/ClassResourcesPanel";
@@ -19,6 +21,26 @@ type CombatTabProps = {
 
 export function CombatTab({ stored, combatMode = false }: CombatTabProps) {
     const t = useTranslations("playerSheet");
+    const request = useSheetFindRequest();
+    const [moreOpen, setMoreOpen] = useState(false);
+    const [appliedFindToken, setAppliedFindToken] = useState<number | null>(
+        null
+    );
+
+    const openingMore =
+        request !== null &&
+        appliedFindToken !== request.token &&
+        request.target.tab === "combat" &&
+        Boolean(request.target.revealCombatMore);
+
+    if (request && appliedFindToken !== request.token) {
+        setAppliedFindToken(request.token);
+        if (openingMore && !moreOpen) {
+            setMoreOpen(true);
+        }
+    }
+
+    const morePanelsOpen = moreOpen || openingMore;
 
     if (combatMode) {
         return (
@@ -27,7 +49,13 @@ export function CombatTab({ stored, combatMode = false }: CombatTabProps) {
                 <AttacksActionsPanel stored={stored} />
                 <DefenseSavesPanel stored={stored} />
                 <ConditionsPanel stored={stored} />
-                <details className="group rounded-xl border border-border/60 px-3 py-2">
+                <details
+                    className="group rounded-xl border border-border/60 px-3 py-2"
+                    open={morePanelsOpen}
+                    onToggle={(event) => {
+                        setMoreOpen(event.currentTarget.open);
+                    }}
+                >
                     <summary className="cursor-pointer list-none text-sm font-semibold marker:content-none [&::-webkit-details-marker]:hidden">
                         <span className="underline-offset-2 group-open:underline">
                             {t("combatMode.morePanels")}

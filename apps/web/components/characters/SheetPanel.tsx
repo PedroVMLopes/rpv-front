@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { SHEET_FIND_SCROLL_MARGIN } from "@/lib/character/sheetFind";
 import { sheetPanel } from "@/components/characters/PlayerSheet/playerSheetSurfaces";
 
 type SheetPanelVariant = "default" | "nested";
 
 type SheetPanelProps = {
+    id?: string;
     title?: string;
     headerAction?: ReactNode;
     className?: string;
@@ -15,6 +17,7 @@ type SheetPanelProps = {
 };
 
 export function SheetPanel({
+    id,
     title,
     headerAction,
     className,
@@ -26,10 +29,12 @@ export function SheetPanel({
 
     return (
         <Card
+            id={id}
             className={cn(
                 "min-w-0 max-w-full gap-1.5 rounded-2xl border py-0",
                 variant === "default" && "bg-card text-card-foreground shadow-sm",
                 variant === "nested" && cn(sheetPanel, "shadow-xs"),
+                id && SHEET_FIND_SCROLL_MARGIN,
                 className
             )}
         >

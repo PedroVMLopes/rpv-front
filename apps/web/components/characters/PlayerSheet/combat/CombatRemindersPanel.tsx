@@ -7,6 +7,7 @@ import { listCombatReminders } from "@/lib/character/actionDisplay";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
 import { FeatureActionCard } from "@/components/content/features/FeatureActionCard";
 import { useContentLocale } from "@/store/useContentLocale";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 
 type CombatRemindersPanelProps = {
@@ -55,7 +56,7 @@ export function CombatRemindersPanel({ stored }: CombatRemindersPanelProps) {
     const costLabel = t("combat.group.passive");
 
     return (
-        <OverviewPanel title={costLabel}>
+        <OverviewPanel id={SHEET_FIND_ANCHORS.reminders} title={costLabel}>
             <ul className="flex flex-col gap-1">
                 {reminders.map((action) => (
                     <li key={action.id} className="min-w-0">

@@ -15,6 +15,7 @@ import { useContentLocale } from "@/store/useContentLocale";
 import { useCharacterStore } from "@/store/useCharacterStore";
 import { useRollAssistant } from "../roll/RollAssistantProvider";
 import { ActionsCollapsible } from "../overview/ActionsCollapsible";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import {
     isSlotUsed,
@@ -119,7 +120,10 @@ export function MagicSpellbookPanel({
 
     if (isEmpty) {
         return (
-            <OverviewPanel title={tMagic("spellbookTitle")}>
+            <OverviewPanel
+                id={SHEET_FIND_ANCHORS.spellbook}
+                title={tMagic("spellbookTitle")}
+            >
                 <div className="flex flex-col items-start gap-3">
                     <p className="text-sm text-muted-foreground">
                         {tMagic("emptySpellbook")}
@@ -131,7 +135,10 @@ export function MagicSpellbookPanel({
     }
 
     return (
-        <OverviewPanel title={tMagic("spellbookTitle")}>
+        <OverviewPanel
+            id={SHEET_FIND_ANCHORS.spellbook}
+            title={tMagic("spellbookTitle")}
+        >
             <div className="flex flex-col gap-4">
                 {cantrips.length > 0 ? (
                     <ActionsCollapsible title={t("cantrips")} defaultOpen>

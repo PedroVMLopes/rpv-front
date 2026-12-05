@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSheetFindRequest } from "../find/SheetFindProvider";
 import { useTranslations } from "next-intl";
 import { emptyInventory } from "@rpv/domain";
 import type { StoredCharacter } from "@/lib/character/storedCharacter";
@@ -19,12 +20,13 @@ import { InventoryEquipmentPanel } from "../inventory/InventoryEquipmentPanel";
 import { InventoryPossessionsPanel } from "../inventory/InventoryPossessionsPanel";
 import { InventorySummaryRow } from "../inventory/InventorySummaryRow";
 import { sheetInset } from "../playerSheetSurfaces";
+import type { SheetFindInventoryPanel } from "@/lib/character/sheetFind";
 
 type InventoryTabProps = {
     stored: StoredCharacter;
 };
 
-type InventoryPanelId = "equipment" | "possessions" | "cosmetic";
+type InventoryPanelId = SheetFindInventoryPanel;
 
 const MOBILE_PANELS: InventoryPanelId[] = [
     "equipment",
@@ -65,6 +67,26 @@ export function InventoryTab({ stored }: InventoryTabProps) {
     const [addItemOpen, setAddItemOpen] = useState(false);
     const [mobilePanel, setMobilePanel] =
         useState<InventoryPanelId>("equipment");
+    const findRequest = useSheetFindRequest();
+    const [appliedFindToken, setAppliedFindToken] = useState<number | null>(
+        null
+    );
+
+    let visibleMobilePanel = mobilePanel;
+    if (findRequest && appliedFindToken !== findRequest.token) {
+        const requestedPanel =
+            findRequest.target.tab === "inventory"
+                ? findRequest.target.inventoryPanel
+                : undefined;
+        if (requestedPanel) {
+            visibleMobilePanel = requestedPanel;
+        }
+        setAppliedFindToken(findRequest.token);
+        if (requestedPanel && mobilePanel !== requestedPanel) {
+            setMobilePanel(requestedPanel);
+        }
+    }
+
     const isMdUp = useIsMdUp();
     const contentLocale = useContentLocale((state) => state.contentLocale);
 
@@ -147,7 +169,7 @@ export function InventoryTab({ stored }: InventoryTabProps) {
                         aria-label={t("panelNavLabel")}
                     >
                         {MOBILE_PANELS.map((panel) => {
-                            const selected = mobilePanel === panel;
+                            const selected = visibleMobilePanel === panel;
                             return (
                                 <button
                                     key={panel}
@@ -167,9 +189,9 @@ export function InventoryTab({ stored }: InventoryTabProps) {
                             );
                         })}
                     </div>
-                    {mobilePanel === "equipment" ? equipment : null}
-                    {mobilePanel === "possessions" ? possessions : null}
-                    {mobilePanel === "cosmetic" ? cosmetic : null}
+                    {visibleMobilePanel === "equipment" ? equipment : null}
+                    {visibleMobilePanel === "possessions" ? possessions : null}
+                    {visibleMobilePanel === "cosmetic" ? cosmetic : null}
                 </>
             ) : (
                 <div className="flex flex-col gap-4">

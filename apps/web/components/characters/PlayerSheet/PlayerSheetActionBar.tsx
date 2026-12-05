@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type TransitionEvent } from "react";
-import { Dices, ListChecks, NotebookPen } from "lucide-react";
+import { Dices, ListChecks, NotebookPen, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -10,12 +10,13 @@ import { AbilityChecksPanel } from "./AbilityChecksPanel";
 import { DiceRollAssistant } from "./roll/DiceRollAssistant";
 import { useRollAssistant } from "./roll/RollAssistantProvider";
 import { QuickNotePanel } from "./notes/QuickNotePanel";
+import { SheetFindPanel } from "./find/SheetFindPanel";
 
 type PlayerSheetActionBarProps = {
     stored?: StoredCharacter;
 };
 
-type ActionBarPanel = "skills" | "dice" | "notes";
+type ActionBarPanel = "skills" | "dice" | "notes" | "find";
 
 const CLOSE_MS = 200;
 
@@ -29,6 +30,7 @@ function prefersReducedMotion(): boolean {
 
 export function PlayerSheetActionBar({ stored }: PlayerSheetActionBarProps) {
     const t = useTranslations("playerSheet.actionBar");
+    const tFinder = useTranslations("playerSheet.finder");
     const tSheet = useTranslations("playerSheet");
     const tRoll = useTranslations("playerSheet.roll");
     const { state, openManualRoll, close } = useRollAssistant();
@@ -235,7 +237,9 @@ export function PlayerSheetActionBar({ stored }: PlayerSheetActionBarProps) {
                                     key={panel}
                                     className={cn(
                                         "flex h-full min-h-0 flex-col px-3 pt-3 transition-opacity duration-200 motion-reduce:transition-none",
-                                        panel === "skills" || panel === "notes"
+                                        panel === "skills" ||
+                                        panel === "notes" ||
+                                        panel === "find"
                                             ? "overflow-hidden"
                                             : "overflow-y-auto",
                                         expanded
@@ -250,6 +254,17 @@ export function PlayerSheetActionBar({ stored }: PlayerSheetActionBarProps) {
                                     ) : panel === "skills" ? (
                                         stored ? (
                                             <AbilityChecksPanel stored={stored} />
+                                        ) : (
+                                            <p className="pb-2 text-sm text-muted-foreground">
+                                                {tSheet("noneYet")}
+                                            </p>
+                                        )
+                                    ) : panel === "find" ? (
+                                        stored ? (
+                                            <SheetFindPanel
+                                                stored={stored}
+                                                onNavigate={collapsePanel}
+                                            />
                                         ) : (
                                             <p className="pb-2 text-sm text-muted-foreground">
                                                 {tSheet("noneYet")}
@@ -310,6 +325,18 @@ export function PlayerSheetActionBar({ stored }: PlayerSheetActionBarProps) {
                             onClick={() => selectPanel("notes")}
                         >
                             <NotebookPen className="size-4" aria-hidden />
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={tFinder("open")}
+                            aria-pressed={expanded && panel === "find"}
+                            aria-expanded={expanded && panel === "find"}
+                            className={buttonClass("find")}
+                            onClick={() => selectPanel("find")}
+                        >
+                            <Search className="size-4" aria-hidden />
                         </Button>
                     </div>
                 </div>

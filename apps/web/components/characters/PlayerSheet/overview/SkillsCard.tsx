@@ -14,6 +14,7 @@ import { buildSkillRollRequest } from "@/lib/roll/buildRollRequest";
 import { useCharacterStore } from "@/store/useCharacterStore";
 import { ActionRow } from "../ActionRow";
 import { useRollAssistant } from "../roll/RollAssistantProvider";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "./OverviewPanel";
 import { SkillsAbilityFilter } from "./SkillsAbilityFilter";
 import { SkillsListModeSwitch } from "./SkillsListModeSwitch";
@@ -70,6 +71,7 @@ export function SkillsCard({ stored }: SkillsCardProps) {
 
     return (
         <OverviewPanel
+            id={SHEET_FIND_ANCHORS.skills}
             title={t("skillsCardTitle")}
             headerAction={
                 <SkillsListModeSwitch

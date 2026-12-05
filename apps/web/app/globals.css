@@ -186,3 +186,23 @@
   border-right-width: 4px;
   border-bottom-width: 4px;
 }
+
+@keyframes sheet-find-hit {
+  0% {
+    box-shadow: 0 0 0 3px var(--primary);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+[data-sheet-find-hit="true"] {
+  animation: sheet-find-hit 1.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sheet-find-hit="true"] {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--primary);
+  }
+}

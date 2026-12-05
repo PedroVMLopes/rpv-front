@@ -8,6 +8,7 @@ import type { StoredCharacter } from "@/lib/character/storedCharacter";
 import { listEquipmentColumnRows } from "@/lib/character/inventoryDisplay";
 import { countAttuned, getAttunementLimit } from "@/lib/character/inventory";
 import { cn } from "@/lib/utils";
+import { SHEET_FIND_ANCHORS } from "@/lib/character/sheetFind";
 import { OverviewPanel } from "../overview/OverviewPanel";
 import { sheetInset } from "../playerSheetSurfaces";
 import { InventoryItemColumn } from "./InventoryItemColumn";
@@ -39,6 +40,7 @@ export function InventoryEquipmentPanel({
 
     return (
         <OverviewPanel
+            id={SHEET_FIND_ANCHORS.equipment}
             title={t("equipmentTitle")}
             headerAction={
                 attunementLimit !== undefined ? (
