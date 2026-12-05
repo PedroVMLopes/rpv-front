@@ -34,7 +34,7 @@ export function ActionRow({
     return (
         <div
             className={cn(
-                "flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm",
+                "flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1 text-sm",
                 sheetInset,
                 scale > 0 && "border-primary/40",
                 className
@@ -61,8 +61,8 @@ export function ActionRow({
                     <Button
                         type="button"
                         variant="ghost"
-                        size="icon"
-                        className="size-11 shrink-0"
+                        size="icon-sm"
+                        className="shrink-0"
                         aria-label={tRoll("rollAction", { label })}
                         onClick={onRoll}
                     >

@@ -131,7 +131,7 @@ export function ConditionsPanel({ stored }: ConditionsPanelProps) {
                             {tCombat("addCondition")}
                         </span>
                         <select
-                            className="rounded-md border bg-background px-2 py-1 text-sm"
+                            className="rounded-md border bg-background px-2 py-1 text-sm text-foreground"
                             value=""
                             aria-label={tCombat("addCondition")}
                             onChange={(event) => {
