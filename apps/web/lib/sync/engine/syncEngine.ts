@@ -37,6 +37,7 @@ import {
     type OutboxItem,
     type RpvLocalDb,
 } from "@/lib/localDb";
+import { deepEqual } from "@/lib/localDb/deepEqual";
 import {
     rebasePendingEvents,
     type GameEvent,
@@ -206,6 +207,54 @@ function noteIdFromEvent(event: GameEvent): string | null {
         return event.payload.inversePatch.noteId;
     }
     return null;
+}
+
+function sortBy<T>(rows: readonly T[], key: (row: T) => string): T[] {
+    return [...rows].sort((left, right) => key(left).localeCompare(key(right)));
+}
+
+/**
+ * A pull that rewrites an unchanged snapshot still replaces the in-memory
+ * character list. Anything that asks for another pull when that list changes
+ * (the campaign sheet used to) then never settles. Compare before writing.
+ */
+async function localSnapshotMatches(
+    db: RpvLocalDb,
+    bundle: DehydratedCharacterBundle
+): Promise<boolean> {
+    const characterId = bundle.characterRow.id;
+    const characterRow = await db.characters.get(characterId);
+    const inventoryRow = await db.inventories.get(characterId);
+    const sessionStateRow = await db.sessionStates.get(characterId);
+    if (!characterRow || !inventoryRow || !sessionStateRow) return false;
+
+    const resourceRows = await db.resources
+        .where("characterId")
+        .equals(characterId)
+        .toArray();
+    const conditionRows = await db.conditions
+        .where("characterId")
+        .equals(characterId)
+        .toArray();
+    const noteRows = await db.notes.where("characterId").equals(characterId).toArray();
+
+    return (
+        deepEqual(characterRow, bundle.characterRow) &&
+        deepEqual(inventoryRow, bundle.inventoryRow) &&
+        deepEqual(sessionStateRow, bundle.sessionStateRow) &&
+        deepEqual(
+            sortBy(resourceRows, (row) => row.resourceRef),
+            sortBy(bundle.resourceRows, (row) => row.resourceRef)
+        ) &&
+        deepEqual(
+            sortBy(conditionRows, (row) => row.conditionSlug),
+            sortBy(bundle.conditionRows, (row) => row.conditionSlug)
+        ) &&
+        deepEqual(
+            sortBy(noteRows, (row) => row.id),
+            sortBy(bundle.noteRows, (row) => row.id)
+        )
+    );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -637,10 +686,15 @@ export class SyncEngine {
 
         if (!result.stoppedOffline && !result.stoppedByTransientError) {
             const store = this.statusStore.getState();
-            if (!result.stoppedByBackoff) {
+            if (result.stoppedByBackoff) {
+                // The attempt has not started. Leaving mode at "online" with
+                // a non-zero pending count paints the badge as still syncing
+                // for the whole backoff window.
+                store.setMode(this.isOnline() ? "error" : "offline");
+            } else {
                 store.setLastError(null);
+                store.setMode(this.isOnline() ? "online" : "offline");
             }
-            store.setMode(this.isOnline() ? "online" : "offline");
         }
 
         return result;
@@ -975,7 +1029,10 @@ export class SyncEngine {
         const nowIso = this.now();
 
         // Single atomic Dexie transaction: live outbox read + event log + snapshot rebase + rolls + watermarks.
-        await this.db.transaction(
+        // A throw here used to leave the badge on "syncing" because mode was
+        // already set and the online update below never ran.
+        try {
+            await this.db.transaction(
             "rw",
             [
                 ...characterStateTables(this.db),
@@ -1061,12 +1118,14 @@ export class SyncEngine {
                         pendingGameEventsByChar.get(charId) ?? [];
 
                     if (pendingForChar.length === 0) {
-                        await replaceCharacterSnapshotInTx(
-                            this.db,
-                            serverBundle
-                        );
-                        result.appliedSnapshots += 1;
-                        result.charactersMutated = true;
+                        if (!(await localSnapshotMatches(this.db, serverBundle))) {
+                            await replaceCharacterSnapshotInTx(
+                                this.db,
+                                serverBundle
+                            );
+                            result.appliedSnapshots += 1;
+                            result.charactersMutated = true;
+                        }
                         continue;
                     }
 
@@ -1353,7 +1412,15 @@ export class SyncEngine {
                         : {}),
                 });
             }
-        );
+            );
+        } catch (err) {
+            const classified = classifySyncError(err);
+            result.stoppedByError = true;
+            const store = this.statusStore.getState();
+            store.setLastError(classified.message);
+            store.setMode(this.isOnline() ? "error" : "offline");
+            return result;
+        }
 
         await this.refreshPendingCount();
 
