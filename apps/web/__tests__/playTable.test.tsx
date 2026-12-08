@@ -77,6 +77,13 @@ describe("combatant names", () => {
             "Goblin 3"
         );
     });
+
+    it("uses the first free suffix and leaves a blank name blank", () => {
+        expect(withCombatantSuffix("   ", ["Goblin"])).toBe("");
+        expect(withCombatantSuffix("Goblin", ["Goblin", "Goblin 3"])).toBe(
+            "Goblin 2"
+        );
+    });
 });
 
 describe("play table", () => {
@@ -311,5 +318,41 @@ describe("roll stamp", () => {
         expect(stamped.sessionId).toBe("roster");
         expect(stamped.playSessionId).toBe("play-1");
         expect(stamped.playEncounterId).toBe("enc-1");
+    });
+
+    it("lets an explicit null beat the open sitting, and still stamps omitted fields", () => {
+        setActivePlayStamp({
+            campaignId: "camp",
+            rosterSessionId: "roster",
+            playSessionId: "play-1",
+            playEncounterId: "enc-1",
+        });
+
+        const cleared = useCharacterStore.getState().recordRollLog({
+            characterId: null,
+            rollKind: "check",
+            label: "Cleared",
+            payload: { dice: [], total: 1 },
+            campaignId: null,
+            sessionId: null,
+            playSessionId: null,
+            playEncounterId: null,
+        });
+        expect(cleared.campaignId).toBeNull();
+        expect(cleared.sessionId).toBeNull();
+        expect(cleared.playSessionId).toBeNull();
+        expect(cleared.playEncounterId).toBeNull();
+
+        const mixed = useCharacterStore.getState().recordRollLog({
+            characterId: null,
+            rollKind: "check",
+            label: "Mixed",
+            payload: { dice: [], total: 2 },
+            playSessionId: "play-explicit",
+        });
+        expect(mixed.campaignId).toBe("camp");
+        expect(mixed.sessionId).toBe("roster");
+        expect(mixed.playSessionId).toBe("play-explicit");
+        expect(mixed.playEncounterId).toBe("enc-1");
     });
 });
