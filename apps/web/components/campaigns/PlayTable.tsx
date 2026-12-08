@@ -1,0 +1,1087 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { HitPointsControl } from "@/components/characters/HitPointsControl";
+import {
+    SheetAccessProvider,
+    type SheetAccess,
+} from "@/components/characters/PlayerSheet/SheetAccess";
+import { campaignErrorMessage } from "@/lib/campaigns/api";
+import { setActivePlayStamp } from "@/lib/play/activePlay";
+import {
+    addEncounterCombatant,
+    addEncounterParticipant,
+    advanceEncounterTurn,
+    closePlayEncounter,
+    closePlaySession,
+    defeatEncounterCombatant,
+    loadPlayTable,
+    openPlayEncounter,
+    openPlaySession,
+    removeEncounterCombatant,
+    removeEncounterParticipant,
+    rewindEncounterTurn,
+    setCombatantHp,
+    setCombatantNote,
+    setEncounterOrder,
+    startEncounterTurns,
+} from "@/lib/play/api";
+import { withCombatantSuffix } from "@/lib/play/combatantName";
+import { subscribePlayTable } from "@/lib/play/realtime";
+import type {
+    EncounterKind,
+    PlayCombatant,
+    PlayEncounter,
+    PlayRoll,
+    PlaySession,
+    PlayTableSnapshot,
+    PlayTurn,
+    PlayTurnEntry,
+} from "@/lib/play/types";
+import {
+    selectStoredCharacter,
+    useCharacterStore,
+} from "@/store/useCharacterStore";
+
+const KINDS: EncounterKind[] = ["combat", "social", "exploration", "other"];
+
+function todayInputValue(): string {
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+    return local.toISOString().slice(0, 10);
+}
+
+function formatDay(value: string, locale: string): string {
+    const parsed = new Date(`${value}T00:00:00Z`);
+    if (Number.isNaN(parsed.getTime())) return value;
+    return new Intl.DateTimeFormat(locale, {
+        dateStyle: "medium",
+        timeZone: "UTC",
+    }).format(parsed);
+}
+
+function kindLabel(
+    t: ReturnType<typeof useTranslations<"play">>,
+    kind: EncounterKind
+): string {
+    if (kind === "combat") return t("kindCombat");
+    if (kind === "social") return t("kindSocial");
+    if (kind === "exploration") return t("kindExploration");
+    return t("kindOther");
+}
+
+type PlayTableProps = {
+    campaignId: string;
+    rosterSessionId: string;
+    isOwner: boolean;
+    selfUserId: string;
+    selfCharacterIds: string[];
+    /** Characters currently seated at the roster, so the guide can return one. */
+    rosterSeats: { characterId: string; label: string }[];
+};
+
+export default function PlayTable(props: PlayTableProps) {
+    const t = useTranslations("play");
+    const locale = useLocale();
+    const [snapshot, setSnapshot] = useState<PlayTableSnapshot | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState<string | null>(null);
+    const [confirmClose, setConfirmClose] = useState(false);
+
+    const refresh = useCallback(async () => {
+        const next = await loadPlayTable(props.campaignId);
+        setSnapshot(next);
+        if (next.openSession) {
+            setActivePlayStamp({
+                campaignId: props.campaignId,
+                rosterSessionId: props.rosterSessionId,
+                playSessionId: next.openSession.id,
+                playEncounterId: next.openEncounter?.id ?? null,
+            });
+        } else {
+            setActivePlayStamp(null);
+        }
+    }, [props.campaignId, props.rosterSessionId]);
+
+    useEffect(() => {
+        let cancelled = false;
+        refresh().catch((cause) => {
+            if (!cancelled) setError(campaignErrorMessage(cause));
+        });
+        return () => {
+            cancelled = true;
+            setActivePlayStamp(null);
+        };
+    }, [refresh]);
+
+    useEffect(() => {
+        return subscribePlayTable({
+            campaignId: props.campaignId,
+            playSessionId: snapshot?.openSession?.id ?? null,
+            encounterId: snapshot?.openEncounter?.id ?? null,
+            onChange: () => {
+                refresh().catch((cause) => setError(campaignErrorMessage(cause)));
+            },
+        }).dispose;
+    }, [
+        props.campaignId,
+        refresh,
+        snapshot?.openEncounter?.id,
+        snapshot?.openSession?.id,
+    ]);
+
+    async function run(key: string, action: () => Promise<void>) {
+        setBusy(key);
+        setError(null);
+        try {
+            await action();
+            await refresh();
+        } catch (cause) {
+            setError(campaignErrorMessage(cause));
+        } finally {
+            setBusy(null);
+        }
+    }
+
+    const openSession = snapshot?.openSession ?? null;
+    const openEncounter = snapshot?.openEncounter ?? null;
+
+    return (
+        <div className="flex flex-col gap-4">
+            <SessionCard
+                t={t}
+                locale={locale}
+                isOwner={props.isOwner}
+                openSession={openSession}
+                history={(snapshot?.sessions ?? []).filter(
+                    (session) => session.status === "closed"
+                )}
+                encounterName={openEncounter?.name ?? null}
+                confirmClose={confirmClose}
+                busy={busy}
+                onAskClose={() => {
+                    if (openEncounter) {
+                        setConfirmClose(true);
+                        return;
+                    }
+                    if (openSession) {
+                        void run("close-session", () =>
+                            closePlaySession(openSession.id)
+                        );
+                    }
+                }}
+                onCancelClose={() => setConfirmClose(false)}
+                onClose={() => {
+                    if (!openSession) return;
+                    setConfirmClose(false);
+                    void run("close-session", () => closePlaySession(openSession.id));
+                }}
+                onOpen={(name, playedOn) =>
+                    void run("open-session", () =>
+                        openPlaySession(props.campaignId, name, playedOn).then(
+                            () => undefined
+                        )
+                    )
+                }
+            />
+
+            {openSession ? (
+                <EncounterCard
+                    t={t}
+                    isOwner={props.isOwner}
+                    selfUserId={props.selfUserId}
+                    selfCharacterIds={props.selfCharacterIds}
+                    rosterSeats={props.rosterSeats}
+                    encounter={openEncounter}
+                    past={(snapshot?.encounters ?? []).filter(
+                        (encounter) => encounter.status === "closed"
+                    )}
+                    participants={snapshot?.participants ?? []}
+                    combatants={snapshot?.combatants ?? []}
+                    turns={snapshot?.turns ?? []}
+                    rolls={snapshot?.sessionRolls ?? []}
+                    busy={busy}
+                    onOpen={(name, kind) =>
+                        void run("open-encounter", () =>
+                            openPlayEncounter(openSession.id, name, kind).then(
+                                () => undefined
+                            )
+                        )
+                    }
+                    onClose={() => {
+                        if (!openEncounter) return;
+                        void run("close-encounter", () =>
+                            closePlayEncounter(openEncounter.id)
+                        );
+                    }}
+                    onRemoveParticipant={(characterId) => {
+                        if (!openEncounter) return;
+                        void run(`remove:${characterId}`, () =>
+                            removeEncounterParticipant(openEncounter.id, characterId)
+                        );
+                    }}
+                    onReturnParticipant={(characterId) => {
+                        if (!openEncounter) return;
+                        void run(`add:${characterId}`, () =>
+                            addEncounterParticipant(openEncounter.id, characterId)
+                        );
+                    }}
+                    onAddCombatant={(name, maxHp, note) => {
+                        if (!openEncounter) return;
+                        void run("combatant", () =>
+                            addEncounterCombatant(
+                                openEncounter.id,
+                                name,
+                                maxHp,
+                                note
+                            )
+                        );
+                    }}
+                    onHp={(combatantId, hp) =>
+                        void run(`hp:${combatantId}`, () =>
+                            setCombatantHp(combatantId, hp)
+                        )
+                    }
+                    onNote={(combatantId, note) =>
+                        void run(`note:${combatantId}`, () =>
+                            setCombatantNote(combatantId, note)
+                        )
+                    }
+                    onDefeat={(combatantId) =>
+                        void run(`defeat:${combatantId}`, () =>
+                            defeatEncounterCombatant(combatantId)
+                        )
+                    }
+                    onRemoveCombatant={(combatantId) =>
+                        void run(`remove-foe:${combatantId}`, () =>
+                            removeEncounterCombatant(combatantId)
+                        )
+                    }
+                    onOrder={(entries) => {
+                        if (!openEncounter) return;
+                        void run("order", () =>
+                            setEncounterOrder(openEncounter.id, entries)
+                        );
+                    }}
+                    onStart={() => {
+                        if (!openEncounter) return;
+                        void run("start", () => startEncounterTurns(openEncounter.id));
+                    }}
+                    onAdvance={() => {
+                        if (!openEncounter) return;
+                        void run("advance", () =>
+                            advanceEncounterTurn(openEncounter.id)
+                        );
+                    }}
+                    onRewind={() => {
+                        if (!openEncounter) return;
+                        void run("rewind", () => rewindEncounterTurn(openEncounter.id));
+                    }}
+                />
+            ) : null}
+
+            {error ? (
+                <p className="text-sm text-destructive" role="alert">
+                    {error}
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
+function SessionCard({
+    t,
+    locale,
+    isOwner,
+    openSession,
+    history,
+    encounterName,
+    confirmClose,
+    busy,
+    onAskClose,
+    onCancelClose,
+    onClose,
+    onOpen,
+}: {
+    t: ReturnType<typeof useTranslations<"play">>;
+    locale: string;
+    isOwner: boolean;
+    openSession: PlaySession | null;
+    history: PlaySession[];
+    encounterName: string | null;
+    confirmClose: boolean;
+    busy: string | null;
+    onAskClose: () => void;
+    onCancelClose: () => void;
+    onClose: () => void;
+    onOpen: (name: string, playedOn: string) => void;
+}) {
+    const cancel = useTranslations("common");
+    const [name, setName] = useState("");
+    const [playedOn, setPlayedOn] = useState(todayInputValue);
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="font-serif text-2xl">{t("sessionTitle")}</CardTitle>
+                <CardDescription>
+                    {openSession
+                        ? `${openSession.name} · ${formatDay(openSession.playedOn, locale)}`
+                        : t("sessionClosed")}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+                {openSession && isOwner ? (
+                    <div className="flex flex-col gap-2">
+                        {confirmClose && encounterName ? (
+                            <p className="text-sm">
+                                {t("closeSessionConfirm", { name: encounterName })}
+                            </p>
+                        ) : null}
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={busy === "close-session"}
+                                onClick={confirmClose ? onClose : onAskClose}
+                            >
+                                {busy === "close-session"
+                                    ? t("closingSession")
+                                    : confirmClose
+                                      ? t("confirmClose")
+                                      : t("closeSession")}
+                            </Button>
+                            {confirmClose ? (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={onCancelClose}
+                                >
+                                    {cancel("cancel")}
+                                </Button>
+                            ) : null}
+                        </div>
+                    </div>
+                ) : null}
+                {!openSession && isOwner ? (
+                    <form
+                        className="flex flex-col gap-3"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            if (!name.trim()) return;
+                            onOpen(name.trim(), playedOn);
+                        }}
+                    >
+                        <label className="flex flex-col gap-1 text-sm">
+                            {t("sessionName")}
+                            <Input
+                                value={name}
+                                onChange={(event) => setName(event.target.value)}
+                                placeholder={t("sessionNamePlaceholder")}
+                                required
+                            />
+                        </label>
+                        <label className="flex flex-col gap-1 text-sm">
+                            {t("sessionDate")}
+                            <Input
+                                type="date"
+                                value={playedOn}
+                                onChange={(event) => setPlayedOn(event.target.value)}
+                                required
+                            />
+                        </label>
+                        <Button type="submit" disabled={busy === "open-session"}>
+                            {busy === "open-session"
+                                ? t("openingSession")
+                                : t("openSession")}
+                        </Button>
+                    </form>
+                ) : null}
+                {history.length > 0 ? (
+                    <div className="flex flex-col gap-1">
+                        <p className="text-sm text-muted-foreground">{t("history")}</p>
+                        <ul className="flex flex-col gap-1 text-sm">
+                            {history.map((session) => (
+                                <li key={session.id}>
+                                    {session.name} · {formatDay(session.playedOn, locale)}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ) : null}
+            </CardContent>
+        </Card>
+    );
+}
+
+function EncounterCard(props: {
+    t: ReturnType<typeof useTranslations<"play">>;
+    isOwner: boolean;
+    selfUserId: string;
+    selfCharacterIds: string[];
+    rosterSeats: { characterId: string; label: string }[];
+    encounter: PlayEncounter | null;
+    past: PlayEncounter[];
+    participants: { characterId: string }[];
+    combatants: PlayCombatant[];
+    turns: PlayTurn[];
+    rolls: PlayRoll[];
+    busy: string | null;
+    onOpen: (name: string, kind: EncounterKind) => void;
+    onClose: () => void;
+    onRemoveParticipant: (characterId: string) => void;
+    onReturnParticipant: (characterId: string) => void;
+    onAddCombatant: (name: string, maxHp: number, note: string) => void;
+    onHp: (combatantId: string, hp: number) => void;
+    onNote: (combatantId: string, note: string) => void;
+    onDefeat: (combatantId: string) => void;
+    onRemoveCombatant: (combatantId: string) => void;
+    onOrder: (entries: PlayTurnEntry[]) => void;
+    onStart: () => void;
+    onAdvance: () => void;
+    onRewind: () => void;
+}) {
+    const { t, encounter, isOwner } = props;
+    const [name, setName] = useState("");
+    const [kind, setKind] = useState<EncounterKind>("combat");
+    const [foeName, setFoeName] = useState("");
+    const [foeHp, setFoeHp] = useState("10");
+    const [foeNote, setFoeNote] = useState("");
+    const characters = useCharacterStore((state) => state.characters);
+    const tableCharacters = useCharacterStore((state) => state.tableCharacters);
+    const owners = useCharacterStore((state) => state.characterOwners);
+
+    const visibleFoes = props.combatants.filter((foe) => foe.status !== "removed");
+    const seatedOutside = props.selfCharacterIds.filter(
+        (id) => !props.participants.some((row) => row.characterId === id)
+    );
+    const missingFromEncounter = props.rosterSeats.filter(
+        (seat) =>
+            !props.participants.some((row) => row.characterId === seat.characterId)
+    );
+
+    const order = useMemo(
+        () =>
+            buildOrder(
+                props.turns,
+                props.participants,
+                visibleFoes,
+                (id) =>
+                    selectStoredCharacter({ characters, tableCharacters }, id)?.name ??
+                    id
+            ),
+        [characters, props.participants, props.turns, tableCharacters, visibleFoes]
+    );
+
+    const showOrder = Boolean(encounter && (isOwner || encounter.turnState === "running"));
+    const acting =
+        encounter?.turnState === "running"
+            ? order.find((entry) => entry.position === encounter.turnIndex) ?? null
+            : null;
+    const upcoming = acting
+        ? order.find((entry) => entry.position > acting.position && entry.canAct) ??
+          order.find((entry) => entry.canAct && entry.position !== acting.position) ??
+          null
+        : null;
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="font-serif text-2xl">
+                    {t("encounterTitle")}
+                </CardTitle>
+                <CardDescription>
+                    {encounter
+                        ? `${encounter.name} · ${kindLabel(t, encounter.kind)}`
+                        : t("encounterNone")}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+                {!encounter && isOwner ? (
+                    <form
+                        className="flex flex-col gap-3"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            if (!name.trim()) return;
+                            onOpenEncounter(props, name.trim(), kind);
+                        }}
+                    >
+                        <label className="flex flex-col gap-1 text-sm">
+                            {t("encounterName")}
+                            <Input
+                                value={name}
+                                onChange={(event) => setName(event.target.value)}
+                                placeholder={t("encounterNamePlaceholder")}
+                                required
+                            />
+                        </label>
+                        <label className="flex flex-col gap-1 text-sm">
+                            {t("encounterKind")}
+                            <select
+                                className="h-10 rounded-md border bg-background px-3"
+                                value={kind}
+                                onChange={(event) =>
+                                    setKind(event.target.value as EncounterKind)
+                                }
+                            >
+                                {KINDS.map((option) => (
+                                    <option key={option} value={option}>
+                                        {kindLabel(t, option)}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <Button type="submit" disabled={props.busy === "open-encounter"}>
+                            {props.busy === "open-encounter"
+                                ? t("openingEncounter")
+                                : t("openEncounter")}
+                        </Button>
+                    </form>
+                ) : null}
+
+                {encounter ? (
+                    <>
+                        {isOwner ? (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={props.busy === "close-encounter"}
+                                onClick={props.onClose}
+                            >
+                                {props.busy === "close-encounter"
+                                    ? t("closingEncounter")
+                                    : t("closeEncounter")}
+                            </Button>
+                        ) : null}
+
+                        {!isOwner && seatedOutside.length > 0 ? (
+                            <p className="text-sm">{t("notInEncounter")}</p>
+                        ) : null}
+
+                        {showOrder && encounter.turnState === "running" && acting ? (
+                            <div className="flex flex-col gap-1 border-y border-border py-3">
+                                <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                                    {t("nowActing")}
+                                </p>
+                                <p className="font-serif text-2xl" aria-current="true">
+                                    {acting.name}
+                                </p>
+                                {upcoming ? (
+                                    <p className="text-sm text-muted-foreground">
+                                        {t("upNext")}: {upcoming.name}
+                                    </p>
+                                ) : null}
+                                {isOwner ? (
+                                    <div className="flex flex-col gap-2 pt-1">
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                disabled={props.busy === "rewind"}
+                                                onClick={props.onRewind}
+                                            >
+                                                {t("rewindTurn")}
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                disabled={props.busy === "advance"}
+                                                onClick={props.onAdvance}
+                                            >
+                                                {t("advanceTurn")}
+                                            </Button>
+                                        </div>
+                                        <ol className="flex flex-col gap-1">
+                                            {order.map((entry, index) => (
+                                                <li
+                                                    key={`${entry.kind}:${entry.id}`}
+                                                    className="flex items-center justify-between gap-2 text-sm"
+                                                >
+                                                    <span>{entry.name}</span>
+                                                    <span className="flex gap-1">
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            className="h-8 px-2"
+                                                            aria-label={t("moveUp")}
+                                                            disabled={
+                                                                index === 0 ||
+                                                                props.busy === "order"
+                                                            }
+                                                            onClick={() =>
+                                                                props.onOrder(
+                                                                    moveEntry(order, index, -1)
+                                                                )
+                                                            }
+                                                        >
+                                                            {t("moveUp")}
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            className="h-8 px-2"
+                                                            aria-label={t("moveDown")}
+                                                            disabled={
+                                                                index === order.length - 1 ||
+                                                                props.busy === "order"
+                                                            }
+                                                            onClick={() =>
+                                                                props.onOrder(
+                                                                    moveEntry(order, index, 1)
+                                                                )
+                                                            }
+                                                        >
+                                                            {t("moveDown")}
+                                                        </Button>
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ol>
+                                    </div>
+                                ) : null}
+                            </div>
+                        ) : null}
+
+                        {showOrder && encounter.turnState === "setup" && isOwner ? (
+                            <div className="flex flex-col gap-2">
+                                <p className="text-sm text-muted-foreground">
+                                    {t("orderSetup")}
+                                </p>
+                                <ol className="flex flex-col gap-1">
+                                    {order.map((entry, index) => (
+                                        <li
+                                            key={`${entry.kind}:${entry.id}`}
+                                            className="flex items-center justify-between gap-2 text-sm"
+                                        >
+                                            <span>{entry.name}</span>
+                                            <span className="flex gap-1">
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    className="h-8 px-2"
+                                                    aria-label={t("moveUp")}
+                                                    disabled={index === 0 || props.busy === "order"}
+                                                    onClick={() =>
+                                                        props.onOrder(moveEntry(order, index, -1))
+                                                    }
+                                                >
+                                                    {t("moveUp")}
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    className="h-8 px-2"
+                                                    aria-label={t("moveDown")}
+                                                    disabled={
+                                                        index === order.length - 1 ||
+                                                        props.busy === "order"
+                                                    }
+                                                    onClick={() =>
+                                                        props.onOrder(moveEntry(order, index, 1))
+                                                    }
+                                                >
+                                                    {t("moveDown")}
+                                                </Button>
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ol>
+                                <Button
+                                    type="button"
+                                    disabled={props.busy === "start" || order.length === 0}
+                                    onClick={props.onStart}
+                                >
+                                    {props.busy === "start"
+                                        ? t("startingOrder")
+                                        : t("startOrder")}
+                                </Button>
+                            </div>
+                        ) : null}
+
+                        {encounter.turnState === "setup" && !isOwner ? (
+                            <p className="text-sm text-muted-foreground">{t("orderSetup")}</p>
+                        ) : null}
+
+                        <ul className="flex flex-col gap-3">
+                            {props.participants.map((row) => {
+                                const stored = selectStoredCharacter(
+                                    { characters, tableCharacters },
+                                    row.characterId
+                                );
+                                const access: SheetAccess =
+                                    owners[row.characterId] === props.selfUserId
+                                        ? "owner"
+                                        : isOwner
+                                          ? "gm"
+                                          : "read";
+                                return (
+                                    <li
+                                        key={row.characterId}
+                                        className="flex flex-col gap-2 rounded-md border border-border p-3"
+                                    >
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <p className="font-medium">
+                                                {stored?.name ?? row.characterId}
+                                            </p>
+                                            {isOwner ? (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    disabled={
+                                                        props.busy === `remove:${row.characterId}`
+                                                    }
+                                                    onClick={() =>
+                                                        props.onRemoveParticipant(row.characterId)
+                                                    }
+                                                >
+                                                    {t("removeFromEncounter")}
+                                                </Button>
+                                            ) : null}
+                                        </div>
+                                        {stored ? (
+                                            <SheetAccessProvider access={access}>
+                                                <HitPointsControl
+                                                    characterId={row.characterId}
+                                                    variant="compact"
+                                                />
+                                            </SheetAccessProvider>
+                                        ) : null}
+                                    </li>
+                                );
+                            })}
+                            {isOwner
+                                ? missingFromEncounter.map((seat) => {
+                                      const stored = selectStoredCharacter(
+                                          { characters, tableCharacters },
+                                          seat.characterId
+                                      );
+                                      const label = stored?.name ?? seat.label;
+                                      return (
+                                          <li
+                                              key={seat.characterId}
+                                              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed border-border p-3"
+                                          >
+                                              <p className="font-medium">{label}</p>
+                                              <Button
+                                                  type="button"
+                                                  variant="outline"
+                                                  disabled={
+                                                      props.busy === `add:${seat.characterId}`
+                                                  }
+                                                  onClick={() =>
+                                                      props.onReturnParticipant(seat.characterId)
+                                                  }
+                                              >
+                                                  {t("returnToEncounter")}
+                                              </Button>
+                                          </li>
+                                      );
+                                  })
+                                : null}
+                            {visibleFoes.map((foe) => (
+                                <CombatantRow
+                                    key={foe.id}
+                                    t={t}
+                                    foe={foe}
+                                    isOwner={isOwner}
+                                    busy={props.busy}
+                                    onHp={props.onHp}
+                                    onNote={props.onNote}
+                                    onDefeat={props.onDefeat}
+                                    onRemove={props.onRemoveCombatant}
+                                />
+                            ))}
+                        </ul>
+
+                        {isOwner ? (
+                            <form
+                                className="flex flex-col gap-2"
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    const maxHp = Number(foeHp);
+                                    if (!foeName.trim() || !Number.isInteger(maxHp) || maxHp < 1) {
+                                        return;
+                                    }
+                                    const named = withCombatantSuffix(
+                                        foeName,
+                                        visibleFoes.map((foe) => foe.name)
+                                    );
+                                    props.onAddCombatant(named, maxHp, foeNote.trim());
+                                    setFoeName("");
+                                    setFoeNote("");
+                                }}
+                            >
+                                <p className="text-sm font-medium">{t("addCombatant")}</p>
+                                <Input
+                                    value={foeName}
+                                    onChange={(event) => setFoeName(event.target.value)}
+                                    placeholder={t("combatantName")}
+                                    aria-label={t("combatantName")}
+                                />
+                                <Input
+                                    value={foeHp}
+                                    onChange={(event) => setFoeHp(event.target.value)}
+                                    inputMode="numeric"
+                                    aria-label={t("combatantHp")}
+                                />
+                                <Input
+                                    value={foeNote}
+                                    onChange={(event) => setFoeNote(event.target.value)}
+                                    placeholder={t("combatantNote")}
+                                    aria-label={t("combatantNote")}
+                                />
+                                <Button type="submit" disabled={props.busy === "combatant"}>
+                                    {t("addCombatant")}
+                                </Button>
+                            </form>
+                        ) : null}
+
+                        <RollList
+                            t={t}
+                            title={t("feedEncounter")}
+                            rolls={props.rolls.filter(
+                                (roll) => roll.playEncounterId === encounter.id
+                            )}
+                        />
+                    </>
+                ) : null}
+
+                {props.past.length > 0 ? (
+                    <div className="flex flex-col gap-1">
+                        <p className="text-sm text-muted-foreground">
+                            {t("pastEncounters")}
+                        </p>
+                        <ul className="text-sm">
+                            {props.past.map((past) => (
+                                <li key={past.id}>
+                                    {past.name} · {kindLabel(t, past.kind)}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ) : null}
+
+                <RollList t={t} title={t("feedSession")} rolls={props.rolls} />
+            </CardContent>
+        </Card>
+    );
+}
+
+function onOpenEncounter(
+    props: { onOpen: (name: string, kind: EncounterKind) => void },
+    name: string,
+    kind: EncounterKind
+) {
+    props.onOpen(name, kind);
+}
+
+function CombatantRow({
+    t,
+    foe,
+    isOwner,
+    busy,
+    onHp,
+    onNote,
+    onDefeat,
+    onRemove,
+}: {
+    t: ReturnType<typeof useTranslations<"play">>;
+    foe: PlayCombatant;
+    isOwner: boolean;
+    busy: string | null;
+    onHp: (id: string, hp: number) => void;
+    onNote: (id: string, note: string) => void;
+    onDefeat: (id: string) => void;
+    onRemove: (id: string) => void;
+}) {
+    const [hp, setHp] = useState(String(foe.hp));
+    const [note, setNote] = useState(foe.note);
+
+    useEffect(() => {
+        setHp(String(foe.hp));
+        setNote(foe.note);
+    }, [foe.hp, foe.note]);
+
+    return (
+        <li
+            className={`flex flex-col gap-2 rounded-md border border-border p-3 ${
+                foe.status === "defeated" ? "opacity-70" : ""
+            }`}
+        >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="font-medium text-destructive">{foe.name}</p>
+                <p className="tabular-nums">
+                    {foe.hp} / {foe.maxHp}
+                    {foe.status === "defeated" ? ` · ${t("defeated")}` : ""}
+                </p>
+            </div>
+            {foe.note ? <p className="text-sm">{foe.note}</p> : null}
+            {isOwner ? (
+                <div className="flex flex-col gap-2">
+                    <label className="flex items-center gap-2 text-sm">
+                        {t("combatantHp")}
+                        <Input
+                            className="h-8 w-20"
+                            value={hp}
+                            inputMode="numeric"
+                            onChange={(event) => setHp(event.target.value)}
+                            onBlur={() => {
+                                const next = Number(hp);
+                                if (
+                                    Number.isInteger(next) &&
+                                    next >= 0 &&
+                                    next <= foe.maxHp &&
+                                    next !== foe.hp
+                                ) {
+                                    onHp(foe.id, next);
+                                }
+                            }}
+                        />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                        {t("combatantNote")}
+                        <Input
+                            value={note}
+                            onChange={(event) => setNote(event.target.value)}
+                            onBlur={() => {
+                                if (note !== foe.note) onNote(foe.id, note);
+                            }}
+                        />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                        {foe.status === "up" ? (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={busy === `defeat:${foe.id}`}
+                                onClick={() => onDefeat(foe.id)}
+                            >
+                                {t("defeat")}
+                            </Button>
+                        ) : null}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={busy === `remove-foe:${foe.id}`}
+                            onClick={() => onRemove(foe.id)}
+                        >
+                            {t("removeCombatant")}
+                        </Button>
+                    </div>
+                </div>
+            ) : null}
+        </li>
+    );
+}
+
+function RollList({
+    t,
+    title,
+    rolls,
+}: {
+    t: ReturnType<typeof useTranslations<"play">>;
+    title: string;
+    rolls: PlayRoll[];
+}) {
+    return (
+        <div className="flex flex-col gap-1">
+            <p className="text-sm text-muted-foreground">{title}</p>
+            {rolls.length === 0 ? (
+                <p className="text-sm">{t("feedEmpty")}</p>
+            ) : (
+                <ul className="flex flex-col gap-1 text-sm">
+                    {rolls.map((roll) => (
+                        <li key={`${title}:${roll.id}`}>
+                            {roll.label}
+                            {roll.total !== null ? ` · ${roll.total}` : ""}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
+
+type OrderedEntry = PlayTurnEntry & {
+    name: string;
+    position: number;
+    canAct: boolean;
+};
+
+function buildOrder(
+    turns: PlayTurn[],
+    participants: { characterId: string }[],
+    foes: PlayCombatant[],
+    characterName: (id: string) => string
+): OrderedEntry[] {
+    if (turns.length > 0) {
+        return turns.flatMap((turn): OrderedEntry[] => {
+            if (turn.subjectKind === "character" && turn.characterId) {
+                return [
+                    {
+                        kind: "character" as const,
+                        id: turn.characterId,
+                        name: characterName(turn.characterId),
+                        position: turn.position,
+                        canAct: true,
+                    },
+                ];
+            }
+            if (turn.subjectKind === "combatant" && turn.combatantId) {
+                const foe = foes.find((row) => row.id === turn.combatantId);
+                if (!foe || foe.status === "removed") return [];
+                return [
+                    {
+                        kind: "combatant" as const,
+                        id: foe.id,
+                        name: foe.name,
+                        position: turn.position,
+                        canAct: foe.status === "up",
+                    },
+                ];
+            }
+            return [];
+        });
+    }
+
+    const people = participants
+        .map((row) => ({
+            kind: "character" as const,
+            id: row.characterId,
+            name: characterName(row.characterId),
+            canAct: true,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    const enemies = [...foes]
+        .filter((foe) => foe.status !== "removed")
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+        .map((foe) => ({
+            kind: "combatant" as const,
+            id: foe.id,
+            name: foe.name,
+            canAct: foe.status === "up",
+        }));
+    return [...people, ...enemies].map((entry, position) => ({ ...entry, position }));
+}
+
+function moveEntry(
+    order: OrderedEntry[],
+    index: number,
+    delta: number
+): PlayTurnEntry[] {
+    const next = order.map((entry) => ({ kind: entry.kind, id: entry.id }));
+    const target = index + delta;
+    if (target < 0 || target >= next.length) return next;
+    const [item] = next.splice(index, 1);
+    next.splice(target, 0, item);
+    return next;
+}

@@ -35,6 +35,7 @@ import {
     type RealtimePeer,
 } from "@/lib/supabase/realtimeSession";
 import { useAuthStore } from "@/store/useAuthStore";
+import PlayTable from "@/components/campaigns/PlayTable";
 
 function roleLabel(
     t: ReturnType<typeof useTranslations<"campaigns">>,
@@ -220,6 +221,21 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
                     {t("system")}: {detail.campaign.systemKey}
                 </p>
             </header>
+
+            <PlayTable
+                campaignId={campaignId}
+                rosterSessionId={detail.sessionId}
+                isOwner={isOwner}
+                selfUserId={user?.id ?? ""}
+                selfCharacterIds={
+                    mine?.characterId ? [mine.characterId] : []
+                }
+                rosterSeats={detail.seats.flatMap((seat) =>
+                    seat.characterId
+                        ? [{ characterId: seat.characterId, label: seat.displayName }]
+                        : []
+                )}
+            />
 
             {isOwner ? (
                 <Card>

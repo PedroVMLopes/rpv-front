@@ -90,6 +90,7 @@ export default function CampaignCharacterPage() {
             stored={stored}
             access={access}
             backHref={`/campaigns/${campaignId}`}
+            campaignId={campaignId}
         />
     );
 }

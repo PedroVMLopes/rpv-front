@@ -53,6 +53,10 @@ export type RollLogEntry = {
     id: string;
     campaignId: string | null;
     sessionId: string | null;
+    /** Sitting this roll belongs to. Absent on rolls made with no session open. */
+    playSessionId?: string | null;
+    /** Open encounter at roll time, when there is one. */
+    playEncounterId?: string | null;
     characterId: string | null;
     actorId: string;
     deviceId: string;

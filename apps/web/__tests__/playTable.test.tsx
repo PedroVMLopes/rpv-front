@@ -1,0 +1,315 @@
+/**
+ * @jest-environment jsdom
+ */
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
+import PlayTable from "../components/campaigns/PlayTable";
+import enMessages from "../messages/en.json";
+import { setActivePlayStamp } from "../lib/play/activePlay";
+import { withCombatantSuffix } from "../lib/play/combatantName";
+import type { PlayTableSnapshot } from "../lib/play/types";
+import { useCharacterStore } from "../store/useCharacterStore";
+
+jest.mock("../lib/play/api", () => ({
+    loadPlayTable: jest.fn(),
+    openPlaySession: jest.fn(),
+    closePlaySession: jest.fn(),
+    openPlayEncounter: jest.fn(),
+    closePlayEncounter: jest.fn(),
+    removeEncounterParticipant: jest.fn(),
+    addEncounterParticipant: jest.fn(),
+    addEncounterCombatant: jest.fn(),
+    setCombatantHp: jest.fn(),
+    setCombatantNote: jest.fn(),
+    defeatEncounterCombatant: jest.fn(),
+    removeEncounterCombatant: jest.fn(),
+    setEncounterOrder: jest.fn(),
+    startEncounterTurns: jest.fn(),
+    advanceEncounterTurn: jest.fn(),
+    rewindEncounterTurn: jest.fn(),
+}));
+
+jest.mock("../lib/play/realtime", () => ({
+    subscribePlayTable: () => ({ dispose: jest.fn() }),
+}));
+
+const api = jest.requireMock("../lib/play/api") as {
+    loadPlayTable: jest.Mock;
+    openPlaySession: jest.Mock;
+    startEncounterTurns: jest.Mock;
+};
+
+function snapshot(partial: Partial<PlayTableSnapshot>): PlayTableSnapshot {
+    return {
+        sessions: [],
+        openSession: null,
+        encounters: [],
+        openEncounter: null,
+        participants: [],
+        combatants: [],
+        turns: [],
+        sessionRolls: [],
+        ...partial,
+    };
+}
+
+function renderTable(isOwner: boolean) {
+    return render(
+        <NextIntlClientProvider locale="en" messages={enMessages}>
+            <PlayTable
+                campaignId="camp"
+                rosterSessionId="roster"
+                isOwner={isOwner}
+                selfUserId="user"
+                selfCharacterIds={["hero"]}
+                rosterSeats={[{ characterId: "hero", label: "Hero" }]}
+            />
+        </NextIntlClientProvider>
+    );
+}
+
+describe("combatant names", () => {
+    it("adds a suffix only when the name is already in the encounter", () => {
+        expect(withCombatantSuffix("Goblin", [])).toBe("Goblin");
+        expect(withCombatantSuffix(" Goblin ", ["Goblin"])).toBe("Goblin 2");
+        expect(withCombatantSuffix("Goblin", ["Goblin", "Goblin 2"])).toBe(
+            "Goblin 3"
+        );
+    });
+});
+
+describe("play table", () => {
+    beforeEach(() => {
+        setActivePlayStamp(null);
+        api.loadPlayTable.mockReset();
+        api.openPlaySession.mockReset();
+        api.startEncounterTurns.mockReset();
+    });
+
+    it("lets the guide open a session and shows the history to a player", async () => {
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                sessions: [
+                    {
+                        id: "past",
+                        campaignId: "camp",
+                        name: "Last week",
+                        playedOn: "2026-12-01",
+                        status: "closed",
+                        openedAt: "2026-12-01T20:00:00Z",
+                        closedAt: "2026-12-01T23:00:00Z",
+                    },
+                ],
+            })
+        );
+        const user = userEvent.setup();
+        renderTable(true);
+        expect(await screen.findByText(/Last week/)).toBeTruthy();
+        await user.type(
+            screen.getByPlaceholderText("Saturday at the harbor"),
+            "Harbor night"
+        );
+        api.openPlaySession.mockResolvedValue("play-1");
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession: {
+                    id: "play-1",
+                    campaignId: "camp",
+                    name: "Harbor night",
+                    playedOn: "2026-12-08",
+                    status: "open",
+                    openedAt: "2026-12-08T20:00:00Z",
+                    closedAt: null,
+                },
+                sessions: [
+                    {
+                        id: "play-1",
+                        campaignId: "camp",
+                        name: "Harbor night",
+                        playedOn: "2026-12-08",
+                        status: "open",
+                        openedAt: "2026-12-08T20:00:00Z",
+                        closedAt: null,
+                    },
+                ],
+            })
+        );
+        await user.click(screen.getByRole("button", { name: "Open session" }));
+        expect(api.openPlaySession).toHaveBeenCalledWith(
+            "camp",
+            "Harbor night",
+            expect.any(String)
+        );
+        expect(await screen.findByText(/Harbor night/)).toBeTruthy();
+    });
+
+    it("hides the order from a player until it is running, then shows whose turn it is", async () => {
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession: {
+                    id: "play-1",
+                    campaignId: "camp",
+                    name: "Harbor night",
+                    playedOn: "2026-12-08",
+                    status: "open",
+                    openedAt: "2026-12-08T20:00:00Z",
+                    closedAt: null,
+                },
+                sessions: [],
+                openEncounter: {
+                    id: "enc-1",
+                    playSessionId: "play-1",
+                    campaignId: "camp",
+                    name: "Gate",
+                    kind: "combat",
+                    status: "open",
+                    turnState: "setup",
+                    turnIndex: null,
+                    openedAt: "2026-12-08T21:00:00Z",
+                    closedAt: null,
+                },
+                participants: [{ characterId: "hero" }],
+                combatants: [
+                    {
+                        id: "gob",
+                        name: "Goblin",
+                        hp: 7,
+                        maxHp: 7,
+                        note: "hides a knife",
+                        status: "up",
+                        createdAt: "2026-12-08T21:01:00Z",
+                    },
+                ],
+                turns: [
+                    {
+                        position: 0,
+                        subjectKind: "combatant",
+                        characterId: null,
+                        combatantId: "gob",
+                    },
+                ],
+            })
+        );
+        const view = renderTable(false);
+        expect(await screen.findByText("hides a knife")).toBeTruthy();
+        expect(screen.getByText("7 / 7")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Start order" })).toBeNull();
+        expect(screen.queryByText("Now")).toBeNull();
+        expect(screen.getByText("The order has not started.")).toBeTruthy();
+
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession: {
+                    id: "play-1",
+                    campaignId: "camp",
+                    name: "Harbor night",
+                    playedOn: "2026-12-08",
+                    status: "open",
+                    openedAt: "2026-12-08T20:00:00Z",
+                    closedAt: null,
+                },
+                openEncounter: {
+                    id: "enc-1",
+                    playSessionId: "play-1",
+                    campaignId: "camp",
+                    name: "Gate",
+                    kind: "combat",
+                    status: "open",
+                    turnState: "running",
+                    turnIndex: 0,
+                    openedAt: "2026-12-08T21:00:00Z",
+                    closedAt: null,
+                },
+                participants: [{ characterId: "hero" }],
+                combatants: [
+                    {
+                        id: "gob",
+                        name: "Goblin",
+                        hp: 7,
+                        maxHp: 7,
+                        note: "hides a knife",
+                        status: "up",
+                        createdAt: "2026-12-08T21:01:00Z",
+                    },
+                ],
+                turns: [
+                    {
+                        position: 0,
+                        subjectKind: "combatant",
+                        characterId: null,
+                        combatantId: "gob",
+                    },
+                    {
+                        position: 1,
+                        subjectKind: "character",
+                        characterId: "hero",
+                        combatantId: null,
+                    },
+                ],
+                sessionRolls: [
+                    {
+                        id: "roll-1",
+                        label: "Perception",
+                        total: 14,
+                        visibility: "party",
+                        characterId: "hero",
+                        playEncounterId: "enc-1",
+                        clientCreatedAt: "2026-12-08T21:02:00Z",
+                    },
+                ],
+            })
+        );
+        view.rerender(
+            <NextIntlClientProvider locale="en" messages={enMessages}>
+                <PlayTable
+                    campaignId="camp-2"
+                    rosterSessionId="roster"
+                    isOwner={false}
+                    selfUserId="user"
+                    selfCharacterIds={["other"]}
+                    rosterSeats={[{ characterId: "other", label: "Other" }]}
+                />
+            </NextIntlClientProvider>
+        );
+        expect(await screen.findByText("Now")).toBeTruthy();
+        expect(screen.getAllByText("Goblin").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("Perception · 14").length).toBeGreaterThan(0);
+        expect(screen.getByText("You are not in this encounter.")).toBeTruthy();
+    });
+});
+
+describe("roll stamp", () => {
+    afterEach(() => {
+        setActivePlayStamp(null);
+    });
+
+    it("stamps an open sitting onto a roll and leaves solo rolls alone", () => {
+        act(() => {
+            const plain = useCharacterStore.getState().recordRollLog({
+                characterId: null,
+                rollKind: "check",
+                label: "Plain",
+                payload: { dice: [], total: 3 },
+            });
+            expect(plain.playSessionId ?? null).toBeNull();
+        });
+
+        setActivePlayStamp({
+            campaignId: "camp",
+            rosterSessionId: "roster",
+            playSessionId: "play-1",
+            playEncounterId: "enc-1",
+        });
+        const stamped = useCharacterStore.getState().recordRollLog({
+            characterId: null,
+            rollKind: "check",
+            label: "Stamped",
+            payload: { dice: [], total: 9 },
+        });
+        expect(stamped.campaignId).toBe("camp");
+        expect(stamped.sessionId).toBe("roster");
+        expect(stamped.playSessionId).toBe("play-1");
+        expect(stamped.playEncounterId).toBe("enc-1");
+    });
+});

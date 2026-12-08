@@ -30,6 +30,8 @@ import {
     useSheetCapabilities,
     type SheetAccess,
 } from "./SheetAccess";
+import { PlayStatusBar } from "./PlayStatusBar";
+import { useCharacterStore } from "@/store/useCharacterStore";
 
 /** Aligns with Tailwind `md` (768px): narrower viewports open on Combat. */
 const MOBILE_MAX_WIDTH_QUERY = "(max-width: 767px)";
@@ -52,18 +54,25 @@ type PlayerSheetProps = {
     stored: StoredCharacter;
     access?: SheetAccess;
     backHref?: string;
+    /** Campaign whose open session should stamp rolls from this sheet. */
+    campaignId?: string;
 };
 
 export function PlayerSheet({
     stored,
     access = "owner",
     backHref,
+    campaignId,
 }: PlayerSheetProps) {
     return (
         <SheetAccessProvider access={access}>
             <RollAssistantProvider characterId={stored.id}>
                 <SheetFindProvider>
-                    <PlayerSheetFrame stored={stored} backHref={backHref} />
+                    <PlayerSheetFrame
+                        stored={stored}
+                        backHref={backHref}
+                        campaignId={campaignId}
+                    />
                 </SheetFindProvider>
             </RollAssistantProvider>
         </SheetAccessProvider>
@@ -73,15 +82,21 @@ export function PlayerSheet({
 function PlayerSheetFrame({
     stored,
     backHref,
+    campaignId,
 }: {
     stored: StoredCharacter;
     backHref?: string;
+    campaignId?: string;
 }) {
     const [activeTab, setActiveTab] = useState<PlayerSheetTabId>(initialSheetTab);
     const showMagic = characterHasMagic(stored);
     const { combatMode, setCombatMode } = useCombatMode(stored.id);
     const { access, canEditInventory, canEditNotes } = useSheetCapabilities();
     const banner = useTranslations("campaigns");
+    const tableStamp = useCharacterStore(
+        (state) => state.characterTableStamp?.[stored.id]
+    );
+    const playCampaignId = campaignId ?? tableStamp?.campaignId ?? null;
     const { request } = useSheetFind();
     const [appliedFindToken, setAppliedFindToken] = useState<number | null>(null);
 
@@ -120,6 +135,12 @@ function PlayerSheetFrame({
                     <p className="border-x border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
                         {access === "gm" ? banner("gmBanner") : banner("readBanner")}
                     </p>
+                ) : null}
+                {playCampaignId ? (
+                    <PlayStatusBar
+                        campaignId={playCampaignId}
+                        rosterSessionId={tableStamp?.sessionId ?? null}
+                    />
                 ) : null}
                 <main
                     id={SHEET_TABPANEL_ID}

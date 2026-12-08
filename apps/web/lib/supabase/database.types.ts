@@ -225,6 +225,118 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"play_encounter_combatants": {
+                  Row: {
+                    "created_at": string,"hp": number,"id": string,"max_hp": number,"name": string,"note": string,"play_encounter_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"hp": number,"id"?: string,"max_hp": number,"name": string,"note"?: string,"play_encounter_id": string,"status"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"hp"?: number,"id"?: string,"max_hp"?: number,"name"?: string,"note"?: string,"play_encounter_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "play_encounter_combatants_play_encounter_id_fkey"
+      columns: ["play_encounter_id"]
+isOneToOne: false
+      referencedRelation: "play_encounters"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"play_encounter_participants": {
+                  Row: {
+                    "added_at": string,"character_id": string,"play_encounter_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at"?: string,"character_id": string,"play_encounter_id": string
+                  }
+                  Update: {
+                    "added_at"?: string,"character_id"?: string,"play_encounter_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "play_encounter_participants_play_encounter_id_fkey"
+      columns: ["play_encounter_id"]
+isOneToOne: false
+      referencedRelation: "play_encounters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_encounter_participants_character_id_fkey"
+      columns: ["character_id"]
+isOneToOne: false
+      referencedRelation: "characters"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"play_encounter_turns": {
+                  Row: {
+                    "character_id": string | null,"combatant_id": string | null,"play_encounter_id": string,"position": number,"subject_kind": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "character_id"?: string | null,"combatant_id"?: string | null,"play_encounter_id": string,"position": number,"subject_kind": string
+                  }
+                  Update: {
+                    "character_id"?: string | null,"combatant_id"?: string | null,"play_encounter_id"?: string,"position"?: number,"subject_kind"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "play_encounter_turns_play_encounter_id_fkey"
+      columns: ["play_encounter_id"]
+isOneToOne: false
+      referencedRelation: "play_encounters"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"play_encounters": {
+                  Row: {
+                    "campaign_id": string,"closed_at": string | null,"id": string,"kind": string,"name": string,"opened_at": string,"opened_by": string,"play_session_id": string,"status": string,"turn_index": number | null,"turn_state": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_id": string,"closed_at"?: string | null,"id"?: string,"kind": string,"name": string,"opened_at"?: string,"opened_by": string,"play_session_id": string,"status"?: string,"turn_index"?: number | null,"turn_state"?: string
+                  }
+                  Update: {
+                    "campaign_id"?: string,"closed_at"?: string | null,"id"?: string,"kind"?: string,"name"?: string,"opened_at"?: string,"opened_by"?: string,"play_session_id"?: string,"status"?: string,"turn_index"?: number | null,"turn_state"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "play_encounters_play_session_id_fkey"
+      columns: ["play_session_id"]
+isOneToOne: false
+      referencedRelation: "play_sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_encounters_campaign_id_fkey"
+      columns: ["campaign_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"play_sessions": {
+                  Row: {
+                    "campaign_id": string,"closed_at": string | null,"id": string,"name": string,"opened_at": string,"opened_by": string,"played_on": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_id": string,"closed_at"?: string | null,"id"?: string,"name": string,"opened_at"?: string,"opened_by": string,"played_on": string,"status"?: string
+                  }
+                  Update: {
+                    "campaign_id"?: string,"closed_at"?: string | null,"id"?: string,"name"?: string,"opened_at"?: string,"opened_by"?: string,"played_on"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "play_sessions_campaign_id_fkey"
+      columns: ["campaign_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"display_name": string,"id": string,"updated_at": string
@@ -241,14 +353,14 @@ isOneToOne: false
                   ]
                 },"roll_log": {
                   Row: {
-                    "actor_id": string,"campaign_id": string | null,"character_id": string | null,"client_created_at": string,"device_id": string,"id": string,"label": string,"payload": NonNullable<Json>,"roll_kind": string,"rolled_offline": boolean,"seq": number,"server_created_at": string,"session_id": string | null,"visibility": string
+                    "actor_id": string,"campaign_id": string | null,"character_id": string | null,"client_created_at": string,"device_id": string,"id": string,"label": string,"payload": NonNullable<Json>,"play_encounter_id": string | null,"play_session_id": string | null,"roll_kind": string,"rolled_offline": boolean,"seq": number,"server_created_at": string,"session_id": string | null,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id": string,"campaign_id"?: string | null,"character_id"?: string | null,"client_created_at": string,"device_id"?: string,"id": string,"label"?: string,"payload"?: NonNullable<Json>,"roll_kind": string,"rolled_offline"?: boolean,"seq"?: never,"server_created_at"?: string,"session_id"?: string | null,"visibility"?: string
+                    "actor_id": string,"campaign_id"?: string | null,"character_id"?: string | null,"client_created_at": string,"device_id"?: string,"id": string,"label"?: string,"payload"?: NonNullable<Json>,"play_encounter_id"?: string | null,"play_session_id"?: string | null,"roll_kind": string,"rolled_offline"?: boolean,"seq"?: never,"server_created_at"?: string,"session_id"?: string | null,"visibility"?: string
                   }
                   Update: {
-                    "actor_id"?: string,"campaign_id"?: string | null,"character_id"?: string | null,"client_created_at"?: string,"device_id"?: string,"id"?: string,"label"?: string,"payload"?: NonNullable<Json>,"roll_kind"?: string,"rolled_offline"?: boolean,"seq"?: never,"server_created_at"?: string,"session_id"?: string | null,"visibility"?: string
+                    "actor_id"?: string,"campaign_id"?: string | null,"character_id"?: string | null,"client_created_at"?: string,"device_id"?: string,"id"?: string,"label"?: string,"payload"?: NonNullable<Json>,"play_encounter_id"?: string | null,"play_session_id"?: string | null,"roll_kind"?: string,"rolled_offline"?: boolean,"seq"?: never,"server_created_at"?: string,"session_id"?: string | null,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -358,6 +470,51 @@ isOneToOne: false
                            },
 "remove_campaign_member":
 { Args: { "p_campaign_id": string,"p_user_id": string }; Returns: Json
+                           },
+"open_play_session":
+{ Args: { "p_campaign_id": string,"p_name": string,"p_played_on": string }; Returns: Json
+                           },
+"close_play_session":
+{ Args: { "p_play_session_id": string }; Returns: Json
+                           },
+"open_play_encounter":
+{ Args: { "p_play_session_id": string,"p_name": string,"p_kind": string }; Returns: Json
+                           },
+"close_play_encounter":
+{ Args: { "p_encounter_id": string }; Returns: Json
+                           },
+"remove_encounter_participant":
+{ Args: { "p_encounter_id": string,"p_character_id": string }; Returns: Json
+                           },
+"add_encounter_participant":
+{ Args: { "p_encounter_id": string,"p_character_id": string }; Returns: Json
+                           },
+"add_encounter_combatant":
+{ Args: { "p_encounter_id": string,"p_name": string,"p_max_hp": number,"p_note": string }; Returns: Json
+                           },
+"set_combatant_hp":
+{ Args: { "p_combatant_id": string,"p_hp": number }; Returns: Json
+                           },
+"set_combatant_note":
+{ Args: { "p_combatant_id": string,"p_note": string }; Returns: Json
+                           },
+"defeat_encounter_combatant":
+{ Args: { "p_combatant_id": string }; Returns: Json
+                           },
+"remove_encounter_combatant":
+{ Args: { "p_combatant_id": string }; Returns: Json
+                           },
+"set_encounter_order":
+{ Args: { "p_encounter_id": string,"p_entries": Json }; Returns: Json
+                           },
+"start_encounter_turns":
+{ Args: { "p_encounter_id": string }; Returns: Json
+                           },
+"advance_encounter_turn":
+{ Args: { "p_encounter_id": string }; Returns: Json
+                           },
+"rewind_encounter_turn":
+{ Args: { "p_encounter_id": string }; Returns: Json
                            },
 "set_my_campaign_character":
 { Args: { "p_campaign_id": string,"p_character_id": string }; Returns: Json
