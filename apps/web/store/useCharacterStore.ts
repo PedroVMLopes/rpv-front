@@ -62,6 +62,7 @@ import {
     type RollLogKind,
     type RollLogVisibility,
 } from "@/lib/sync/events";
+import { getActivePlayStamp } from "@/lib/play/activePlay";
 import { useContentLocale } from "@/store/useContentLocale";
 import {
     bindSyncRuntime,
@@ -120,6 +121,8 @@ export interface RecordRollLogInput {
     visibility?: RollLogVisibility;
     campaignId?: string | null;
     sessionId?: string | null;
+    playSessionId?: string | null;
+    playEncounterId?: string | null;
     id?: string;
     clientCreatedAt?: string;
 }
@@ -743,16 +746,29 @@ export const useCharacterStore = create<CharacterStore>()((set, get) => {
 
         recordRollLog: (input) => {
             const ctx = getRuntimeEventContext();
+            const play = getActivePlayStamp();
             const entry: RollLogEntry = {
                 id: input.id ?? globalThis.crypto.randomUUID(),
                 campaignId:
                     input.campaignId !== undefined
                         ? input.campaignId
-                        : ctx.campaignId,
+                        : play
+                          ? play.campaignId
+                          : ctx.campaignId,
                 sessionId:
                     input.sessionId !== undefined
                         ? input.sessionId
-                        : ctx.sessionId,
+                        : play
+                          ? play.rosterSessionId
+                          : ctx.sessionId,
+                playSessionId:
+                    input.playSessionId !== undefined
+                        ? input.playSessionId
+                        : play?.playSessionId ?? null,
+                playEncounterId:
+                    input.playEncounterId !== undefined
+                        ? input.playEncounterId
+                        : play?.playEncounterId ?? null,
                 characterId: input.characterId ?? null,
                 actorId: ctx.actorId,
                 deviceId: ctx.deviceId,
