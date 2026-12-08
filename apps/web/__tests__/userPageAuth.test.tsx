@@ -22,6 +22,7 @@ const mockToast = {
 jest.mock("next/navigation", () => ({
     useRouter: () => ({ refresh: mockRefresh }),
     usePathname: () => "/user",
+    useParams: () => ({}),
 }));
 jest.mock("../i18n/locale", () => ({
     setUserLocale: jest.fn(() => Promise.resolve()),

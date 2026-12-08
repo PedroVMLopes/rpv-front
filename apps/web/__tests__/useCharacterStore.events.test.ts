@@ -1,4 +1,4 @@
-import { act } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { emptyInventory } from "@rpv/domain";
 import {
     GUEST_NAMESPACE,
@@ -320,11 +320,14 @@ describe("useCharacterStore event-sourced persistence & SyncEngine integration",
 
         await engine.pull();
 
-        const updated = useCharacterStore
-            .getState()
-            .characters.find((c) => c.id === char.id);
-        expect(updated?.name).toBe("Aria Remote");
-        expect(updated?.resources.hp).toBe(3);
+        // The store update waits on owner and roster reads after the pull.
+        await waitFor(() => {
+            const updated = useCharacterStore
+                .getState()
+                .characters.find((c) => c.id === char.id);
+            expect(updated?.name).toBe("Aria Remote");
+            expect(updated?.resources.hp).toBe(3);
+        });
     });
 
     it("supports pre-seeded setState fixtures and cancels stale writes when setState resets characters", async () => {
