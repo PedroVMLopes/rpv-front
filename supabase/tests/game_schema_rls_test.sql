@@ -11,7 +11,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(206);
+select plan(215);
 
 -- ---------------------------------------------------------------------------
 -- Setup
@@ -1151,10 +1151,54 @@ select throws_ok(
   $$update public.session_members set character_id = 'outsider-direct'
     where user_id = 'a0000000-0000-0000-0000-000000000003'$$,
   '42501', null, 'campaign owner cannot attach a foreign character to a roster entry');
-select lives_ok(
+select throws_ok(
   $$update public.session_members set character_id = 'char-legacy-a'
     where user_id = 'a0000000-0000-0000-0000-000000000002'$$,
-  'campaign owner can attach the member''s own character');
+  '42501', null, 'campaign owner cannot attach a member''s character (only its owner links it)');
+select lives_ok(
+  $$insert into public.characters (id, owner_id, system_key, name)
+    values ('gm-own', 'a0000000-0000-0000-0000-000000000001', 'testsys', 'GM PC')$$,
+  'gm creates a character of their own');
+select lives_ok(
+  $$update public.session_members set character_id = 'gm-own'
+    where user_id = 'a0000000-0000-0000-0000-000000000001'$$,
+  'campaign owner can link their own character to their own seat');
+select lives_ok(
+  $$update public.session_members set character_id = null
+    where user_id = 'a0000000-0000-0000-0000-000000000001'$$,
+  'campaign owner can clear their own seat link');
+
+-- Roster hijack: a party member who can read char-legacy-a makes a campaign
+-- of their own and tries to seat it there to become its GM.
+select public.t_as('a0000000-0000-0000-0000-000000000003');
+select lives_ok(
+  $$insert into public.campaigns (id, name, owner_id, system_key) values
+      ('c0000000-0000-0000-0000-0000000000b1', 'Hijack',
+       'a0000000-0000-0000-0000-000000000003', 'testsys')$$,
+  'party member creates a campaign of their own');
+select lives_ok(
+  $$insert into public.sessions (id, campaign_id, name, status) values
+      ('d0000000-0000-0000-0000-0000000000b1',
+       'c0000000-0000-0000-0000-0000000000b1', 'Hijack', 'active')$$,
+  'party member creates a session in it');
+select lives_ok(
+  $$insert into public.session_members (session_id, user_id, role) values
+      ('d0000000-0000-0000-0000-0000000000b1', 'a0000000-0000-0000-0000-000000000003', 'gm')$$,
+  'party member seats themselves as gm');
+select throws_ok(
+  $$insert into public.session_members (session_id, user_id, role, character_id) values
+      ('d0000000-0000-0000-0000-0000000000b1', 'a0000000-0000-0000-0000-000000000002',
+       'player', 'char-legacy-a')$$,
+  '42501', null, 'campaign owner cannot seat another user''s character');
+select throws_ok(
+  $$update public.session_members
+       set user_id = 'a0000000-0000-0000-0000-000000000002', character_id = 'char-legacy-a'
+     where session_id = 'd0000000-0000-0000-0000-0000000000b1'$$,
+  '42501', null, 'campaign owner cannot repoint a seat at another user''s character');
+select is(
+  public.can_mutate_character_session('char-legacy-a'),
+  false,
+  'party member still cannot mutate char-legacy-a');
 
 -- ===========================================================================
 -- 11. CHARACTER_BUILD_UPDATED and CHARACTER_DELETED
