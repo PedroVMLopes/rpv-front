@@ -27,9 +27,16 @@ export default function CampaignCharacterPage() {
     const [access, setAccess] = useState<SheetAccess | null>(null);
     const [denied, setDenied] = useState(false);
 
+    // Pull once per route and account. The character list is a dependency of
+    // access resolution below, and a pull replaces that list: requesting the
+    // pull from the same effect restarts the cycle after every snapshot.
+    useEffect(() => {
+        if (!user?.id) return;
+        void getActiveSyncEngine()?.requestPull().catch(() => undefined);
+    }, [campaignId, characterId, user?.id]);
+
     useEffect(() => {
         let cancelled = false;
-        void getActiveSyncEngine()?.requestPull().catch(() => undefined);
         loadCampaign(campaignId)
             .then((detail) => {
                 if (cancelled) return;

@@ -1115,6 +1115,8 @@ describe("SyncEngine — Etapa 3", () => {
                 clock.nowMs += expectedDelay - 1;
                 const early = await engine.push();
                 expect(early.push?.stoppedByBackoff).toBe(true);
+                // Waiting out the backoff must not look like an active sync.
+                expect(statusStore.getState().mode).toBe("error");
 
                 // Advance final 1ms (without triggering timer callback) so next iteration hits server.
                 clock.clearTimer(active[0]!.id as unknown as TimerHandle);
@@ -1409,6 +1411,82 @@ describe("SyncEngine — Etapa 3", () => {
 
             expect(maxConcurrentPulls).toBe(1);
             expect(totalPulls).toBe(2);
+        });
+
+        it("stops when a snapshot refresh asks for another pull of the same rows", async () => {
+            const server = new MockRemoteServer();
+            const db = openTestDb("stable-snapshot");
+            const bundle = server.seedCharacter(makeCharacter());
+            const statusStore = createSyncStatusStore("online");
+            let pulls = 0;
+            const notified: StoredCharacter[][] = [];
+            let extraPull: Promise<unknown> = Promise.resolve();
+
+            let engine: ReturnType<typeof createSyncEngine> | null = null;
+            const transport: SyncRemoteTransport = {
+                pushEvent: (event) => server.pushEvent(event),
+                pushRoll: (entry) => server.pushRoll(entry),
+                pullChangesSince: async () => {
+                    pulls += 1;
+                    if (pulls > 6) {
+                        throw new Error("pull loop");
+                    }
+                    const snapshot = server.getBundle(CHAR_ID) ?? bundle;
+                    return {
+                        events: [],
+                        rolls: [],
+                        snapshots: [clone(snapshot)],
+                        deletedCharacterIds: [],
+                        maxEventSeq: 0,
+                        maxRollSeq: 0,
+                    };
+                },
+            };
+
+            engine = createSyncEngine({
+                db,
+                transport,
+                statusStore,
+                isOnline: () => true,
+                onCharactersChanged: () => {
+                    notified.push([]);
+                    // The campaign sheet used to do this whenever characters
+                    // were replaced, including by the pull that just finished.
+                    extraPull = engine?.requestPull() ?? extraPull;
+                },
+            });
+
+            await engine.pull();
+            await extraPull;
+            expect(pulls).toBe(2);
+            expect(notified).toHaveLength(1);
+            expect(statusStore.getState().mode).toBe("online");
+
+            const renamed = clone(server.getBundle(CHAR_ID) ?? bundle);
+            renamed.characterRow = { ...renamed.characterRow, name: "Renamed" };
+            transport.pullChangesSince = async () => {
+                pulls += 1;
+                if (pulls > 6) {
+                    throw new Error("pull loop");
+                }
+                return {
+                    events: [],
+                    rolls: [],
+                    snapshots: [clone(renamed)],
+                    deletedCharacterIds: [],
+                    maxEventSeq: 0,
+                    maxRollSeq: 0,
+                };
+            };
+            const changed = await engine.pull();
+            await extraPull;
+            expect(changed.pull?.charactersMutated).toBe(true);
+            expect(changed.pull?.appliedSnapshots).toBe(1);
+            const local = await db.characters.get(CHAR_ID);
+            expect(local?.name).toBe("Renamed");
+            expect(pulls).toBe(4);
+            expect(notified).toHaveLength(2);
+            expect(statusStore.getState().mode).toBe("online");
         });
 
         it("enforces the 50-roll local cap on pull", async () => {
