@@ -1489,6 +1489,176 @@ describe("SyncEngine — Etapa 3", () => {
             expect(statusStore.getState().mode).toBe("online");
         });
 
+        it("applies snapshots that only change child rows and ignores child row order", async () => {
+            const db = openTestDb("child-row-snapshot");
+            const base = clone(
+                new MockRemoteServer().seedCharacter(makeCharacter())
+            );
+            base.resourceRows = [
+                { characterId: CHAR_ID, resourceRef: "slots-1", currentValue: 4, updatedAt: T0 },
+                { characterId: CHAR_ID, resourceRef: "slots-2", currentValue: 2, updatedAt: T0 },
+            ];
+            base.conditionRows = [
+                { characterId: CHAR_ID, conditionSlug: "blinded", appliedBy: GM_ID, createdAt: T0 },
+                { characterId: CHAR_ID, conditionSlug: "prone", appliedBy: GM_ID, createdAt: T0 },
+            ];
+            base.noteRows = [
+                {
+                    characterId: CHAR_ID,
+                    id: "note-a",
+                    authorId: GM_ID,
+                    body: "Owes the guild",
+                    visibility: "party",
+                    color: null,
+                    version: 1,
+                    createdAt: T0,
+                    updatedAt: T0,
+                    deletedAt: null,
+                },
+            ];
+            await replaceCharacterSnapshot(db, clone(base));
+
+            let served = clone(base);
+            const transport: SyncRemoteTransport = {
+                pushEvent: async () => {
+                    throw new Error("unused");
+                },
+                pushRoll: async () => {
+                    throw new Error("unused");
+                },
+                pullChangesSince: async () => ({
+                    events: [],
+                    rolls: [],
+                    snapshots: [clone(served)],
+                    deletedCharacterIds: [],
+                    maxEventSeq: 0,
+                    maxRollSeq: 0,
+                }),
+            };
+            let notifications = 0;
+            const engine = createSyncEngine({
+                db,
+                transport,
+                statusStore: createSyncStatusStore("online"),
+                isOnline: () => true,
+                onCharactersChanged: () => {
+                    notifications += 1;
+                },
+            });
+
+            served = clone(base);
+            served.resourceRows.reverse();
+            served.conditionRows.reverse();
+            const reordered = await engine.pull();
+            expect(reordered.pull?.appliedSnapshots).toBe(0);
+            expect(reordered.pull?.charactersMutated).toBe(false);
+            expect(notifications).toBe(0);
+
+            served = clone(base);
+            served.conditionRows.push({
+                characterId: CHAR_ID,
+                conditionSlug: "poisoned",
+                appliedBy: GM_ID,
+                createdAt: T0,
+            });
+            const conditionAdded = await engine.pull();
+            expect(conditionAdded.pull?.appliedSnapshots).toBe(1);
+            const conditions = await db.conditions
+                .where("characterId")
+                .equals(CHAR_ID)
+                .toArray();
+            expect(conditions.map((row) => row.conditionSlug).sort()).toEqual([
+                "blinded",
+                "poisoned",
+                "prone",
+            ]);
+
+            served = clone(served);
+            served.resourceRows[1] = { ...served.resourceRows[1]!, currentValue: 1 };
+            const resourceSpent = await engine.pull();
+            expect(resourceSpent.pull?.appliedSnapshots).toBe(1);
+            const slot = await db.resources
+                .where("characterId")
+                .equals(CHAR_ID)
+                .filter((row) => row.resourceRef === "slots-2")
+                .first();
+            expect(slot?.currentValue).toBe(1);
+
+            served = clone(served);
+            served.noteRows[0] = {
+                ...served.noteRows[0]!,
+                body: "Paid the guild",
+                version: 2,
+            };
+            const noteEdited = await engine.pull();
+            expect(noteEdited.pull?.appliedSnapshots).toBe(1);
+            expect((await db.notes.get([CHAR_ID, "note-a"]))?.body).toBe(
+                "Paid the guild"
+            );
+
+            expect(notifications).toBe(3);
+            engine.dispose();
+        });
+
+        it("reports an error and rolls back when the pull transaction throws", async () => {
+            const server = new MockRemoteServer();
+            const db = openTestDb("pull-tx-throw");
+            const bundle = server.seedCharacter(makeCharacter());
+            await replaceCharacterSnapshot(db, clone(bundle));
+            const renamed = clone(bundle);
+            renamed.characterRow = { ...renamed.characterRow, name: "Renamed" };
+            const roll = { ...makeRoll(), serverSeq: 1 };
+
+            const transport: SyncRemoteTransport = {
+                pushEvent: (event) => server.pushEvent(event),
+                pushRoll: (entry) => server.pushRoll(entry),
+                pullChangesSince: async () => ({
+                    events: [],
+                    rolls: [clone(roll)],
+                    snapshots: [clone(renamed)],
+                    deletedCharacterIds: [],
+                    maxEventSeq: 0,
+                    maxRollSeq: 1,
+                }),
+            };
+            const statusStore = createSyncStatusStore("online");
+            let notifications = 0;
+            const engine = createSyncEngine({
+                db,
+                transport,
+                statusStore,
+                isOnline: () => true,
+                onCharactersChanged: () => {
+                    notifications += 1;
+                },
+            });
+
+            const getSpy = jest
+                .spyOn(db.characters, "get")
+                .mockRejectedValueOnce(new Error("disk is full"));
+
+            const failed = await engine.pull();
+            expect(failed.pull?.stoppedByError).toBe(true);
+            expect(statusStore.getState().mode).toBe("error");
+            expect(statusStore.getState().lastError).toContain("disk is full");
+            expect(notifications).toBe(0);
+            expect((await db.characters.get(CHAR_ID))?.name).toBe(bundle.characterRow.name);
+            expect(await listRecentRollLogs(db)).toHaveLength(0);
+            expect((await getOrCreateSyncMeta(db)).lastPulledRollSeq).toBe(0);
+
+            getSpy.mockRestore();
+            const recovered = await engine.pull();
+            expect(recovered.pull?.stoppedByError).toBe(false);
+            expect(recovered.pull?.appliedSnapshots).toBe(1);
+            expect(statusStore.getState().mode).toBe("online");
+            expect(statusStore.getState().lastError).toBeNull();
+            expect((await db.characters.get(CHAR_ID))?.name).toBe("Renamed");
+            expect(await listRecentRollLogs(db)).toHaveLength(1);
+            expect((await getOrCreateSyncMeta(db)).lastPulledRollSeq).toBe(1);
+            expect(notifications).toBe(1);
+            engine.dispose();
+        });
+
         it("enforces the 50-roll local cap on pull", async () => {
             const server = new MockRemoteServer();
             const db = openTestDb("roll-cap");
