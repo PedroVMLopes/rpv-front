@@ -101,7 +101,7 @@ select is(
 select is(
   (select v ->> 'system_key' from public.lookup_campaign_invite(
     (select v ->> 'invite_code' from t_bag where k = 'created')
-  )),
+  ) as v),
   'dnd',
   'lookup_campaign_invite returns the campaign system without the roster'
 );
