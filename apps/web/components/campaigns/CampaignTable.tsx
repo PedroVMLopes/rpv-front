@@ -37,6 +37,7 @@ import {
     type RealtimePeer,
 } from "@/lib/supabase/realtimeSession";
 import { useAuthStore } from "@/store/useAuthStore";
+import CampaignShelf from "@/components/campaigns/CampaignShelf";
 import InviteShareCard from "@/components/campaigns/InviteShareCard";
 import PlayTable from "@/components/campaigns/PlayTable";
 
@@ -246,6 +247,13 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
                         : []
                 )}
             />
+
+            {canRunTable ? (
+                <CampaignShelf
+                    campaignId={campaignId}
+                    systemKey={detail.campaign.systemKey}
+                />
+            ) : null}
 
             {isOwner ? (
                 <InviteShareCard

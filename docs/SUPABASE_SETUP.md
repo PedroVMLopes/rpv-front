@@ -33,6 +33,7 @@ o alvo de sincronização quando o usuário entra numa conta
 | 14 | `20261209130000_play_secrets_initiative.sql` | Segredo de HP/notas + iniciativa + `list_play_encounter_combatants` + bump `play_encounters.table_rev` (Realtime sem SELECT em combatants) |
 | 15 | `20261209200000_play_parallel_encounters.sql` | N encontros abertos na mesma sitting (partido); snapshot só de fichas livres; `move_encounter_participant` |
 | 16 | `20261210090000_campaign_arcs_shelf.sql` | Biblioteca (`encounter_defs` / `arc_defs`), estante da campanha, fila da sessão, run log, ponte em `play_encounters` |
+| 17 | `20261210120000_campaign_shelf_update_rpcs.sql` | RPCs guide para renomear/editar encontros e arcos da estante |
 
 ### Suítes pgTAP (`supabase/tests/`)
 
@@ -44,6 +45,7 @@ o alvo de sincronização quando o usuário entra numa conta
 | `campaign_roster_test.sql` | 37 |
 | `play_table_test.sql` | 52 |
 | `campaign_arcs_shelf_test.sql` | 21 |
+| `campaign_shelf_update_test.sql` | 6 |
 
 **O que falta (ações manuais — só você pode fazer):**
 
