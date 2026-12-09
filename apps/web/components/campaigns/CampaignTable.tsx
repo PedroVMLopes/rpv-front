@@ -24,6 +24,7 @@ import {
     type CampaignSeat,
 } from "@/lib/campaigns/api";
 import {
+    clearInviteCode,
     readInviteCode,
     rememberInviteCode,
 } from "@/lib/campaigns/inviteMemory";
@@ -35,6 +36,7 @@ import {
     type RealtimePeer,
 } from "@/lib/supabase/realtimeSession";
 import { useAuthStore } from "@/store/useAuthStore";
+import InviteShareCard from "@/components/campaigns/InviteShareCard";
 import PlayTable from "@/components/campaigns/PlayTable";
 
 function roleLabel(
@@ -58,7 +60,6 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
     const [error, setError] = useState<string | null>(null);
     const [code, setCode] = useState<string | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
-    const [copied, setCopied] = useState(false);
     const [peers, setPeers] = useState<RealtimePeer[]>([]);
 
     const refresh = useCallback(async () => {
@@ -134,13 +135,6 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
         }
     }
 
-    async function onCopy() {
-        if (!code || typeof window === "undefined") return;
-        const link = `${window.location.origin}/join/${code}`;
-        await navigator.clipboard.writeText(link);
-        setCopied(true);
-    }
-
     async function onChangeCharacter(characterId: string) {
         setBusy("character");
         setError(null);
@@ -160,6 +154,7 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
         setError(null);
         try {
             await leaveCampaign(campaignId);
+            clearInviteCode(campaignId);
             router.push("/campaigns");
         } catch (cause) {
             setError(campaignErrorMessage(cause));
@@ -238,35 +233,13 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
             />
 
             {isOwner ? (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{t("invite")}</CardTitle>
-                        <CardDescription>
-                            {code ? t("code") : t("inviteMissing")}
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-3">
-                        {code ? (
-                            <p className="font-mono text-2xl tracking-[0.3em]">
-                                {code}
-                            </p>
-                        ) : null}
-                        <div className="flex flex-wrap gap-2">
-                            {code ? (
-                                <Button type="button" variant="secondary" onClick={onCopy}>
-                                    {copied ? t("copied") : t("copyLink")}
-                                </Button>
-                            ) : null}
-                            <Button
-                                type="button"
-                                onClick={onRegenerate}
-                                disabled={busy === "invite"}
-                            >
-                                {busy === "invite" ? t("regenerating") : t("regenerate")}
-                            </Button>
-                        </div>
-                    </CardContent>
-                </Card>
+                <InviteShareCard
+                    code={code}
+                    busy={busy === "invite"}
+                    onRegenerate={() => {
+                        void onRegenerate();
+                    }}
+                />
             ) : null}
 
             {mine ? (
