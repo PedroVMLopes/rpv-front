@@ -38,6 +38,7 @@ begin
         from public.session_members sm
         join public.sessions s on s.id = sm.session_id
        where s.campaign_id = v_campaign.id
+         and s.status = 'active'
          and s.deleted_at is null
          and sm.user_id = v_user
          and sm.role = 'gm'
@@ -53,7 +54,7 @@ end;
 $$;
 
 comment on function public.play_require_guide(uuid) is
-  'Gate for play-table RPCs: campaign owner or a roster seat with role gm.';
+  'Gate for play-table RPCs: campaign owner or a gm seat on an active roster session.';
 
 revoke all on function public.play_require_guide(uuid) from public, anon, authenticated;
 
