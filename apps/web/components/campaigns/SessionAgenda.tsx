@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +17,7 @@ import {
     loadCampaignShelf,
 } from "@/lib/campaigns/shelfApi";
 import type { ShelfEncounter } from "@/lib/campaigns/shelfTypes";
+import { localizeUserFacingError } from "@/lib/campaigns/userFacingError";
 import {
     openPlayEncounter,
     runPlanItem,
@@ -82,6 +83,28 @@ export default function SessionAgenda(props: {
         [props.planItems]
     );
 
+    useEffect(() => {
+        if (!props.canRunTable) return;
+        let cancelled = false;
+        void loadCampaignShelf(props.campaignId)
+            .then((shelf) => {
+                if (cancelled) return;
+                setShelfEncounters(shelf.encounters);
+                setShelfLoaded(true);
+            })
+            .catch((cause) => {
+                if (!cancelled) {
+                    props.onError(
+                        localizeUserFacingError(cause, (key) => t(key))
+                    );
+                }
+            });
+        return () => {
+            cancelled = true;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- load once per campaign/session
+    }, [props.canRunTable, props.campaignId, props.playSessionId]);
+
     async function ensureShelf() {
         if (shelfLoaded) return shelfEncounters;
         const shelf = await loadCampaignShelf(props.campaignId);
@@ -97,9 +120,7 @@ export default function SessionAgenda(props: {
             await action();
             await props.onRefresh();
         } catch (cause) {
-            const message =
-                cause instanceof Error ? cause.message : "Request failed";
-            props.onError(message);
+            props.onError(localizeUserFacingError(cause, (key) => t(key)));
         } finally {
             props.onBusy(null);
         }
@@ -123,7 +144,7 @@ export default function SessionAgenda(props: {
             const encounter = encounters.find(
                 (row) => row.id === addEncounterId
             );
-            if (!encounter) throw new Error("Encounter not found");
+            if (!encounter) throw new Error("campaign encounter not found");
             await setPlaySessionPlan(props.playSessionId, [
                 ...props.planItems.map((item) => ({
                     campaignEncounterId: item.campaignEncounterId,
@@ -190,16 +211,19 @@ export default function SessionAgenda(props: {
                                     >
                                         <div>
                                             <p className="font-medium">
-                                                {item.name}
+                                                {item.name.trim()
+                                                    ? item.name
+                                                    : t("untitledEncounter")}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 {kindLabel(t, item.kind)}
                                             </p>
                                         </div>
-                                        <div className="flex flex-wrap gap-2">
+                                        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                                             <Button
                                                 type="button"
                                                 size="sm"
+                                                className="w-full sm:w-auto"
                                                 disabled={
                                                     props.busy !== null
                                                 }
@@ -226,80 +250,82 @@ export default function SessionAgenda(props: {
                                             >
                                                 {t("planRun")}
                                             </Button>
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                disabled={
-                                                    index === 0 ||
-                                                    props.busy !== null
-                                                }
-                                                onClick={() =>
-                                                    void run(
-                                                        "plan-reorder",
-                                                        () =>
-                                                            persistOrder(
-                                                                moveItem(
-                                                                    props.planItems,
-                                                                    index,
-                                                                    -1
+                                            <div className="flex flex-wrap gap-2">
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={
+                                                        index === 0 ||
+                                                        props.busy !== null
+                                                    }
+                                                    onClick={() =>
+                                                        void run(
+                                                            "plan-reorder",
+                                                            () =>
+                                                                persistOrder(
+                                                                    moveItem(
+                                                                        props.planItems,
+                                                                        index,
+                                                                        -1
+                                                                    )
                                                                 )
-                                                            )
-                                                    )
-                                                }
-                                            >
-                                                {t("moveUp")}
-                                            </Button>
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                disabled={
-                                                    index ===
-                                                        props.planItems
-                                                            .length -
-                                                            1 ||
-                                                    props.busy !== null
-                                                }
-                                                onClick={() =>
-                                                    void run(
-                                                        "plan-reorder",
-                                                        () =>
-                                                            persistOrder(
-                                                                moveItem(
-                                                                    props.planItems,
-                                                                    index,
-                                                                    1
+                                                        )
+                                                    }
+                                                >
+                                                    {t("moveUp")}
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={
+                                                        index ===
+                                                            props.planItems
+                                                                .length -
+                                                                1 ||
+                                                        props.busy !== null
+                                                    }
+                                                    onClick={() =>
+                                                        void run(
+                                                            "plan-reorder",
+                                                            () =>
+                                                                persistOrder(
+                                                                    moveItem(
+                                                                        props.planItems,
+                                                                        index,
+                                                                        1
+                                                                    )
                                                                 )
-                                                            )
-                                                    )
-                                                }
-                                            >
-                                                {t("moveDown")}
-                                            </Button>
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                disabled={
-                                                    props.busy !== null
-                                                }
-                                                onClick={() =>
-                                                    void run(
-                                                        "plan-remove",
-                                                        () =>
-                                                            persistOrder(
-                                                                props.planItems.filter(
-                                                                    (row) =>
-                                                                        row.id !==
-                                                                        item.id
+                                                        )
+                                                    }
+                                                >
+                                                    {t("moveDown")}
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={
+                                                        props.busy !== null
+                                                    }
+                                                    onClick={() =>
+                                                        void run(
+                                                            "plan-remove",
+                                                            () =>
+                                                                persistOrder(
+                                                                    props.planItems.filter(
+                                                                        (row) =>
+                                                                            row.id !==
+                                                                            item.id
+                                                                    )
                                                                 )
-                                                            )
-                                                    )
-                                                }
-                                            >
-                                                {t("planRemove")}
-                                            </Button>
+                                                        )
+                                                    }
+                                                >
+                                                    {t("planRemove")}
+                                                </Button>
+                                            </div>
                                         </div>
                                     </li>
                                 ))}
@@ -313,51 +339,67 @@ export default function SessionAgenda(props: {
                             <Label htmlFor="plan-add-shelf">
                                 {t("planAddFromShelf")}
                             </Label>
-                            <select
-                                id="plan-add-shelf"
-                                className="h-10 rounded-md border bg-background px-3"
-                                value={addEncounterId}
-                                onFocus={() => {
-                                    void ensureShelf().catch((cause) =>
-                                        props.onError(
-                                            cause instanceof Error
-                                                ? cause.message
-                                                : "Request failed"
-                                        )
+                            {(() => {
+                                const candidates = shelfEncounters.filter(
+                                    (encounter) =>
+                                        !plannedIds.has(encounter.id)
+                                );
+                                if (shelfLoaded && candidates.length === 0) {
+                                    return (
+                                        <p className="text-sm text-muted-foreground">
+                                            {t("planAddShelfEmpty")}
+                                        </p>
                                     );
-                                }}
-                                onChange={(event) =>
-                                    setAddEncounterId(event.target.value)
                                 }
-                            >
-                                <option value="">
-                                    {t("planAddPlaceholder")}
-                                </option>
-                                {shelfEncounters
-                                    .filter(
-                                        (encounter) =>
-                                            !plannedIds.has(encounter.id)
-                                    )
-                                    .map((encounter) => (
-                                        <option
-                                            key={encounter.id}
-                                            value={encounter.id}
+                                return (
+                                    <>
+                                        <select
+                                            id="plan-add-shelf"
+                                            className="h-10 w-full rounded-md border bg-background px-3"
+                                            value={addEncounterId}
+                                            onFocus={() => {
+                                                void ensureShelf().catch(
+                                                    (cause) =>
+                                                        props.onError(
+                                                            localizeUserFacingError(
+                                                                cause,
+                                                                (key) => t(key)
+                                                            )
+                                                        )
+                                                );
+                                            }}
+                                            onChange={(event) =>
+                                                setAddEncounterId(
+                                                    event.target.value
+                                                )
+                                            }
                                         >
-                                            {encounter.name}
-                                        </option>
-                                    ))}
-                            </select>
-                            <Button
-                                type="submit"
-                                size="sm"
-                                variant="outline"
-                                disabled={
-                                    !addEncounterId ||
-                                    props.busy === "plan-add"
-                                }
-                            >
-                                {t("planAdd")}
-                            </Button>
+                                            <option value="">
+                                                {t("planAddPlaceholder")}
+                                            </option>
+                                            {candidates.map((encounter) => (
+                                                <option
+                                                    key={encounter.id}
+                                                    value={encounter.id}
+                                                >
+                                                    {encounter.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <Button
+                                            type="submit"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={
+                                                !addEncounterId ||
+                                                props.busy === "plan-add"
+                                            }
+                                        >
+                                            {t("planAdd")}
+                                        </Button>
+                                    </>
+                                );
+                            })()}
                         </form>
 
                         <form
@@ -388,7 +430,7 @@ export default function SessionAgenda(props: {
                             </Label>
                             <select
                                 id="plan-now-kind"
-                                className="h-10 rounded-md border bg-background px-3"
+                                className="h-10 w-full rounded-md border bg-background px-3"
                                 value={nowKind}
                                 onChange={(event) =>
                                     setNowKind(

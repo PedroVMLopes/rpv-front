@@ -16,7 +16,7 @@ import {
     SheetAccessProvider,
     type SheetAccess,
 } from "@/components/characters/PlayerSheet/SheetAccess";
-import { campaignErrorMessage } from "@/lib/campaigns/api";
+import { localizeUserFacingError } from "@/lib/campaigns/userFacingError";
 import { setActivePlayStamp } from "@/lib/play/activePlay";
 import SessionAgenda from "@/components/campaigns/SessionAgenda";
 import {
@@ -134,10 +134,14 @@ export default function PlayTable(props: PlayTableProps) {
         [focusedEncounterId, props.campaignId, props.rosterSessionId]
     );
 
+    function playError(cause: unknown): string {
+        return localizeUserFacingError(cause, (key) => t(key));
+    }
+
     useEffect(() => {
         let cancelled = false;
         refresh().catch((cause) => {
-            if (!cancelled) setError(campaignErrorMessage(cause));
+            if (!cancelled) setError(playError(cause));
         });
         return () => {
             cancelled = true;
@@ -153,7 +157,7 @@ export default function PlayTable(props: PlayTableProps) {
             playSessionId: snapshot?.openSession?.id ?? null,
             encounterId: snapshot?.openEncounter?.id ?? null,
             onChange: () => {
-                refresh().catch((cause) => setError(campaignErrorMessage(cause)));
+                refresh().catch((cause) => setError(playError(cause)));
             },
         }).dispose;
     }, [
@@ -177,7 +181,7 @@ export default function PlayTable(props: PlayTableProps) {
                 await refresh();
             }
         } catch (cause) {
-            setError(campaignErrorMessage(cause));
+            setError(playError(cause));
         } finally {
             setBusy(null);
         }
@@ -270,7 +274,7 @@ export default function PlayTable(props: PlayTableProps) {
                     onFocus={(encounterId) => {
                         setFocusedEncounterId(encounterId);
                         void refresh({ focusEncounterId: encounterId }).catch(
-                            (cause) => setError(campaignErrorMessage(cause))
+                            (cause) => setError(playError(cause))
                         );
                     }}
                     onOpen={(name, kind) =>
@@ -793,12 +797,12 @@ function EncounterCard(props: {
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
                 {props.openEncounters.length > 0 ? (
-                    <div className="flex flex-col gap-2">
+                    <div className="flex min-w-0 flex-col gap-2">
                         <p className="text-sm text-muted-foreground">
                             {t("openEncounters")}
                         </p>
                         <div
-                            className="flex flex-wrap gap-2"
+                            className="flex min-w-0 gap-2 overflow-x-auto pb-1"
                             role="tablist"
                             aria-label={t("openEncounters")}
                         >
@@ -811,10 +815,11 @@ function EncounterCard(props: {
                                         role="tab"
                                         aria-selected={selected}
                                         variant={selected ? "default" : "outline"}
+                                        className="max-w-[14rem] shrink-0"
                                         onClick={() => props.onFocus(row.id)}
                                     >
-                                        {row.name}
-                                        <span className="ml-2 text-xs opacity-80">
+                                        <span className="truncate">{row.name}</span>
+                                        <span className="ml-2 shrink-0 text-xs opacity-80">
                                             {kindLabel(t, row.kind)}
                                         </span>
                                     </Button>

@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import PlayTable from "../components/campaigns/PlayTable";
@@ -57,9 +57,12 @@ jest.mock("../lib/play/realtime", () => ({
 const api = jest.requireMock("../lib/play/api") as {
     loadPlayTable: jest.Mock;
     openPlaySession: jest.Mock;
+    closePlaySession: jest.Mock;
+    closePlayEncounter: jest.Mock;
     openPlayEncounter: jest.Mock;
     moveEncounterParticipant: jest.Mock;
     startEncounterTurns: jest.Mock;
+    addEncounterCombatant: jest.Mock;
 };
 
 function bridgeEncounter(
@@ -139,6 +142,9 @@ describe("play table", () => {
         setActivePlayStamp(null);
         api.loadPlayTable.mockReset();
         api.openPlaySession.mockReset();
+        api.closePlaySession.mockReset();
+        api.closePlayEncounter.mockReset();
+        api.addEncounterCombatant.mockReset();
         api.startEncounterTurns.mockReset();
     });
 
@@ -585,5 +591,109 @@ describe("roll stamp", () => {
         expect(mixed.sessionId).toBe("roster");
         expect(mixed.playSessionId).toBe("play-explicit");
         expect(mixed.playEncounterId).toBe("enc-1");
+    });
+
+    it("closes an open session without open encounters", async () => {
+        const user = userEvent.setup();
+        const openSession = {
+            id: "play-1",
+            campaignId: "camp",
+            name: "Harbor night",
+            playedOn: "2026-12-08",
+            status: "open" as const,
+            openedAt: "2026-12-08T20:00:00Z",
+            closedAt: null,
+        };
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession,
+                sessions: [openSession],
+            })
+        );
+        api.closePlaySession.mockResolvedValue(undefined);
+        api.loadPlayTable
+            .mockResolvedValueOnce(
+                snapshot({
+                    openSession,
+                    sessions: [openSession],
+                })
+            )
+            .mockResolvedValueOnce(
+                snapshot({
+                    sessions: [
+                        {
+                            ...openSession,
+                            status: "closed",
+                            closedAt: "2026-12-08T23:00:00Z",
+                        },
+                    ],
+                })
+            );
+
+        renderTable(true);
+        expect(await screen.findByText(/Harbor night/)).toBeTruthy();
+        await user.click(screen.getByRole("button", { name: "Close session" }));
+        await waitFor(() => {
+            expect(api.closePlaySession).toHaveBeenCalledWith("play-1");
+        });
+    });
+
+    it("closes the focused encounter and adds a combatant", async () => {
+        const user = userEvent.setup();
+        const openSession = {
+            id: "play-1",
+            campaignId: "camp",
+            name: "Harbor night",
+            playedOn: "2026-12-08",
+            status: "open" as const,
+            openedAt: "2026-12-08T20:00:00Z",
+            closedAt: null,
+        };
+        const openEncounter = {
+            id: "enc-1",
+            playSessionId: "play-1",
+            campaignId: "camp",
+            name: "Gate",
+            kind: "combat" as const,
+            status: "open" as const,
+            turnState: "setup" as const,
+            turnIndex: null,
+            combatantSecrets: false,
+            openedAt: "2026-12-08T21:00:00Z",
+            closedAt: null,
+        };
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession,
+                sessions: [openSession],
+                openEncounter,
+                openEncounters: [openEncounter],
+                encounters: [openEncounter],
+                participants: [{ characterId: "hero", initiative: null }],
+            })
+        );
+        api.closePlayEncounter.mockResolvedValue(undefined);
+        api.addEncounterCombatant.mockResolvedValue(undefined);
+
+        renderTable(true);
+        expect(
+            await screen.findByRole("button", { name: "Close encounter" })
+        ).toBeTruthy();
+
+        await user.type(screen.getByLabelText("Name"), "Goblin");
+        await user.click(screen.getByRole("button", { name: "Add enemy" }));
+        await waitFor(() => {
+            expect(api.addEncounterCombatant).toHaveBeenCalledWith(
+                "enc-1",
+                "Goblin",
+                10,
+                ""
+            );
+        });
+
+        await user.click(screen.getByRole("button", { name: "Close encounter" }));
+        await waitFor(() => {
+            expect(api.closePlayEncounter).toHaveBeenCalledWith("enc-1");
+        });
     });
 });

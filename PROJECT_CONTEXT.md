@@ -343,28 +343,28 @@ Web tests are the primary integration coverage for the character pipeline.
 - Optional creation polish: rich currency choices; rich UI for skills/languages (see CHARACTER_CREATION residual).
 - **Offline-first + Supabase (P0)** — Etapas 0–6 are implemented (local Dexie store,
   events/undo, `SyncEngine`, Auth/RLS/RPC/Realtime, legacy backfill + guest adoption,
-  minimal sync badge/Undo UI). Remaining: publish the migrations to the hosted
-  `RPV` project when you decide to (`npx supabase db push --remote`, see
-  `docs/SUPABASE_SETUP.md`), richer conflict resolution beyond note copies, a
-  multiplayer table view over Realtime, and moving community content into
-  Supabase (`SupabaseContentRepository`).
+  minimal sync badge/Undo UI). Hosted schema for roster + play table + arcs/shelf
+  has been pushed (`npx supabase db push --remote`). Remaining: richer conflict
+  resolution beyond note copies, and moving community content into Supabase
+  (`SupabaseContentRepository`).
 - **Playable campaign roster + play table** — a non-solo campaign is a stable
   roster: the owner creates it, players join with one character of their own
   through a revocable invite (`/join/<code>`), and the opened sheet is owner,
   guide (hit points and conditions only), or read-only. The solo workspace
   stays. Linking a character does not change `characters.campaign_id`. Play
-  sittings, encounters, combatants, turn order, and a roll feed are in place.
-  Co-GM: the owner may promote seats to `gm`; owner or any `gm` seat may run
-  the play table. Combat encounters default to hidden combatant HP/notes for
-  non-guides; the guide types initiative and can apply turn order from it.
-  A sitting may have **multiple open encounters** (party split); the table UI
-  focuses one at a time. A character may sit in **at most one open encounter**;
-  guides move seats between opens via `move_encounter_participant`.
-  Content prep: private **encounter_defs** / **arc_defs** (personal **Library**
-  at `/encounters`, with fork onto a campaign shelf), campaign shelf UI, and a
-  **session queue** (plan items + “run” / “create and run”) on the open sitting;
-  closing a bridged scene appends the member-visible **run log**. Shelf/plan
-  remain guide-only; community publish/explore UI is not wired yet
-  (`visibility` / `origin` reserved). Hosted `db push` of play_* + arcs-shelf
-  (+ update/bridge/library RPCs) migrations is still manual (see
-  `docs/SUPABASE_SETUP.md`).
+  sittings, encounters, combatants, turn order, and a roll feed are in place
+  on the live table (Realtime). Co-GM: the owner may promote seats to `gm`;
+  owner or any `gm` seat may run the play table. Combat encounters default to
+  hidden combatant HP/notes for non-guides; the guide types initiative and can
+  apply turn order from it. A sitting may have **multiple open encounters**
+  (party split); the table UI focuses one at a time. A character may sit in
+  **at most one open encounter**; guides move seats between opens via
+  `move_encounter_participant`.
+  Content prep (shipped): private **encounter_defs** / **arc_defs** (personal
+  **Library** at `/encounters`, with fork onto a campaign shelf), campaign
+  **shelf** UI, and a **session queue** (plan items + “run” / “create and run”)
+  on the open sitting; closing a bridged scene appends the member-visible
+  **run log**. Shelf/plan remain guide-only; community publish/explore UI is
+  not wired yet (`visibility` / `origin` reserved). See
+  `docs/SUPABASE_SETUP.md` for migration inventory (F1–F5); no further schema
+  expected for polish-only follow-ups.

@@ -405,7 +405,7 @@ async function loadPlanItems(
             name:
                 typeof encounter?.name === "string" && encounter.name
                     ? encounter.name
-                    : "Encounter",
+                    : "",
             kind: kindOf(
                 typeof encounter?.kind === "string" ? encounter.kind : "other"
             ),

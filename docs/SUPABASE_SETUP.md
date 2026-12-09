@@ -80,7 +80,9 @@ npx supabase db push --remote
 npx supabase migration list --remote
 ```
 
-Isso aplica **todas** as migrations acima (roster + play + co-GM + secrets). Depois faça smoke: criar campanha → convite → abrir sitting → encontro.
+Isso aplica **todas** as migrations acima (roster + play + co-GM + secrets + arcs/shelf F1–F5). O push hospedado dessas migrations já foi feito; novos deploys só precisam de `db push` se aparecer migration nova (polish F6 não adiciona SQL).
+
+Smoke rápido após push: criar campanha → convite → abrir sitting → encontro; na estante criar/renomear arco/encontro; na sessão aberta enfileirar da estante / “create and run”; na biblioteca (`/encounters`) criar def e forkar para a estante.
 
 ## D. Env no app
 

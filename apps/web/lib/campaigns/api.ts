@@ -56,6 +56,8 @@ export function campaignErrorMessage(error: unknown): string {
     ) {
         return (error as { message: string }).message;
     }
+    // Stable English fallback for non-UI call sites / tests. UI should prefer
+    // localizeUserFacingError(..., t) from userFacingError.ts.
     return "Campaign request failed";
 }
 
