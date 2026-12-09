@@ -54,13 +54,13 @@ function snapshot(partial: Partial<PlayTableSnapshot>): PlayTableSnapshot {
     };
 }
 
-function renderTable(isOwner: boolean) {
+function renderTable(canRunTable: boolean) {
     return render(
         <NextIntlClientProvider locale="en" messages={enMessages}>
             <PlayTable
                 campaignId="camp"
                 rosterSessionId="roster"
-                isOwner={isOwner}
+                canRunTable={canRunTable}
                 selfUserId="user"
                 selfCharacterIds={["hero"]}
                 rosterSeats={[{ characterId: "hero", label: "Hero" }]}
@@ -272,7 +272,7 @@ describe("play table", () => {
                 <PlayTable
                     campaignId="camp-2"
                     rosterSessionId="roster"
-                    isOwner={false}
+                    canRunTable={false}
                     selfUserId="user"
                     selfCharacterIds={["other"]}
                     rosterSeats={[{ characterId: "other", label: "Other" }]}

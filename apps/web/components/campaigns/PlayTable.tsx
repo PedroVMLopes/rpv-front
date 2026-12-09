@@ -83,7 +83,7 @@ function kindLabel(
 type PlayTableProps = {
     campaignId: string;
     rosterSessionId: string;
-    isOwner: boolean;
+    canRunTable: boolean;
     selfUserId: string;
     selfCharacterIds: string[];
     /** Characters currently seated at the roster, so the guide can return one. */
@@ -161,7 +161,7 @@ export default function PlayTable(props: PlayTableProps) {
             <SessionCard
                 t={t}
                 locale={locale}
-                isOwner={props.isOwner}
+                canRunTable={props.canRunTable}
                 openSession={openSession}
                 history={(snapshot?.sessions ?? []).filter(
                     (session) => session.status === "closed"
@@ -198,7 +198,7 @@ export default function PlayTable(props: PlayTableProps) {
             {openSession ? (
                 <EncounterCard
                     t={t}
-                    isOwner={props.isOwner}
+                    canRunTable={props.canRunTable}
                     selfUserId={props.selfUserId}
                     selfCharacterIds={props.selfCharacterIds}
                     rosterSeats={props.rosterSeats}
@@ -302,7 +302,7 @@ export default function PlayTable(props: PlayTableProps) {
 function SessionCard({
     t,
     locale,
-    isOwner,
+    canRunTable,
     openSession,
     history,
     encounterName,
@@ -315,7 +315,7 @@ function SessionCard({
 }: {
     t: ReturnType<typeof useTranslations<"play">>;
     locale: string;
-    isOwner: boolean;
+    canRunTable: boolean;
     openSession: PlaySession | null;
     history: PlaySession[];
     encounterName: string | null;
@@ -341,7 +341,7 @@ function SessionCard({
                 </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-                {openSession && isOwner ? (
+                {openSession && canRunTable ? (
                     <div className="flex flex-col gap-2">
                         {confirmClose && encounterName ? (
                             <p className="text-sm">
@@ -373,7 +373,7 @@ function SessionCard({
                         </div>
                     </div>
                 ) : null}
-                {!openSession && isOwner ? (
+                {!openSession && canRunTable ? (
                     <form
                         className="flex flex-col gap-3"
                         onSubmit={(event) => {
@@ -426,7 +426,7 @@ function SessionCard({
 
 function EncounterCard(props: {
     t: ReturnType<typeof useTranslations<"play">>;
-    isOwner: boolean;
+    canRunTable: boolean;
     selfUserId: string;
     selfCharacterIds: string[];
     rosterSeats: { characterId: string; label: string }[];
@@ -451,7 +451,7 @@ function EncounterCard(props: {
     onAdvance: () => void;
     onRewind: () => void;
 }) {
-    const { t, encounter, isOwner } = props;
+    const { t, encounter, canRunTable } = props;
     const [name, setName] = useState("");
     const [kind, setKind] = useState<EncounterKind>("combat");
     const [foeName, setFoeName] = useState("");
@@ -483,7 +483,7 @@ function EncounterCard(props: {
         [characters, props.participants, props.turns, tableCharacters, visibleFoes]
     );
 
-    const showOrder = Boolean(encounter && (isOwner || encounter.turnState === "running"));
+    const showOrder = Boolean(encounter && (canRunTable || encounter.turnState === "running"));
     const acting =
         encounter?.turnState === "running"
             ? order.find((entry) => entry.position === encounter.turnIndex) ?? null
@@ -507,7 +507,7 @@ function EncounterCard(props: {
                 </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-                {!encounter && isOwner ? (
+                {!encounter && canRunTable ? (
                     <form
                         className="flex flex-col gap-3"
                         onSubmit={(event) => {
@@ -551,7 +551,7 @@ function EncounterCard(props: {
 
                 {encounter ? (
                     <>
-                        {isOwner ? (
+                        {canRunTable ? (
                             <Button
                                 type="button"
                                 variant="outline"
@@ -564,7 +564,7 @@ function EncounterCard(props: {
                             </Button>
                         ) : null}
 
-                        {!isOwner && seatedOutside.length > 0 ? (
+                        {!canRunTable && seatedOutside.length > 0 ? (
                             <p className="text-sm">{t("notInEncounter")}</p>
                         ) : null}
 
@@ -581,7 +581,7 @@ function EncounterCard(props: {
                                         {t("upNext")}: {upcoming.name}
                                     </p>
                                 ) : null}
-                                {isOwner ? (
+                                {canRunTable ? (
                                     <div className="flex flex-col gap-2 pt-1">
                                         <div className="flex flex-wrap gap-2">
                                             <Button
@@ -651,7 +651,7 @@ function EncounterCard(props: {
                             </div>
                         ) : null}
 
-                        {showOrder && encounter.turnState === "setup" && isOwner ? (
+                        {showOrder && encounter.turnState === "setup" && canRunTable ? (
                             <div className="flex flex-col gap-2">
                                 <p className="text-sm text-muted-foreground">
                                     {t("orderSetup")}
@@ -707,7 +707,7 @@ function EncounterCard(props: {
                             </div>
                         ) : null}
 
-                        {encounter.turnState === "setup" && !isOwner ? (
+                        {encounter.turnState === "setup" && !canRunTable ? (
                             <p className="text-sm text-muted-foreground">{t("orderSetup")}</p>
                         ) : null}
 
@@ -720,7 +720,7 @@ function EncounterCard(props: {
                                 const access: SheetAccess =
                                     owners[row.characterId] === props.selfUserId
                                         ? "owner"
-                                        : isOwner
+                                        : canRunTable
                                           ? "gm"
                                           : "read";
                                 return (
@@ -732,7 +732,7 @@ function EncounterCard(props: {
                                             <p className="font-medium">
                                                 {stored?.name ?? row.characterId}
                                             </p>
-                                            {isOwner ? (
+                                            {canRunTable ? (
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -758,7 +758,7 @@ function EncounterCard(props: {
                                     </li>
                                 );
                             })}
-                            {isOwner
+                            {canRunTable
                                 ? missingFromEncounter.map((seat) => {
                                       const stored = selectStoredCharacter(
                                           { characters, tableCharacters },
@@ -792,7 +792,7 @@ function EncounterCard(props: {
                                     key={foe.id}
                                     t={t}
                                     foe={foe}
-                                    isOwner={isOwner}
+                                    canRunTable={canRunTable}
                                     busy={props.busy}
                                     onHp={props.onHp}
                                     onNote={props.onNote}
@@ -802,7 +802,7 @@ function EncounterCard(props: {
                             ))}
                         </ul>
 
-                        {isOwner ? (
+                        {canRunTable ? (
                             <form
                                 className="flex flex-col gap-2"
                                 onSubmit={(event) => {
@@ -887,7 +887,7 @@ function onOpenEncounter(
 function CombatantRow({
     t,
     foe,
-    isOwner,
+    canRunTable,
     busy,
     onHp,
     onNote,
@@ -896,7 +896,7 @@ function CombatantRow({
 }: {
     t: ReturnType<typeof useTranslations<"play">>;
     foe: PlayCombatant;
-    isOwner: boolean;
+    canRunTable: boolean;
     busy: string | null;
     onHp: (id: string, hp: number) => void;
     onNote: (id: string, note: string) => void;
@@ -925,7 +925,7 @@ function CombatantRow({
                 </p>
             </div>
             {foe.note ? <p className="text-sm">{foe.note}</p> : null}
-            {isOwner ? (
+            {canRunTable ? (
                 <div className="flex flex-col gap-2">
                     <label className="flex items-center gap-2 text-sm">
                         {t("combatantHp")}

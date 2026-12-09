@@ -471,6 +471,9 @@ isOneToOne: false
 "remove_campaign_member":
 { Args: { "p_campaign_id": string,"p_user_id": string }; Returns: Json
                            },
+"set_campaign_member_role":
+{ Args: { "p_campaign_id": string,"p_user_id": string,"p_role": string }; Returns: Json
+                           },
 "open_play_session":
 { Args: { "p_campaign_id": string,"p_name": string,"p_played_on": string }; Returns: Json
                            },
