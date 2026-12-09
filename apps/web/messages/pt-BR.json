@@ -191,7 +191,22 @@
     "statusSession": "Sessão {name}",
     "statusEncounter": "Encontro {name}",
     "statusTurn": "Vez de {name}",
-    "statusLink": "Ver a mesa"
+    "statusLink": "Ver a mesa",
+    "planTitle": "Fila da sessão",
+    "planDescription": "Agenda leve desta noite. Rode um encontro da estante quando a mesa estiver pronta.",
+    "planEmpty": "Nada na fila ainda. Acrescente da estante ou crie um agora.",
+    "planRun": "Rodar",
+    "planRemove": "Tirar",
+    "planAddFromShelf": "Acrescentar da estante",
+    "planAddPlaceholder": "Escolha um encontro da estante",
+    "planAdd": "Colocar na fila",
+    "planNowTitle": "Encontro agora",
+    "planNowHint": "Cria na estante e abre a cena em um passo.",
+    "planNow": "Criar e rodar",
+    "planNowBusy": "Abrindo…",
+    "runLogTitle": "Jogados nesta noite",
+    "runLogDescription": "O que esta sessão já rodou. Visível para toda a mesa.",
+    "runLogEmpty": "Ainda não há nada no log."
   },
   "syncBadge": {
     "guest": "Local · Sem conta",

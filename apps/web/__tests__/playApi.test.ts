@@ -116,6 +116,13 @@ function sessionRow(overrides: Record<string, unknown> = {}) {
     };
 }
 
+function emptyAgendaTables() {
+    return {
+        play_session_plan_items: [{ data: [], error: null }],
+        play_session_run_log: [{ data: [], error: null }],
+    };
+}
+
 function encounterRow(overrides: Record<string, unknown> = {}) {
     return {
         id: "enc-1",
@@ -127,6 +134,8 @@ function encounterRow(overrides: Record<string, unknown> = {}) {
         turn_state: "setup",
         turn_index: null,
         combatant_secrets: true,
+        campaign_encounter_id: null,
+        campaign_arc_id: null,
         opened_at: "2026-12-08T21:00:00Z",
         closed_at: null,
         ...overrides,
@@ -174,6 +183,8 @@ describe("loadPlayTable", () => {
             combatants: [],
             turns: [],
             sessionRolls: [],
+            planItems: [],
+            runLog: [],
         });
         expect(queries.map((query) => query.table)).toEqual(["play_sessions"]);
         expect(queries[0]).toMatchObject({
@@ -223,6 +234,7 @@ describe("loadPlayTable", () => {
                         error: null,
                     },
                 ],
+                ...emptyAgendaTables(),
                 roll_log: [
                     {
                         data: [
@@ -273,6 +285,8 @@ describe("loadPlayTable", () => {
             "play_sessions",
             "play_encounters",
             "roll_log",
+            "play_session_plan_items",
+            "play_session_run_log",
         ]);
         expect(queries[1]).toMatchObject({
             filters: [{ column: "play_session_id", value: "play-1" }],
@@ -391,6 +405,7 @@ describe("loadPlayTable", () => {
                         error: null,
                     },
                 ],
+                ...emptyAgendaTables(),
             },
             rpcResults: [
                 {
@@ -506,6 +521,7 @@ describe("loadPlayTable", () => {
                 play_encounter_participants: [{ data: [], error: null }],
                 play_encounter_turns: [{ data: [], error: null }],
                 roll_log: [{ data: [], error: null }],
+                ...emptyAgendaTables(),
             },
             rpcResults: [
                 { data: null, error: { message: "combatants unavailable" } },
@@ -577,9 +593,34 @@ describe("play session commands", () => {
                     p_play_session_id: "play-1",
                     p_name: "Gate",
                     p_kind: "exploration",
+                    p_campaign_encounter_id: null,
+                    p_campaign_arc_id: null,
                 },
             },
         ]);
+    });
+
+    it("forwards shelf bridges when opening from the plan", async () => {
+        const { rpcCalls } = createClient({
+            rpcResult: {
+                data: { play_encounter_id: "enc-9" },
+                error: null,
+            },
+        });
+
+        await expect(
+            openPlayEncounter("play-1", "Gate", "combat", {
+                campaignEncounterId: "shelf-1",
+                campaignArcId: "arc-1",
+            })
+        ).resolves.toBe("enc-9");
+        expect(rpcCalls[0]?.args).toEqual({
+            p_play_session_id: "play-1",
+            p_name: "Gate",
+            p_kind: "combat",
+            p_campaign_encounter_id: "shelf-1",
+            p_campaign_arc_id: "arc-1",
+        });
     });
 
     it("forwards command arguments, including empty and zero values", async () => {
@@ -703,6 +744,8 @@ describe("resolvePlayEncounterFocus", () => {
         combatantSecrets: true,
         openedAt: "2026-12-08T21:00:00Z",
         closedAt: null,
+        campaignEncounterId: null,
+        campaignArcId: null,
     };
     const newer: PlayEncounter = {
         ...older,
@@ -781,6 +824,7 @@ describe("loadPlayTable focus", () => {
                 ],
                 play_encounter_turns: [{ data: [], error: null }],
                 roll_log: [{ data: [], error: null }],
+                ...emptyAgendaTables(),
             },
             rpcResult: { data: [], error: null },
         });
@@ -829,6 +873,7 @@ describe("loadPlayTable focus", () => {
                 ],
                 play_encounter_turns: [{ data: [], error: null }],
                 roll_log: [{ data: [], error: null }],
+                ...emptyAgendaTables(),
             },
             rpcResult: { data: [], error: null },
         });

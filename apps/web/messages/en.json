@@ -191,7 +191,22 @@
     "statusSession": "Session {name}",
     "statusEncounter": "Encounter {name}",
     "statusTurn": "{name}'s turn",
-    "statusLink": "Back to the table"
+    "statusLink": "Back to the table",
+    "planTitle": "Session queue",
+    "planDescription": "Light agenda for tonight. Run a shelf encounter when the table is ready.",
+    "planEmpty": "Nothing queued yet. Add from the shelf or create one now.",
+    "planRun": "Run",
+    "planRemove": "Remove",
+    "planAddFromShelf": "Add from shelf",
+    "planAddPlaceholder": "Choose a shelf encounter",
+    "planAdd": "Add to queue",
+    "planNowTitle": "Encounter now",
+    "planNowHint": "Creates it on the shelf and opens the scene in one step.",
+    "planNow": "Create and run",
+    "planNowBusy": "Opening…",
+    "runLogTitle": "Played tonight",
+    "runLogDescription": "What this sitting has already run. Visible to the whole table.",
+    "runLogEmpty": "Nothing logged yet."
   },
   "syncBadge": {
     "guest": "Local · No account",

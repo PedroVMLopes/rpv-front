@@ -27,6 +27,31 @@ export type PlayEncounter = {
     combatantSecrets: boolean;
     openedAt: string;
     closedAt: string | null;
+    /** Optional shelf bridge when opened from the session plan. */
+    campaignEncounterId: string | null;
+    campaignArcId: string | null;
+};
+
+export type PlaySessionPlanItem = {
+    id: string;
+    playSessionId: string;
+    campaignEncounterId: string;
+    campaignArcId: string | null;
+    position: number;
+    /** Joined from campaign_encounters when available. */
+    name: string;
+    kind: EncounterKind;
+};
+
+export type PlaySessionRunLogEntry = {
+    id: string;
+    playSessionId: string;
+    name: string;
+    kind: EncounterKind;
+    loggedAt: string;
+    playEncounterId: string | null;
+    campaignEncounterId: string | null;
+    campaignArcId: string | null;
 };
 
 export type PlayParticipant = {
@@ -83,6 +108,10 @@ export type PlayTableSnapshot = {
     combatants: PlayCombatant[];
     turns: PlayTurn[];
     sessionRolls: PlayRoll[];
+    /** Guide-only agenda; empty for players (RLS). */
+    planItems: PlaySessionPlanItem[];
+    /** Member-visible log of what was played this sitting. */
+    runLog: PlaySessionRunLogEntry[];
 };
 
 export type LoadPlayTableOptions = {

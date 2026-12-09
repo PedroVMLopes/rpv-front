@@ -665,7 +665,7 @@ isOneToOne: false
 { Args: { "p_play_session_id": string }; Returns: Json
                            },
 "open_play_encounter":
-{ Args: { "p_play_session_id": string,"p_name": string,"p_kind": string }; Returns: Json
+{ Args: { "p_play_session_id": string,"p_name": string,"p_kind": string,"p_campaign_encounter_id"?: string | null,"p_campaign_arc_id"?: string | null }; Returns: Json
                            },
 "close_play_encounter":
 { Args: { "p_encounter_id": string }; Returns: Json

@@ -8,6 +8,8 @@ import type {
     PlayParticipant,
     PlayRoll,
     PlaySession,
+    PlaySessionPlanItem,
+    PlaySessionRunLogEntry,
     PlayTableSnapshot,
     PlayTurn,
     PlayTurnEntry,
@@ -111,6 +113,8 @@ function mapEncounter(row: {
     combatant_secrets?: boolean | null;
     opened_at: string;
     closed_at: string | null;
+    campaign_encounter_id?: string | null;
+    campaign_arc_id?: string | null;
 }): PlayEncounter {
     return {
         id: row.id,
@@ -124,6 +128,8 @@ function mapEncounter(row: {
         combatantSecrets: row.combatant_secrets === true,
         openedAt: row.opened_at,
         closedAt: row.closed_at,
+        campaignEncounterId: row.campaign_encounter_id ?? null,
+        campaignArcId: row.campaign_arc_id ?? null,
     };
 }
 
@@ -179,13 +185,15 @@ export async function loadPlayTable(
             combatants: [],
             turns: [],
             sessionRolls: [],
+            planItems: [],
+            runLog: [],
         };
     }
 
     const { data: encounterRows, error: encounterError } = await client
         .from("play_encounters")
         .select(
-            "id, play_session_id, campaign_id, name, kind, status, turn_state, turn_index, combatant_secrets, opened_at, closed_at"
+            "id, play_session_id, campaign_id, name, kind, status, turn_state, turn_index, combatant_secrets, opened_at, closed_at, campaign_encounter_id, campaign_arc_id"
         )
         .eq("play_session_id", openSession.id)
         .order("opened_at", { ascending: false });
@@ -210,11 +218,17 @@ export async function loadPlayTable(
     });
 
     const [participants, combatants, turns, sessionRolls] = await Promise.all([
-        openEncounter ? loadParticipants(openEncounter.id) : Promise.resolve([]),
-        openEncounter ? loadCombatants(openEncounter.id) : Promise.resolve([]),
+        openEncounter
+            ? loadParticipants(openEncounter.id)
+            : Promise.resolve([]),
+        openEncounter
+            ? loadCombatants(openEncounter.id)
+            : Promise.resolve([]),
         openEncounter ? loadTurns(openEncounter.id) : Promise.resolve([]),
         loadRolls(openSession.id),
     ]);
+    const planItems = await loadPlanItems(openSession.id);
+    const runLog = await loadRunLog(openSession.id);
 
     return {
         sessions,
@@ -226,6 +240,8 @@ export async function loadPlayTable(
         combatants,
         turns,
         sessionRolls,
+        planItems,
+        runLog,
     };
 }
 
@@ -342,18 +358,146 @@ export async function closePlaySession(playSessionId: string): Promise<void> {
 export async function openPlayEncounter(
     playSessionId: string,
     name: string,
-    kind: EncounterKind
+    kind: EncounterKind,
+    bridges?: {
+        campaignEncounterId?: string | null;
+        campaignArcId?: string | null;
+    }
 ): Promise<string> {
     const data = await call("open_play_encounter", {
         p_play_session_id: playSessionId,
         p_name: name,
         p_kind: kind,
+        p_campaign_encounter_id: bridges?.campaignEncounterId ?? null,
+        p_campaign_arc_id: bridges?.campaignArcId ?? null,
     });
     return text(asRecord(data).play_encounter_id);
 }
 
 export async function closePlayEncounter(encounterId: string): Promise<void> {
     await call("close_play_encounter", { p_encounter_id: encounterId });
+}
+
+async function loadPlanItems(
+    playSessionId: string
+): Promise<PlaySessionPlanItem[]> {
+    const client = getSupabaseBrowserClient();
+    const { data, error } = await client
+        .from("play_session_plan_items")
+        .select(
+            "id, play_session_id, campaign_encounter_id, campaign_arc_id, position, campaign_encounters(name, kind)"
+        )
+        .eq("play_session_id", playSessionId)
+        .order("position", { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => {
+        const joined = row.campaign_encounters as
+            | { name?: string; kind?: string }
+            | { name?: string; kind?: string }[]
+            | null;
+        const encounter = Array.isArray(joined) ? joined[0] : joined;
+        return {
+            id: row.id,
+            playSessionId: row.play_session_id,
+            campaignEncounterId: row.campaign_encounter_id,
+            campaignArcId: row.campaign_arc_id,
+            position: row.position,
+            name:
+                typeof encounter?.name === "string" && encounter.name
+                    ? encounter.name
+                    : "Encounter",
+            kind: kindOf(
+                typeof encounter?.kind === "string" ? encounter.kind : "other"
+            ),
+        };
+    });
+}
+
+async function loadRunLog(
+    playSessionId: string
+): Promise<PlaySessionRunLogEntry[]> {
+    const client = getSupabaseBrowserClient();
+    const { data, error } = await client
+        .from("play_session_run_log")
+        .select(
+            "id, play_session_id, name, kind, logged_at, play_encounter_id, campaign_encounter_id, campaign_arc_id"
+        )
+        .eq("play_session_id", playSessionId)
+        .order("logged_at", { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({
+        id: row.id,
+        playSessionId: row.play_session_id,
+        name: row.name,
+        kind: kindOf(row.kind),
+        loggedAt: row.logged_at,
+        playEncounterId: row.play_encounter_id,
+        campaignEncounterId: row.campaign_encounter_id,
+        campaignArcId: row.campaign_arc_id,
+    }));
+}
+
+export type SessionPlanDraftItem = {
+    campaignEncounterId: string;
+    campaignArcId?: string | null;
+};
+
+export async function setPlaySessionPlan(
+    playSessionId: string,
+    items: SessionPlanDraftItem[]
+): Promise<void> {
+    await call("set_play_session_plan", {
+        p_play_session_id: playSessionId,
+        p_items: items.map((item) => ({
+            campaign_encounter_id: item.campaignEncounterId,
+            campaign_arc_id: item.campaignArcId ?? null,
+        })),
+    });
+}
+
+export async function appendPlaySessionRunLog(args: {
+    playSessionId: string;
+    name: string;
+    kind: EncounterKind;
+    playEncounterId?: string | null;
+    campaignEncounterId?: string | null;
+    campaignArcId?: string | null;
+}): Promise<void> {
+    await call("append_play_session_run_log", {
+        p_play_session_id: args.playSessionId,
+        p_name: args.name,
+        p_kind: args.kind,
+        p_play_encounter_id: args.playEncounterId ?? null,
+        p_campaign_encounter_id: args.campaignEncounterId ?? null,
+        p_campaign_arc_id: args.campaignArcId ?? null,
+    });
+}
+
+/** Open a shelf scene from the plan and drop it from the agenda. */
+export async function runPlanItem(args: {
+    playSessionId: string;
+    item: PlaySessionPlanItem;
+    remainingItems: PlaySessionPlanItem[];
+}): Promise<string> {
+    const playEncounterId = await openPlayEncounter(
+        args.playSessionId,
+        args.item.name,
+        args.item.kind,
+        {
+            campaignEncounterId: args.item.campaignEncounterId,
+            campaignArcId: args.item.campaignArcId,
+        }
+    );
+    await setPlaySessionPlan(
+        args.playSessionId,
+        args.remainingItems
+            .filter((row) => row.id !== args.item.id)
+            .map((row) => ({
+                campaignEncounterId: row.campaignEncounterId,
+                campaignArcId: row.campaignArcId,
+            }))
+    );
+    return playEncounterId;
 }
 
 export async function removeEncounterParticipant(

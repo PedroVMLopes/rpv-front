@@ -235,6 +235,7 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
 
             <PlayTable
                 campaignId={campaignId}
+                systemKey={detail.campaign.systemKey}
                 rosterSessionId={detail.sessionId}
                 canRunTable={canRunTable}
                 selfUserId={user?.id ?? ""}
