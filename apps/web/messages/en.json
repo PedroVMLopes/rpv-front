@@ -265,7 +265,14 @@
     "guideRestSelectAll": "Select all",
     "guideRestSelectNone": "Select none",
     "guideRestShort": "Short rest",
-    "guideRestLong": "Long rest"
+    "guideRestLong": "Long rest",
+    "refreshTable": "Refresh table",
+    "connectionConnecting": "Connecting to the table…",
+    "connectionConnected": "Live table connected",
+    "connectionError": "Table connection error — try refreshing",
+    "connectionClosed": "Table connection closed — refresh to catch up",
+    "seatPresent": "Here",
+    "seatAway": "Away"
   },
   "syncBadge": {
     "guest": "Local · No account",

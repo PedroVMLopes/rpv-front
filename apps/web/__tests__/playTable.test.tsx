@@ -51,8 +51,11 @@ jest.mock("../lib/campaigns/shelfApi", () => ({
 }));
 
 jest.mock("../lib/play/realtime", () => ({
-    subscribePlayTable: () => ({ dispose: jest.fn() }),
+    subscribePlayTable: jest.fn(() => ({ dispose: jest.fn() })),
 }));
+
+const subscribePlayTable = jest.requireMock("../lib/play/realtime")
+    .subscribePlayTable as jest.Mock;
 
 const api = jest.requireMock("../lib/play/api") as {
     loadPlayTable: jest.Mock;
@@ -146,6 +149,13 @@ describe("play table", () => {
         api.closePlayEncounter.mockReset();
         api.addEncounterCombatant.mockReset();
         api.startEncounterTurns.mockReset();
+        subscribePlayTable.mockReset();
+        subscribePlayTable.mockImplementation(
+            (opts: { onStatusChange?: (status: string) => void }) => {
+                opts.onStatusChange?.("connected");
+                return { dispose: jest.fn() };
+            }
+        );
     });
 
     it("lets the guide open a session and shows the history to a player", async () => {
@@ -747,6 +757,56 @@ describe("play table", () => {
         renderTable(false);
         expect(await screen.findByText(/Harbor night/)).toBeTruthy();
         expect(screen.queryByText("Party rest")).toBeNull();
+    });
+
+    it("shows presence, connection status, and refreshes on demand", async () => {
+        const user = userEvent.setup();
+        api.loadPlayTable.mockResolvedValue(snapshot({}));
+        render(
+            <NextIntlClientProvider locale="en" messages={enMessages}>
+                <PlayTable
+                    campaignId="camp"
+                    systemKey="dnd"
+                    rosterSessionId="roster"
+                    canRunTable={true}
+                    selfUserId="guide"
+                    selfCharacterIds={[]}
+                    rosterSeats={[
+                        {
+                            characterId: "hero",
+                            label: "Aria",
+                            userId: "player-1",
+                        },
+                    ]}
+                    presentUserIds={["player-1"]}
+                />
+            </NextIntlClientProvider>
+        );
+
+        expect(await screen.findByText("Live table connected")).toBeTruthy();
+        expect(screen.getByLabelText("Here")).toBeTruthy();
+        expect(screen.getByText("Aria")).toBeTruthy();
+
+        api.loadPlayTable.mockClear();
+        api.loadPlayTable.mockResolvedValue(snapshot({}));
+        await user.click(screen.getByRole("button", { name: "Refresh table" }));
+        await waitFor(() => {
+            expect(api.loadPlayTable).toHaveBeenCalled();
+        });
+    });
+
+    it("surfaces a connection error status from the play channel", async () => {
+        subscribePlayTable.mockImplementation(
+            (opts: { onStatusChange?: (status: string) => void }) => {
+                opts.onStatusChange?.("error");
+                return { dispose: jest.fn() };
+            }
+        );
+        api.loadPlayTable.mockResolvedValue(snapshot({}));
+        renderTable(true);
+        expect(
+            await screen.findByText(/Table connection error/i)
+        ).toBeTruthy();
     });
 });
 
