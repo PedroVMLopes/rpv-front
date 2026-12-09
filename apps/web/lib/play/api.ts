@@ -2,6 +2,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { Json } from "@/lib/supabase/database.types";
 import type {
     EncounterKind,
+    LoadPlayTableOptions,
     PlayCombatant,
     PlayEncounter,
     PlayParticipant,
@@ -11,6 +12,45 @@ import type {
     PlayTurn,
     PlayTurnEntry,
 } from "./types";
+
+/** Pick which open encounter receives detail + roll stamp. */
+export function resolvePlayEncounterFocus(args: {
+    openEncounters: PlayEncounter[];
+    preferredId?: string | null;
+    viewerEncounterIds?: string[] | null;
+}): PlayEncounter | null {
+    const opens = args.openEncounters;
+    if (opens.length === 0) return null;
+
+    if (args.preferredId) {
+        const preferred = opens.find((encounter) => encounter.id === args.preferredId);
+        if (preferred) return preferred;
+    }
+
+    const viewerIds = new Set(args.viewerEncounterIds ?? []);
+    if (viewerIds.size > 0) {
+        const forViewer = opens.filter((encounter) => viewerIds.has(encounter.id));
+        if (forViewer.length === 1) return forViewer[0]!;
+        if (forViewer.length > 1) {
+            return [...forViewer].sort((a, b) =>
+                b.openedAt.localeCompare(a.openedAt)
+            )[0]!;
+        }
+    }
+
+    // Encounter rows are loaded opened_at desc.
+    return opens[0]!;
+}
+
+export function isCharacterAlreadyInOpenEncounterError(error: unknown): boolean {
+    const message =
+        error instanceof Error
+            ? error.message
+            : typeof error === "string"
+              ? error
+              : "";
+    return message.includes("character is already in an open encounter");
+}
 
 function asRecord(value: Json | null): Record<string, Json | undefined> {
     if (value && typeof value === "object" && !Array.isArray(value)) {
@@ -95,8 +135,26 @@ function rollTotal(payload: Json): number | null {
     return typeof total === "number" ? total : null;
 }
 
+async function loadViewerOpenEncounterIds(
+    characterId: string,
+    openEncounterIds: string[]
+): Promise<string[]> {
+    if (!characterId || openEncounterIds.length === 0) return [];
+    const client = getSupabaseBrowserClient();
+    const { data, error } = await client
+        .from("play_encounter_participants")
+        .select("play_encounter_id")
+        .eq("character_id", characterId)
+        .in("play_encounter_id", openEncounterIds);
+    if (error) throw new Error(error.message);
+    return (data ?? [])
+        .map((row) => row.play_encounter_id)
+        .filter((id): id is string => typeof id === "string");
+}
+
 export async function loadPlayTable(
-    campaignId: string
+    campaignId: string,
+    options: LoadPlayTableOptions = {}
 ): Promise<PlayTableSnapshot> {
     const client = getSupabaseBrowserClient();
     const { data: sessionRows, error: sessionError } = await client
@@ -115,6 +173,7 @@ export async function loadPlayTable(
             sessions,
             openSession: null,
             encounters: [],
+            openEncounters: [],
             openEncounter: null,
             participants: [],
             combatants: [],
@@ -133,8 +192,22 @@ export async function loadPlayTable(
     if (encounterError) throw new Error(encounterError.message);
 
     const encounters = (encounterRows ?? []).map(mapEncounter);
-    const openEncounter =
-        encounters.find((encounter) => encounter.status === "open") ?? null;
+    const openEncounters = encounters.filter(
+        (encounter) => encounter.status === "open"
+    );
+
+    const viewerEncounterIds = options.viewerCharacterId
+        ? await loadViewerOpenEncounterIds(
+              options.viewerCharacterId,
+              openEncounters.map((encounter) => encounter.id)
+          )
+        : [];
+
+    const openEncounter = resolvePlayEncounterFocus({
+        openEncounters,
+        preferredId: options.focusEncounterId,
+        viewerEncounterIds,
+    });
 
     const [participants, combatants, turns, sessionRolls] = await Promise.all([
         openEncounter ? loadParticipants(openEncounter.id) : Promise.resolve([]),
@@ -147,6 +220,7 @@ export async function loadPlayTable(
         sessions,
         openSession,
         encounters,
+        openEncounters,
         openEncounter,
         participants,
         combatants,
@@ -297,6 +371,16 @@ export async function addEncounterParticipant(
     characterId: string
 ): Promise<void> {
     await call("add_encounter_participant", {
+        p_encounter_id: encounterId,
+        p_character_id: characterId,
+    });
+}
+
+export async function moveEncounterParticipant(
+    encounterId: string,
+    characterId: string
+): Promise<void> {
+    await call("move_encounter_participant", {
         p_encounter_id: encounterId,
         p_character_id: characterId,
     });

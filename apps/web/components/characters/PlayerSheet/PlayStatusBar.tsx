@@ -13,6 +13,8 @@ import { selectStoredCharacter, useCharacterStore } from "@/store/useCharacterSt
 type PlayStatusBarProps = {
     campaignId: string;
     rosterSessionId: string | null;
+    /** Character on this sheet — used to stamp the open encounter they are in. */
+    characterId: string;
 };
 
 async function lookupRosterSession(campaignId: string): Promise<string | null> {
@@ -30,7 +32,11 @@ async function lookupRosterSession(campaignId: string): Promise<string | null> {
     }
 }
 
-export function PlayStatusBar({ campaignId, rosterSessionId }: PlayStatusBarProps) {
+export function PlayStatusBar({
+    campaignId,
+    rosterSessionId,
+    characterId,
+}: PlayStatusBarProps) {
     const t = useTranslations("play");
     const characters = useCharacterStore((state) => state.characters);
     const tableCharacters = useCharacterStore((state) => state.tableCharacters);
@@ -58,7 +64,7 @@ export function PlayStatusBar({ campaignId, rosterSessionId }: PlayStatusBarProp
             });
         };
         const load = () => {
-            loadPlayTable(campaignId)
+            loadPlayTable(campaignId, { viewerCharacterId: characterId })
                 .then(apply)
                 .catch(() => undefined);
         };
@@ -74,7 +80,7 @@ export function PlayStatusBar({ campaignId, rosterSessionId }: PlayStatusBarProp
             subscription.dispose();
             setActivePlayStamp(null);
         };
-    }, [campaignId, rosterSessionId, playSessionId, encounterId]);
+    }, [campaignId, characterId, rosterSessionId, playSessionId, encounterId]);
 
     const session = snapshot?.openSession;
     if (!session) return null;
@@ -98,15 +104,18 @@ export function PlayStatusBar({ campaignId, rosterSessionId }: PlayStatusBarProp
     }
 
     return (
-        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-x border-border px-3 py-2 text-sm">
-            <span className="font-serif text-base">{t("statusSession", { name: session.name })}</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-x border-border bg-muted/30 px-3 py-2 text-sm">
+            <span>{t("statusSession", { name: session.name })}</span>
             {encounter ? (
                 <span>{t("statusEncounter", { name: encounter.name })}</span>
             ) : null}
             {turnName ? <span>{t("statusTurn", { name: turnName })}</span> : null}
-            <Link href={`/campaigns/${campaignId}`} className="underline">
+            <Link
+                href={`/campaigns/${campaignId}`}
+                className="ml-auto text-primary underline-offset-2 hover:underline"
+            >
                 {t("statusLink")}
             </Link>
-        </p>
+        </div>
     );
 }

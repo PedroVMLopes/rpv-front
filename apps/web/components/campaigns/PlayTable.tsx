@@ -25,7 +25,9 @@ import {
     closePlayEncounter,
     closePlaySession,
     defeatEncounterCombatant,
+    isCharacterAlreadyInOpenEncounterError,
     loadPlayTable,
+    moveEncounterParticipant,
     openPlayEncounter,
     openPlaySession,
     removeEncounterCombatant,
@@ -97,24 +99,37 @@ export default function PlayTable(props: PlayTableProps) {
     const t = useTranslations("play");
     const locale = useLocale();
     const [snapshot, setSnapshot] = useState<PlayTableSnapshot | null>(null);
+    const [focusedEncounterId, setFocusedEncounterId] = useState<string | null>(
+        null
+    );
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
     const [confirmClose, setConfirmClose] = useState(false);
 
-    const refresh = useCallback(async () => {
-        const next = await loadPlayTable(props.campaignId);
-        setSnapshot(next);
-        if (next.openSession) {
-            setActivePlayStamp({
-                campaignId: props.campaignId,
-                rosterSessionId: props.rosterSessionId,
-                playSessionId: next.openSession.id,
-                playEncounterId: next.openEncounter?.id ?? null,
+    const refresh = useCallback(
+        async (opts?: { focusEncounterId?: string | null }) => {
+            const preferred =
+                opts && "focusEncounterId" in opts
+                    ? opts.focusEncounterId
+                    : focusedEncounterId;
+            const next = await loadPlayTable(props.campaignId, {
+                focusEncounterId: preferred,
             });
-        } else {
-            setActivePlayStamp(null);
-        }
-    }, [props.campaignId, props.rosterSessionId]);
+            setSnapshot(next);
+            setFocusedEncounterId(next.openEncounter?.id ?? null);
+            if (next.openSession) {
+                setActivePlayStamp({
+                    campaignId: props.campaignId,
+                    rosterSessionId: props.rosterSessionId,
+                    playSessionId: next.openSession.id,
+                    playEncounterId: next.openEncounter?.id ?? null,
+                });
+            } else {
+                setActivePlayStamp(null);
+            }
+        },
+        [focusedEncounterId, props.campaignId, props.rosterSessionId]
+    );
 
     useEffect(() => {
         let cancelled = false;
@@ -125,7 +140,9 @@ export default function PlayTable(props: PlayTableProps) {
             cancelled = true;
             setActivePlayStamp(null);
         };
-    }, [refresh]);
+        // Initial load / campaign change only; focus changes call refresh explicitly.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [props.campaignId, props.rosterSessionId]);
 
     useEffect(() => {
         return subscribePlayTable({
@@ -143,12 +160,19 @@ export default function PlayTable(props: PlayTableProps) {
         snapshot?.openSession?.id,
     ]);
 
-    async function run(key: string, action: () => Promise<void>) {
+    async function run(
+        key: string,
+        action: () => Promise<void | string | null | undefined>
+    ) {
         setBusy(key);
         setError(null);
         try {
-            await action();
-            await refresh();
+            const focus = await action();
+            if (typeof focus === "string") {
+                await refresh({ focusEncounterId: focus });
+            } else {
+                await refresh();
+            }
         } catch (cause) {
             setError(campaignErrorMessage(cause));
         } finally {
@@ -158,6 +182,13 @@ export default function PlayTable(props: PlayTableProps) {
 
     const openSession = snapshot?.openSession ?? null;
     const openEncounter = snapshot?.openEncounter ?? null;
+    const openEncounters = snapshot?.openEncounters ?? [];
+    const focusedRolls = (snapshot?.sessionRolls ?? []).filter(
+        (roll) =>
+            !openEncounter ||
+            roll.playEncounterId === null ||
+            roll.playEncounterId === openEncounter.id
+    );
 
     return (
         <div className="flex flex-col gap-4">
@@ -169,11 +200,11 @@ export default function PlayTable(props: PlayTableProps) {
                 history={(snapshot?.sessions ?? []).filter(
                     (session) => session.status === "closed"
                 )}
-                encounterName={openEncounter?.name ?? null}
+                openEncounters={openEncounters}
                 confirmClose={confirmClose}
                 busy={busy}
                 onAskClose={() => {
-                    if (openEncounter) {
+                    if (openEncounters.length > 0) {
                         setConfirmClose(true);
                         return;
                     }
@@ -205,6 +236,7 @@ export default function PlayTable(props: PlayTableProps) {
                     selfUserId={props.selfUserId}
                     selfCharacterIds={props.selfCharacterIds}
                     rosterSeats={props.rosterSeats}
+                    openEncounters={openEncounters}
                     encounter={openEncounter}
                     past={(snapshot?.encounters ?? []).filter(
                         (encounter) => encounter.status === "closed"
@@ -212,13 +244,17 @@ export default function PlayTable(props: PlayTableProps) {
                     participants={snapshot?.participants ?? []}
                     combatants={snapshot?.combatants ?? []}
                     turns={snapshot?.turns ?? []}
-                    rolls={snapshot?.sessionRolls ?? []}
+                    rolls={focusedRolls}
                     busy={busy}
+                    onFocus={(encounterId) => {
+                        setFocusedEncounterId(encounterId);
+                        void refresh({ focusEncounterId: encounterId }).catch(
+                            (cause) => setError(campaignErrorMessage(cause))
+                        );
+                    }}
                     onOpen={(name, kind) =>
                         void run("open-encounter", () =>
-                            openPlayEncounter(openSession.id, name, kind).then(
-                                () => undefined
-                            )
+                            openPlayEncounter(openSession.id, name, kind)
                         )
                     }
                     onClose={() => {
@@ -235,8 +271,62 @@ export default function PlayTable(props: PlayTableProps) {
                     }}
                     onReturnParticipant={(characterId) => {
                         if (!openEncounter) return;
-                        void run(`add:${characterId}`, () =>
-                            addEncounterParticipant(openEncounter.id, characterId)
+                        void run(`add:${characterId}`, async () => {
+                            try {
+                                await addEncounterParticipant(
+                                    openEncounter.id,
+                                    characterId
+                                );
+                            } catch (cause) {
+                                if (
+                                    !isCharacterAlreadyInOpenEncounterError(cause)
+                                ) {
+                                    throw cause;
+                                }
+                                const label =
+                                    props.rosterSeats.find(
+                                        (seat) => seat.characterId === characterId
+                                    )?.label ?? characterId;
+                                if (
+                                    !window.confirm(
+                                        t("characterAlreadyInOpenEncounter") +
+                                            "\n" +
+                                            t("moveParticipantConfirm", {
+                                                name: label,
+                                                target: openEncounter.name,
+                                            })
+                                    )
+                                ) {
+                                    return;
+                                }
+                                await moveEncounterParticipant(
+                                    openEncounter.id,
+                                    characterId
+                                );
+                            }
+                        });
+                    }}
+                    onMoveParticipant={(characterId, targetEncounterId) => {
+                        const target = openEncounters.find(
+                            (row) => row.id === targetEncounterId
+                        );
+                        if (!target) return;
+                        const label =
+                            props.rosterSeats.find(
+                                (seat) => seat.characterId === characterId
+                            )?.label ?? characterId;
+                        if (
+                            !window.confirm(
+                                t("moveParticipantConfirm", {
+                                    name: label,
+                                    target: target.name,
+                                })
+                            )
+                        ) {
+                            return;
+                        }
+                        void run(`move:${characterId}`, () =>
+                            moveEncounterParticipant(targetEncounterId, characterId)
                         );
                     }}
                     onAddCombatant={(name, maxHp, note) => {
@@ -349,7 +439,7 @@ function SessionCard({
     canRunTable,
     openSession,
     history,
-    encounterName,
+    openEncounters,
     confirmClose,
     busy,
     onAskClose,
@@ -362,7 +452,7 @@ function SessionCard({
     canRunTable: boolean;
     openSession: PlaySession | null;
     history: PlaySession[];
-    encounterName: string | null;
+    openEncounters: PlayEncounter[];
     confirmClose: boolean;
     busy: string | null;
     onAskClose: () => void;
@@ -373,6 +463,7 @@ function SessionCard({
     const cancel = useTranslations("common");
     const [name, setName] = useState("");
     const [playedOn, setPlayedOn] = useState(todayInputValue);
+    const openNames = openEncounters.map((encounter) => encounter.name).join(", ");
 
     return (
         <Card>
@@ -387,9 +478,19 @@ function SessionCard({
             <CardContent className="flex flex-col gap-3">
                 {openSession && canRunTable ? (
                     <div className="flex flex-col gap-2">
-                        {confirmClose && encounterName ? (
+                        {confirmClose && openEncounters.length === 1 ? (
                             <p className="text-sm">
-                                {t("closeSessionConfirm", { name: encounterName })}
+                                {t("closeSessionConfirm", {
+                                    name: openEncounters[0]!.name,
+                                })}
+                            </p>
+                        ) : null}
+                        {confirmClose && openEncounters.length > 1 ? (
+                            <p className="text-sm">
+                                {t("closeSessionConfirmMany", {
+                                    count: openEncounters.length,
+                                    names: openNames,
+                                })}
                             </p>
                         ) : null}
                         <div className="flex flex-wrap gap-2">
@@ -474,6 +575,7 @@ function EncounterCard(props: {
     selfUserId: string;
     selfCharacterIds: string[];
     rosterSeats: { characterId: string; label: string }[];
+    openEncounters: PlayEncounter[];
     encounter: PlayEncounter | null;
     past: PlayEncounter[];
     participants: PlayParticipant[];
@@ -481,10 +583,12 @@ function EncounterCard(props: {
     turns: PlayTurn[];
     rolls: PlayRoll[];
     busy: string | null;
+    onFocus: (encounterId: string) => void;
     onOpen: (name: string, kind: EncounterKind) => void;
     onClose: () => void;
     onRemoveParticipant: (characterId: string) => void;
     onReturnParticipant: (characterId: string) => void;
+    onMoveParticipant: (characterId: string, targetEncounterId: string) => void;
     onAddCombatant: (name: string, maxHp: number, note: string) => void;
     onHp: (combatantId: string, hp: number) => void;
     onNote: (combatantId: string, note: string) => void;
@@ -510,8 +614,14 @@ function EncounterCard(props: {
     const [foeName, setFoeName] = useState("");
     const [foeHp, setFoeHp] = useState("10");
     const [foeNote, setFoeNote] = useState("");
+    const [moveTargetByCharacter, setMoveTargetByCharacter] = useState<
+        Record<string, string>
+    >({});
     const [draftInitiative, setDraftInitiative] = useState<Record<string, string>>(
         {}
+    );
+    const otherOpenEncounters = props.openEncounters.filter(
+        (row) => row.id !== encounter?.id
     );
     const characters = useCharacterStore((state) => state.characters);
     const tableCharacters = useCharacterStore((state) => state.tableCharacters);
@@ -649,13 +759,46 @@ function EncounterCard(props: {
                 </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-                {!encounter && canRunTable ? (
+                {props.openEncounters.length > 0 ? (
+                    <div className="flex flex-col gap-2">
+                        <p className="text-sm text-muted-foreground">
+                            {t("openEncounters")}
+                        </p>
+                        <div
+                            className="flex flex-wrap gap-2"
+                            role="tablist"
+                            aria-label={t("openEncounters")}
+                        >
+                            {props.openEncounters.map((row) => {
+                                const selected = row.id === encounter?.id;
+                                return (
+                                    <Button
+                                        key={row.id}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={selected}
+                                        variant={selected ? "default" : "outline"}
+                                        onClick={() => props.onFocus(row.id)}
+                                    >
+                                        {row.name}
+                                        <span className="ml-2 text-xs opacity-80">
+                                            {kindLabel(t, row.kind)}
+                                        </span>
+                                    </Button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                ) : null}
+
+                {canRunTable ? (
                     <form
                         className="flex flex-col gap-3"
                         onSubmit={(event) => {
                             event.preventDefault();
                             if (!name.trim()) return;
                             onOpenEncounter(props, name.trim(), kind);
+                            setName("");
                         }}
                     >
                         <label className="flex flex-col gap-1 text-sm">
@@ -686,7 +829,9 @@ function EncounterCard(props: {
                         <Button type="submit" disabled={props.busy === "open-encounter"}>
                             {props.busy === "open-encounter"
                                 ? t("openingEncounter")
-                                : t("openEncounter")}
+                                : encounter
+                                  ? t("openAnotherEncounter")
+                                  : t("openEncounter")}
                         </Button>
                     </form>
                 ) : null}
@@ -978,18 +1123,77 @@ function EncounterCard(props: {
                                                     : ""}
                                             </p>
                                             {canRunTable ? (
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    disabled={
-                                                        props.busy === `remove:${row.characterId}`
-                                                    }
-                                                    onClick={() =>
-                                                        props.onRemoveParticipant(row.characterId)
-                                                    }
-                                                >
-                                                    {t("removeFromEncounter")}
-                                                </Button>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        disabled={
+                                                            props.busy ===
+                                                            `remove:${row.characterId}`
+                                                        }
+                                                        onClick={() =>
+                                                            props.onRemoveParticipant(
+                                                                row.characterId
+                                                            )
+                                                        }
+                                                    >
+                                                        {t("removeFromEncounter")}
+                                                    </Button>
+                                                    {otherOpenEncounters.length > 0 ? (
+                                                        <>
+                                                            <select
+                                                                className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                aria-label={t("moveTo")}
+                                                                value={
+                                                                    moveTargetByCharacter[
+                                                                        row.characterId
+                                                                    ] ??
+                                                                    otherOpenEncounters[0]!.id
+                                                                }
+                                                                onChange={(event) =>
+                                                                    setMoveTargetByCharacter(
+                                                                        (current) => ({
+                                                                            ...current,
+                                                                            [row.characterId]:
+                                                                                event.target.value,
+                                                                        })
+                                                                    )
+                                                                }
+                                                            >
+                                                                {otherOpenEncounters.map(
+                                                                    (target) => (
+                                                                        <option
+                                                                            key={target.id}
+                                                                            value={target.id}
+                                                                        >
+                                                                            {target.name}
+                                                                        </option>
+                                                                    )
+                                                                )}
+                                                            </select>
+                                                            <Button
+                                                                type="button"
+                                                                variant="secondary"
+                                                                disabled={
+                                                                    props.busy ===
+                                                                    `move:${row.characterId}`
+                                                                }
+                                                                onClick={() =>
+                                                                    props.onMoveParticipant(
+                                                                        row.characterId,
+                                                                        moveTargetByCharacter[
+                                                                            row.characterId
+                                                                        ] ??
+                                                                            otherOpenEncounters[0]!
+                                                                                .id
+                                                                    )
+                                                                }
+                                                            >
+                                                                {t("moveParticipant")}
+                                                            </Button>
+                                                        </>
+                                                    ) : null}
+                                                </div>
                                             ) : null}
                                         </div>
                                         {stored ? (

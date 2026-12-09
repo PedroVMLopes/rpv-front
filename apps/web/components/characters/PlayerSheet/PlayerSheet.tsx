@@ -140,6 +140,7 @@ function PlayerSheetFrame({
                     <PlayStatusBar
                         campaignId={playCampaignId}
                         rosterSessionId={tableStamp?.sessionId ?? null}
+                        characterId={stored.id}
                     />
                 ) : null}
                 <main

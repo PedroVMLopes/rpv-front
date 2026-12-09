@@ -75,9 +75,17 @@ export type PlayTableSnapshot = {
     sessions: PlaySession[];
     openSession: PlaySession | null;
     encounters: PlayEncounter[];
+    /** All open encounters on the sitting (party split). */
+    openEncounters: PlayEncounter[];
+    /** Focused open encounter whose detail rows are loaded. */
     openEncounter: PlayEncounter | null;
     participants: PlayParticipant[];
     combatants: PlayCombatant[];
     turns: PlayTurn[];
     sessionRolls: PlayRoll[];
+};
+
+export type LoadPlayTableOptions = {
+    focusEncounterId?: string | null;
+    viewerCharacterId?: string | null;
 };

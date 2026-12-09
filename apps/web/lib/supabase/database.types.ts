@@ -492,6 +492,9 @@ isOneToOne: false
 "add_encounter_participant":
 { Args: { "p_encounter_id": string,"p_character_id": string }; Returns: Json
                            },
+"move_encounter_participant":
+{ Args: { "p_encounter_id": string,"p_character_id": string }; Returns: Json
+                           },
 "add_encounter_combatant":
 { Args: { "p_encounter_id": string,"p_name": string,"p_max_hp": number,"p_note": string }; Returns: Json
                            },

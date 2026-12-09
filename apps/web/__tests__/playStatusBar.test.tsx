@@ -33,6 +33,7 @@ function snapshot(partial: Partial<PlayTableSnapshot>): PlayTableSnapshot {
         sessions: [],
         openSession: null,
         encounters: [],
+        openEncounters: [],
         openEncounter: null,
         participants: [],
         combatants: [],
@@ -53,22 +54,24 @@ const openSession = {
 };
 
 function openTable(): PlayTableSnapshot {
+    const openEncounter = {
+        id: "enc-1",
+        playSessionId: "play-1",
+        campaignId: "camp",
+        name: "Gate",
+        kind: "combat" as const,
+        status: "open" as const,
+        turnState: "running" as const,
+        turnIndex: 0,
+        combatantSecrets: true,
+        openedAt: "2026-12-08T21:00:00Z",
+        closedAt: null,
+    };
     return snapshot({
         openSession,
         sessions: [openSession],
-        openEncounter: {
-            id: "enc-1",
-            playSessionId: "play-1",
-            campaignId: "camp",
-            name: "Gate",
-            kind: "combat",
-            status: "open",
-            turnState: "running",
-            turnIndex: 0,
-            combatantSecrets: true,
-            openedAt: "2026-12-08T21:00:00Z",
-            closedAt: null,
-        },
+        openEncounter,
+        openEncounters: [openEncounter],
         combatants: [
             {
                 id: "gob",
@@ -92,10 +95,17 @@ function openTable(): PlayTableSnapshot {
     });
 }
 
-function renderBar(rosterSessionId: string | null = "roster") {
+function renderBar(
+    rosterSessionId: string | null = "roster",
+    characterId = "hero"
+) {
     return render(
         <NextIntlClientProvider locale="en" messages={enMessages}>
-            <PlayStatusBar campaignId="camp" rosterSessionId={rosterSessionId} />
+            <PlayStatusBar
+                campaignId="camp"
+                rosterSessionId={rosterSessionId}
+                characterId={characterId}
+            />
         </NextIntlClientProvider>
     );
 }
@@ -257,12 +267,50 @@ describe("PlayStatusBar", () => {
         renderBar();
 
         await waitFor(() => {
-            expect(loadPlayTable).toHaveBeenCalledWith("camp");
+            expect(loadPlayTable).toHaveBeenCalledWith("camp", {
+                viewerCharacterId: "hero",
+            });
         });
         await act(async () => {
             await loadPlayTable.mock.results[0]?.value.catch(() => undefined);
         });
         expect(screen.queryByText(/Session/)).toBeNull();
         expect(getActivePlayStamp()).toBeNull();
+    });
+
+    it("stamps the open encounter that includes this character when several are open", async () => {
+        const tower = {
+            id: "enc-2",
+            playSessionId: "play-1",
+            campaignId: "camp",
+            name: "Tower",
+            kind: "exploration" as const,
+            status: "open" as const,
+            turnState: "setup" as const,
+            turnIndex: null,
+            combatantSecrets: false,
+            openedAt: "2026-12-08T22:00:00Z",
+            closedAt: null,
+        };
+        const gate = openTable().openEncounter!;
+        loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession,
+                sessions: [openSession],
+                openEncounters: [tower, gate],
+                openEncounter: gate,
+                encounters: [tower, gate],
+                participants: [{ characterId: "hero", initiative: null }],
+            })
+        );
+        renderBar("roster", "hero");
+
+        expect(await screen.findByText("Encounter Gate")).toBeTruthy();
+        await waitFor(() => {
+            expect(loadPlayTable).toHaveBeenCalledWith("camp", {
+                viewerCharacterId: "hero",
+            });
+            expect(getActivePlayStamp()?.playEncounterId).toBe("enc-1");
+        });
     });
 });

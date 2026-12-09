@@ -6,17 +6,21 @@ import {
     closePlayEncounter,
     closePlaySession,
     defeatEncounterCombatant,
+    isCharacterAlreadyInOpenEncounterError,
     loadPlayTable,
+    moveEncounterParticipant,
     openPlayEncounter,
     openPlaySession,
     removeEncounterCombatant,
     removeEncounterParticipant,
+    resolvePlayEncounterFocus,
     rewindEncounterTurn,
     setCombatantHp,
     setCombatantNote,
     setEncounterOrder,
     startEncounterTurns,
 } from "../lib/play/api";
+import type { PlayEncounter } from "../lib/play/types";
 
 jest.mock("../lib/supabase/client", () => ({
     getSupabaseBrowserClient: jest.fn(),
@@ -59,6 +63,10 @@ function createClient(options: {
             const chain: Record<string, unknown> = {};
             chain.select = () => chain;
             chain.eq = (column: string, value: unknown) => {
+                query.filters.push({ column, value });
+                return chain;
+            };
+            chain.in = (column: string, value: unknown) => {
                 query.filters.push({ column, value });
                 return chain;
             };
@@ -160,6 +168,7 @@ describe("loadPlayTable", () => {
             ],
             openSession: null,
             encounters: [],
+            openEncounters: [],
             openEncounter: null,
             participants: [],
             combatants: [],
@@ -239,6 +248,7 @@ describe("loadPlayTable", () => {
         expect(table.openSession?.id).toBe("play-1");
         expect(table.openSession?.playedOn).toBe("2026-12-08");
         expect(table.openEncounter).toBeNull();
+        expect(table.openEncounters).toEqual([]);
         expect(table.encounters).toEqual([
             expect.objectContaining({
                 id: "enc-closed",
@@ -421,6 +431,9 @@ describe("loadPlayTable", () => {
             turnIndex: 1,
             combatantSecrets: false,
         });
+        expect(table.openEncounters).toEqual([
+            expect.objectContaining({ id: "enc-1", status: "open" }),
+        ]);
         expect(table.encounters.map((encounter) => encounter.kind)).toEqual([
             "social",
             "exploration",
@@ -596,6 +609,11 @@ describe("play session commands", () => {
                 args: { p_encounter_id: "enc-1", p_character_id: "hero" },
             },
             {
+                run: () => moveEncounterParticipant("enc-2", "hero"),
+                name: "move_encounter_participant",
+                args: { p_encounter_id: "enc-2", p_character_id: "hero" },
+            },
+            {
                 run: () => addEncounterCombatant("enc-1", "Goblin", 0, ""),
                 name: "add_encounter_combatant",
                 args: {
@@ -669,5 +687,158 @@ describe("play session commands", () => {
             await entry.run();
             expect(rpcCalls).toEqual([{ name: entry.name, args: entry.args }]);
         }
+    });
+});
+
+describe("resolvePlayEncounterFocus", () => {
+    const older: PlayEncounter = {
+        id: "enc-old",
+        playSessionId: "play-1",
+        campaignId: "camp",
+        name: "Gate",
+        kind: "combat",
+        status: "open",
+        turnState: "setup",
+        turnIndex: null,
+        combatantSecrets: true,
+        openedAt: "2026-12-08T21:00:00Z",
+        closedAt: null,
+    };
+    const newer: PlayEncounter = {
+        ...older,
+        id: "enc-new",
+        name: "Tower",
+        kind: "exploration",
+        openedAt: "2026-12-08T22:00:00Z",
+    };
+
+    it("prefers the requested id, then the viewer membership, then newest", () => {
+        expect(
+            resolvePlayEncounterFocus({
+                openEncounters: [newer, older],
+                preferredId: "enc-old",
+            })?.id
+        ).toBe("enc-old");
+        expect(
+            resolvePlayEncounterFocus({
+                openEncounters: [newer, older],
+                preferredId: "missing",
+                viewerEncounterIds: ["enc-old"],
+            })?.id
+        ).toBe("enc-old");
+        expect(
+            resolvePlayEncounterFocus({
+                openEncounters: [newer, older],
+            })?.id
+        ).toBe("enc-new");
+        expect(
+            resolvePlayEncounterFocus({ openEncounters: [] })
+        ).toBeNull();
+    });
+});
+
+describe("isCharacterAlreadyInOpenEncounterError", () => {
+    it("detects the RPC message", () => {
+        expect(
+            isCharacterAlreadyInOpenEncounterError(
+                new Error("character is already in an open encounter")
+            )
+        ).toBe(true);
+        expect(isCharacterAlreadyInOpenEncounterError(new Error("nope"))).toBe(
+            false
+        );
+    });
+});
+
+describe("loadPlayTable focus", () => {
+    it("focuses the preferred open encounter among several", async () => {
+        createClient({
+            tables: {
+                play_sessions: [{ data: [sessionRow()], error: null }],
+                play_encounters: [
+                    {
+                        data: [
+                            encounterRow({
+                                id: "enc-new",
+                                name: "Tower",
+                                kind: "exploration",
+                                opened_at: "2026-12-08T22:00:00Z",
+                            }),
+                            encounterRow({
+                                id: "enc-old",
+                                name: "Gate",
+                                opened_at: "2026-12-08T21:00:00Z",
+                            }),
+                        ],
+                        error: null,
+                    },
+                ],
+                play_encounter_participants: [
+                    {
+                        data: [{ character_id: "hero", initiative: null }],
+                        error: null,
+                    },
+                ],
+                play_encounter_turns: [{ data: [], error: null }],
+                roll_log: [{ data: [], error: null }],
+            },
+            rpcResult: { data: [], error: null },
+        });
+
+        const table = await loadPlayTable("camp", {
+            focusEncounterId: "enc-old",
+        });
+        expect(table.openEncounters.map((row) => row.id)).toEqual([
+            "enc-new",
+            "enc-old",
+        ]);
+        expect(table.openEncounter?.id).toBe("enc-old");
+    });
+
+    it("focuses the open encounter that includes the viewer character", async () => {
+        createClient({
+            tables: {
+                play_sessions: [{ data: [sessionRow()], error: null }],
+                play_encounters: [
+                    {
+                        data: [
+                            encounterRow({
+                                id: "enc-new",
+                                name: "Tower",
+                                kind: "exploration",
+                                opened_at: "2026-12-08T22:00:00Z",
+                            }),
+                            encounterRow({
+                                id: "enc-old",
+                                name: "Gate",
+                                opened_at: "2026-12-08T21:00:00Z",
+                            }),
+                        ],
+                        error: null,
+                    },
+                ],
+                play_encounter_participants: [
+                    {
+                        data: [{ play_encounter_id: "enc-old" }],
+                        error: null,
+                    },
+                    {
+                        data: [{ character_id: "hero", initiative: 3 }],
+                        error: null,
+                    },
+                ],
+                play_encounter_turns: [{ data: [], error: null }],
+                roll_log: [{ data: [], error: null }],
+            },
+            rpcResult: { data: [], error: null },
+        });
+
+        const table = await loadPlayTable("camp", {
+            viewerCharacterId: "hero",
+        });
+        expect(table.openEncounter?.id).toBe("enc-old");
+        expect(table.participants).toEqual([
+            { characterId: "hero", initiative: 3 },
+        ]);
     });
 });
