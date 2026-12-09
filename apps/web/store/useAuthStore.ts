@@ -26,6 +26,7 @@ import {
     defaultBeforeGuestHydrateHook,
     installDefaultAuthMigrationHooks as installHooksOn,
 } from "@/lib/sync/migration/authHooks";
+import { clearAllInviteCodes } from "@/lib/campaigns/inviteMemory";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
@@ -686,6 +687,8 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
                 }
 
                 // Local rows of `rpv-local-v1:<userId>` stay on disk untouched.
+                // Invite plaintext must not survive sign-out on a shared browser.
+                clearAllInviteCodes();
                 await activateGuestSession({ preserveInMemoryIfDbEmpty: false });
             } finally {
                 signOutInFlight = false;

@@ -3,6 +3,7 @@
  */
 import {
     buildJoinUrl,
+    clearAllInviteCodes,
     clearInviteCode,
     readInviteCode,
     rememberInviteCode,
@@ -32,5 +33,15 @@ describe("inviteMemory", () => {
         expect(buildJoinUrl("https://play.example/", "XyZ9")).toBe(
             "https://play.example/join/XyZ9"
         );
+    });
+
+    it("clears every remembered invite code", () => {
+        rememberInviteCode("camp-a", "AAA");
+        rememberInviteCode("camp-b", "BBB");
+        localStorage.setItem("unrelated", "keep");
+        clearAllInviteCodes();
+        expect(readInviteCode("camp-a")).toBeNull();
+        expect(readInviteCode("camp-b")).toBeNull();
+        expect(localStorage.getItem("unrelated")).toBe("keep");
     });
 });

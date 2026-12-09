@@ -32,6 +32,21 @@ export function clearInviteCode(campaignId: string): void {
     }
 }
 
+/** Drop every remembered invite code (e.g. on sign-out from a shared device). */
+export function clearAllInviteCodes(): void {
+    if (typeof localStorage === "undefined") return;
+    try {
+        const keys: string[] = [];
+        for (let i = 0; i < localStorage.length; i += 1) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith(PREFIX)) keys.push(key);
+        }
+        for (const key of keys) localStorage.removeItem(key);
+    } catch {
+        // Ignore storage failures.
+    }
+}
+
 export function buildJoinUrl(origin: string, code: string): string {
     const base = origin.replace(/\/$/, "");
     return `${base}/join/${encodeURIComponent(code)}`;
