@@ -65,9 +65,11 @@ export function subscribePlayTable(options: PlaySubscription): {
 
     if (options.encounterId) {
         const encounterFilter = `play_encounter_id=eq.${options.encounterId}`;
+        // Combatants intentionally omit SELECT for non-guides (HP secrecy).
+        // Mutations bump play_encounters.table_rev so the existing
+        // play_encounters subscription above still triggers a refetch.
         for (const table of [
             "play_encounter_participants",
-            "play_encounter_combatants",
             "play_encounter_turns",
         ] as const) {
             channel = channel.on(

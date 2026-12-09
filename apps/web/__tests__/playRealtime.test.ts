@@ -91,7 +91,6 @@ describe("subscribePlayTable", () => {
             "play_sessions",
             "play_encounters",
             "play_encounter_participants",
-            "play_encounter_combatants",
             "play_encounter_turns",
             "roll_log",
         ]);

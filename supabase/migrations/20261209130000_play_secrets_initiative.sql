@@ -337,3 +337,44 @@ revoke all on function public.set_encounter_initiative(uuid, jsonb)
   from public, anon;
 grant execute on function public.set_encounter_initiative(uuid, jsonb)
   to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Realtime: members can no longer SELECT combatants, so postgres_changes on
+-- that table would not deliver. Bump play_encounters.table_rev instead; the
+-- client already listens to play_encounters and refetches via the list RPC.
+-- ---------------------------------------------------------------------------
+alter table public.play_encounters
+  add column if not exists table_rev bigint not null default 0;
+
+comment on column public.play_encounters.table_rev is
+  'Monotonic bump when combatants change, so Realtime can refresh without SELECT on combatants.';
+
+create or replace function public.play_bump_encounter_table_rev()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_encounter_id uuid;
+begin
+  v_encounter_id := coalesce(new.play_encounter_id, old.play_encounter_id);
+  if v_encounter_id is null then
+    return coalesce(new, old);
+  end if;
+  update public.play_encounters
+     set table_rev = table_rev + 1
+   where id = v_encounter_id;
+  return coalesce(new, old);
+end;
+$$;
+
+revoke all on function public.play_bump_encounter_table_rev()
+  from public, anon, authenticated;
+
+drop trigger if exists play_encounter_combatants_bump_rev
+  on public.play_encounter_combatants;
+
+create trigger play_encounter_combatants_bump_rev
+  after insert or update or delete on public.play_encounter_combatants
+  for each row execute function public.play_bump_encounter_table_rev();
