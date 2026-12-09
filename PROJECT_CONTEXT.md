@@ -355,4 +355,7 @@ Web tests are the primary integration coverage for the character pipeline.
   stays. Linking a character does not change `characters.campaign_id`. Play
   sittings, encounters, combatants, turn order, and a roll feed are in place.
   Co-GM: the owner may promote seats to `gm`; owner or any `gm` seat may run
-  the play table. Hosted `db push` of the play_* migrations is still manual.
+  the play table. Combat encounters default to hidden combatant HP/notes for
+  non-guides; the guide types initiative and can apply turn order from it.
+  Hosted `db push` of the play_* migrations is still manual (see
+  `docs/SUPABASE_SETUP.md`).

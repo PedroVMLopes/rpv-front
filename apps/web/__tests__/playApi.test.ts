@@ -36,10 +36,12 @@ const getClient = getSupabaseBrowserClient as jest.Mock;
 function createClient(options: {
     tables?: Record<string, QueryResult[]>;
     rpcResult?: QueryResult;
+    rpcResults?: QueryResult[];
 }) {
     const queries: RecordedQuery[] = [];
     const rpcCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
     const tables = options.tables ?? {};
+    const rpcQueue = [...(options.rpcResults ?? [])];
 
     const client = {
         from(table: string) {
@@ -82,8 +84,9 @@ function createClient(options: {
         },
         rpc(name: string, args: Record<string, unknown>) {
             rpcCalls.push({ name, args });
+            const queued = rpcQueue.shift();
             return Promise.resolve(
-                options.rpcResult ?? { data: null, error: null }
+                queued ?? options.rpcResult ?? { data: null, error: null }
             );
         },
     };
@@ -115,6 +118,7 @@ function encounterRow(overrides: Record<string, unknown> = {}) {
         status: "open",
         turn_state: "setup",
         turn_index: null,
+        combatant_secrets: true,
         opened_at: "2026-12-08T21:00:00Z",
         closed_at: null,
         ...overrides,
@@ -272,7 +276,7 @@ describe("loadPlayTable", () => {
     });
 
     it("normalizes encounter, combatant, turn, and roll rows", async () => {
-        const { queries } = createClient({
+        const { queries, rpcCalls } = createClient({
             tables: {
                 play_sessions: [
                     {
@@ -288,11 +292,13 @@ describe("loadPlayTable", () => {
                                 status: "open",
                                 turn_state: "running",
                                 turn_index: 1,
+                                combatant_secrets: false,
                             }),
                             encounterRow({
                                 id: "enc-explore",
                                 kind: "exploration",
                                 status: "closed",
+                                combatant_secrets: false,
                             }),
                             encounterRow({
                                 id: "enc-combat",
@@ -304,30 +310,8 @@ describe("loadPlayTable", () => {
                     },
                 ],
                 play_encounter_participants: [
-                    { data: [{ character_id: "hero" }], error: null },
-                ],
-                play_encounter_combatants: [
                     {
-                        data: [
-                            {
-                                id: "gob",
-                                name: "Goblin",
-                                hp: 0,
-                                max_hp: 7,
-                                note: "",
-                                status: "asleep",
-                                created_at: "2026-12-08T21:01:00Z",
-                            },
-                            {
-                                id: "wolf",
-                                name: "Wolf",
-                                hp: 1,
-                                max_hp: 8,
-                                note: "down",
-                                status: "defeated",
-                                created_at: "2026-12-08T21:02:00Z",
-                            },
-                        ],
+                        data: [{ character_id: "hero", initiative: 12 }],
                         error: null,
                     },
                 ],
@@ -398,6 +382,33 @@ describe("loadPlayTable", () => {
                     },
                 ],
             },
+            rpcResults: [
+                {
+                    data: [
+                        {
+                            id: "gob",
+                            name: "Goblin",
+                            hp: 0,
+                            max_hp: 7,
+                            note: "",
+                            status: "asleep",
+                            initiative: 15,
+                            created_at: "2026-12-08T21:01:00Z",
+                        },
+                        {
+                            id: "wolf",
+                            name: "Wolf",
+                            hp: 1,
+                            max_hp: 8,
+                            note: "down",
+                            status: "defeated",
+                            initiative: null,
+                            created_at: "2026-12-08T21:02:00Z",
+                        },
+                    ],
+                    error: null,
+                },
+            ],
         });
 
         const table = await loadPlayTable("camp");
@@ -408,18 +419,26 @@ describe("loadPlayTable", () => {
             kind: "social",
             turnState: "running",
             turnIndex: 1,
+            combatantSecrets: false,
         });
         expect(table.encounters.map((encounter) => encounter.kind)).toEqual([
             "social",
             "exploration",
             "combat",
         ]);
-        expect(table.participants).toEqual([{ characterId: "hero" }]);
+        expect(table.participants).toEqual([
+            { characterId: "hero", initiative: 12 },
+        ]);
         expect(table.combatants.map((foe) => foe.status)).toEqual([
             "up",
             "defeated",
         ]);
-        expect(table.combatants[0]).toMatchObject({ hp: 0, maxHp: 7, note: "" });
+        expect(table.combatants[0]).toMatchObject({
+            hp: 0,
+            maxHp: 7,
+            note: "",
+            initiative: 15,
+        });
         expect(table.turns).toEqual([
             {
                 position: 0,
@@ -440,10 +459,13 @@ describe("loadPlayTable", () => {
             ["roll-bad", null, "party"],
             ["roll-empty", null, "party"],
         ]);
-        expect(queries.find((query) => query.table === "play_encounter_combatants")).toMatchObject({
-            filters: [{ column: "play_encounter_id", value: "enc-1" }],
-            order: { column: "created_at", ascending: true },
+        expect(rpcCalls).toContainEqual({
+            name: "list_play_encounter_combatants",
+            args: { p_encounter_id: "enc-1" },
         });
+        expect(
+            queries.find((query) => query.table === "play_encounter_combatants")
+        ).toBeUndefined();
         expect(queries.find((query) => query.table === "play_encounter_turns")).toMatchObject({
             order: { column: "position", ascending: true },
         });
@@ -469,12 +491,12 @@ describe("loadPlayTable", () => {
                 play_sessions: [{ data: [sessionRow()], error: null }],
                 play_encounters: [{ data: [encounterRow()], error: null }],
                 play_encounter_participants: [{ data: [], error: null }],
-                play_encounter_combatants: [
-                    { data: null, error: { message: "combatants unavailable" } },
-                ],
                 play_encounter_turns: [{ data: [], error: null }],
                 roll_log: [{ data: [], error: null }],
             },
+            rpcResults: [
+                { data: null, error: { message: "combatants unavailable" } },
+            ],
         });
 
         await expect(loadPlayTable("camp")).rejects.toThrow(

@@ -23,12 +23,15 @@ export type PlayEncounter = {
     turnState: "setup" | "running";
     /** Position of the acting entry. Null until the order starts, and after it ends. */
     turnIndex: number | null;
+    /** When true, non-guides see combatants without hp/note. */
+    combatantSecrets: boolean;
     openedAt: string;
     closedAt: string | null;
 };
 
 export type PlayParticipant = {
     characterId: string;
+    initiative: number | null;
 };
 
 export type CombatantStatus = "up" | "defeated" | "removed";
@@ -36,10 +39,12 @@ export type CombatantStatus = "up" | "defeated" | "removed";
 export type PlayCombatant = {
     id: string;
     name: string;
-    hp: number;
-    maxHp: number;
-    note: string;
+    /** Null when secrets hide vitals from this viewer. */
+    hp: number | null;
+    maxHp: number | null;
+    note: string | null;
     status: CombatantStatus;
+    initiative: number | null;
     createdAt: string;
 };
 

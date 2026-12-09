@@ -5,7 +5,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(44);
 
 insert into auth.users (id, email) values
   ('d2000000-0000-0000-0000-000000000001', 'play_owner@test.com'),
@@ -164,6 +164,12 @@ select is(
   1,
   'opening an encounter snapshots the seated character'
 );
+select is(
+  (select combatant_secrets from public.play_encounters
+    where id = (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter')),
+  true,
+  'a combat encounter hides combatant vitals by default'
+);
 reset role;
 
 select public.t_as('d2000000-0000-0000-0000-000000000003');
@@ -226,16 +232,30 @@ reset role;
 select public.t_as('d2000000-0000-0000-0000-000000000002');
 set local role authenticated;
 select is(
-  (select note from public.play_encounter_combatants
-    where id = (select (v ->> 'combatant_id')::uuid from t_bag where k = 'goblin')),
-  'esconde uma faca',
-  'a player reads the combatant note and, with hp, the exact value'
+  (
+    select elem ->> 'name'
+      from jsonb_array_elements(
+        public.list_play_encounter_combatants(
+          (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter')
+        )
+      ) as elem
+     where elem ->> 'id' = (select v ->> 'combatant_id' from t_bag where k = 'goblin')
+  ),
+  'Goblin',
+  'a player can still read the combatant name through the list RPC'
 );
 select is(
-  (select hp from public.play_encounter_combatants
-    where id = (select (v ->> 'combatant_id')::uuid from t_bag where k = 'goblin')),
-  7,
-  'a player reads the combatant hit points'
+  (
+    select elem ->> 'hp'
+      from jsonb_array_elements(
+        public.list_play_encounter_combatants(
+          (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter')
+        )
+      ) as elem
+     where elem ->> 'id' = (select v ->> 'combatant_id' from t_bag where k = 'goblin')
+  ),
+  null,
+  'a player does not read combatant hit points while secrets are on'
 );
 select throws_ok(
   $$update public.play_encounter_combatants set hp = 1
@@ -326,8 +346,15 @@ select public.remove_encounter_combatant(
   (select (v ->> 'combatant_id')::uuid from t_bag where k = 'goblin')
 );
 select is(
-  (select status from public.play_encounter_combatants
-    where id = (select (v ->> 'combatant_id')::uuid from t_bag where k = 'goblin')),
+  (
+    select elem ->> 'status'
+      from jsonb_array_elements(
+        public.list_play_encounter_combatants(
+          (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter')
+        )
+      ) as elem
+     where elem ->> 'id' = (select v ->> 'combatant_id' from t_bag where k = 'goblin')
+  ),
   'removed',
   'removing a combatant keeps the row and does not delete characters'
 );
@@ -451,14 +478,26 @@ reset role;
 
 select public.t_as('d2000000-0000-0000-0000-000000000002');
 set local role authenticated;
-select lives_ok(
-  $$select public.add_encounter_combatant(
-      (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter'),
-      'Co-GM Goblin',
-      7,
-      ''
-    )$$,
+insert into t_bag (k, v)
+values (
+  'cogm-foe',
+  public.add_encounter_combatant(
+    (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter'),
+    'Co-GM Goblin',
+    7,
+    ''
+  )
+);
+select ok(
+  (select v ? 'combatant_id' from t_bag where k = 'cogm-foe'),
   'a promoted guide can add combatants'
+);
+select is(
+  (select public.list_play_encounter_combatants(
+      (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter')
+    ) -> 0 ->> 'hp'),
+  '7',
+  'a guide can read combatant hit points while secrets are on'
 );
 select throws_ok(
   $$select public.set_campaign_member_role(
@@ -468,6 +507,44 @@ select throws_ok(
   '42501',
   'only the campaign owner may do this',
   'a guide who is not the owner cannot change roles'
+);
+select public.set_encounter_initiative(
+  (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter'),
+  jsonb_build_array(
+    jsonb_build_object('kind', 'character', 'id', 'play-hero', 'initiative', 14),
+    jsonb_build_object(
+      'kind', 'combatant',
+      'id', (select v ->> 'combatant_id' from t_bag where k = 'cogm-foe'),
+      'initiative', 18
+    )
+  )
+);
+select is(
+  (select initiative from public.play_encounter_participants
+    where play_encounter_id = (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter')
+      and character_id = 'play-hero'),
+  14::numeric,
+  'a guide can set participant initiative'
+);
+reset role;
+
+select public.t_as('d2000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select is(
+  (select public.list_play_encounter_combatants(
+      (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter')
+    ) -> 0 ->> 'hp'),
+  null,
+  'a player cannot read combatant hit points while secrets are on'
+);
+select throws_ok(
+  $$select hp from public.play_encounter_combatants
+      where play_encounter_id = (
+        select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter'
+      ) limit 1$$,
+  '42501',
+  NULL,
+  'direct select on combatants is revoked for members'
 );
 reset role;
 
