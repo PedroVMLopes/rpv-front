@@ -1,0 +1,165 @@
+# Auto-aprova PRs de risco baixo abertos pelo cursor[bot].
+#
+# Problema: as automações do Cursor que abrem PRs e a automação "Assign PR reviewers"
+# (que classifica o risco) agem no GitHub como a mesma identidade, cursor[bot].
+# O GitHub não deixa o autor de um PR aprovar o próprio PR. Este workflow aprova
+# como github-actions[bot] (via GITHUB_TOKEN), que é uma identidade diferente.
+#
+# Pré-requisitos (fora deste arquivo):
+#   1. Settings > Actions > General > Workflow permissions >
+#      "Allow GitHub Actions to create and approve pull requests" LIGADO.
+#   2. Labels "risk:low" e "risk:very-low" existentes no repositório.
+#   3. A automação "Assign PR reviewers" do Cursor deve adicionar a label
+#      risk:low / risk:very-low quando classificar o risco como Low / Very Low.
+#
+# Comportamento:
+#   - Evento "labeled": se a label adicionada for risk:low ou risk:very-low,
+#     E quem adicionou a label for cursor[bot] ou PedroVMLopes,
+#     E o autor do PR for cursor[bot],
+#     E o PR estiver aberto (inclusive rascunho) e tiver como base master,
+#     E o HEAD ainda for o commit que estava no PR quando a label foi adicionada,
+#     então aprova o PR (a menos que github-actions[bot] já tenha aprovado esse commit).
+#   - Evento "synchronize" (novo push no PR), só para PRs de autoria cursor[bot]:
+#     descarta (dismiss) aprovações anteriores feitas por github-actions[bot] e
+#     remove as labels risk:low / risk:very-low. A aprovação é descartada antes
+#     da label para que uma falha ao remover a label não deixe a aprovação antiga
+#     valendo. Assim a automação de risco precisa reavaliar o código novo e
+#     recolocar a label, e uma aprovação antiga não "sobrevive" a commits novos.
+#   - Nunca faz merge nem ativa auto-merge.
+#
+# Segurança:
+#   - Usa pull_request_target, mas NUNCA faz checkout nem executa código do PR:
+#     só chama a API do GitHub. O workflow executado é sempre o da branch base.
+#   - Repositório público: qualquer pessoa pode abrir PR, mas só quem tem permissão
+#     de triage consegue colocar labels; além disso exigimos que o remetente da
+#     label seja cursor[bot] ou PedroVMLopes e que o autor do PR seja cursor[bot].
+#   - Um push que chegue antes deste job aprovar não é aprovado com a label antiga:
+#     o HEAD tem de coincidir com o commit do evento "labeled".
+
+name: Auto-approve low-risk PRs
+
+on:
+  pull_request_target:
+    types: [labeled, synchronize]
+    branches: [master]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: auto-approve-low-risk-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    name: Approve low-risk PR
+    if: >-
+      github.event.action == 'labeled' &&
+      (github.event.label.name == 'risk:low' || github.event.label.name == 'risk:very-low') &&
+      (github.event.sender.login == 'cursor[bot]' || github.event.sender.login == 'PedroVMLopes') &&
+      github.event.pull_request.user.login == 'cursor[bot]' &&
+      github.event.pull_request.state == 'open' &&
+      github.event.pull_request.base.ref == 'master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Approve if not already approved for current head
+        uses: actions/github-script@v7
+        env:
+          RISK_LABEL: ${{ github.event.label.name }}
+          LABELED_BY: ${{ github.event.sender.login }}
+          LABELED_SHA: ${{ github.event.pull_request.head.sha }}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const pull_number = context.payload.pull_request.number;
+
+            // Re-lê o PR para garantir o estado atual (commit atual, labels, autor, base).
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number });
+            const riskLabels = ['risk:low', 'risk:very-low'];
+            const hasRiskLabel = pr.labels.some(l => riskLabels.includes(l.name));
+
+            if (pr.state !== 'open' || pr.base.ref !== 'master' || pr.user.login !== 'cursor[bot]' || !hasRiskLabel) {
+              core.info('PR não elegível (estado, base, autor ou label). Nada a fazer.');
+              return;
+            }
+
+            // A label classifica o commit que existia no evento. Um push posterior
+            // dispara "synchronize", que tira a label e descarta a aprovação; se esse
+            // push já aconteceu, não aprovar o commit novo com a classificação antiga.
+            const labeledSha = process.env.LABELED_SHA;
+            if (!labeledSha || pr.head.sha !== labeledSha) {
+              core.info('HEAD mudou desde a label (' + labeledSha + ' -> ' + pr.head.sha + '). Não aprovar.');
+              return;
+            }
+
+            const reviews = await github.paginate(github.rest.pulls.listReviews, {
+              owner, repo, pull_number, per_page: 100,
+            });
+            const alreadyApproved = reviews.some(r =>
+              r.user && r.user.login === 'github-actions[bot]' &&
+              r.state === 'APPROVED' &&
+              r.commit_id === pr.head.sha
+            );
+            if (alreadyApproved) {
+              core.info('github-actions[bot] já aprovou o commit atual. Nada a fazer.');
+              return;
+            }
+
+            await github.rest.pulls.createReview({
+              owner, repo, pull_number,
+              commit_id: pr.head.sha,
+              event: 'APPROVE',
+              body: 'Aprovado automaticamente pelo workflow "Auto-approve low-risk PRs": ' +
+                    'label \`' + process.env.RISK_LABEL + '\` adicionada por @' + process.env.LABELED_BY +
+                    ' após classificação de risco da automação do Cursor. Este workflow não faz merge.',
+            });
+            core.info('PR #' + pull_number + ' aprovado.');
+
+  reset-on-new-push:
+    name: Reset risk label and bot approval on new push
+    if: >-
+      github.event.action == 'synchronize' &&
+      github.event.pull_request.user.login == 'cursor[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dismiss previous github-actions approvals and remove risk labels
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const pull_number = context.payload.pull_request.number;
+            const riskLabels = ['risk:low', 'risk:very-low'];
+
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number });
+            if (pr.user.login !== 'cursor[bot]') return;
+
+            const reviews = await github.paginate(github.rest.pulls.listReviews, {
+              owner, repo, pull_number, per_page: 100,
+            });
+            for (const r of reviews) {
+              if (r.user && r.user.login === 'github-actions[bot]' && r.state === 'APPROVED') {
+                await github.rest.pulls.dismissReview({
+                  owner, repo, pull_number, review_id: r.id,
+                  message: 'Novos commits enviados ao PR: aprovação automática anterior descartada. ' +
+                           'A automação de risco precisa reavaliar e recolocar a label risk:low / risk:very-low.',
+                  event: 'DISMISS',
+                });
+                core.info('Aprovação descartada: review ' + r.id);
+              }
+            }
+
+            for (const label of pr.labels) {
+              if (!riskLabels.includes(label.name)) continue;
+              try {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: pull_number, name: label.name });
+                core.info('Label removida: ' + label.name);
+              } catch (error) {
+                if (error.status !== 404) throw error;
+                core.info('Label já não estava no PR: ' + label.name);
+              }
+            }
