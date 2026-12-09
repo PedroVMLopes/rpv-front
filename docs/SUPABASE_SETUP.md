@@ -34,6 +34,7 @@ o alvo de sincronização quando o usuário entra numa conta
 | 15 | `20261209200000_play_parallel_encounters.sql` | N encontros abertos na mesma sitting (partido); snapshot só de fichas livres; `move_encounter_participant` |
 | 16 | `20261210090000_campaign_arcs_shelf.sql` | Biblioteca (`encounter_defs` / `arc_defs`), estante da campanha, fila da sessão, run log, ponte em `play_encounters` |
 | 17 | `20261210120000_campaign_shelf_update_rpcs.sql` | RPCs guide para renomear/editar encontros e arcos da estante |
+| 18 | `20261210140000_open_encounter_shelf_bridge.sql` | `open_play_encounter` aceita ponte opcional para estante (arco/encontro) |
 
 ### Suítes pgTAP (`supabase/tests/`)
 
@@ -46,6 +47,7 @@ o alvo de sincronização quando o usuário entra numa conta
 | `play_table_test.sql` | 52 |
 | `campaign_arcs_shelf_test.sql` | 21 |
 | `campaign_shelf_update_test.sql` | 6 |
+| `session_plan_run_bridge_test.sql` | 5 |
 
 **O que falta (ações manuais — só você pode fazer):**
 

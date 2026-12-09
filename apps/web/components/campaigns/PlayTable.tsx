@@ -18,10 +18,12 @@ import {
 } from "@/components/characters/PlayerSheet/SheetAccess";
 import { campaignErrorMessage } from "@/lib/campaigns/api";
 import { setActivePlayStamp } from "@/lib/play/activePlay";
+import SessionAgenda from "@/components/campaigns/SessionAgenda";
 import {
     addEncounterCombatant,
     addEncounterParticipant,
     advanceEncounterTurn,
+    appendPlaySessionRunLog,
     closePlayEncounter,
     closePlaySession,
     defeatEncounterCombatant,
@@ -87,6 +89,7 @@ function kindLabel(
 
 type PlayTableProps = {
     campaignId: string;
+    systemKey: string;
     rosterSessionId: string;
     canRunTable: boolean;
     selfUserId: string;
@@ -230,6 +233,24 @@ export default function PlayTable(props: PlayTableProps) {
             />
 
             {openSession ? (
+                <SessionAgenda
+                    campaignId={props.campaignId}
+                    systemKey={props.systemKey}
+                    playSessionId={openSession.id}
+                    canRunTable={props.canRunTable}
+                    planItems={snapshot?.planItems ?? []}
+                    runLog={snapshot?.runLog ?? []}
+                    busy={busy}
+                    onBusy={setBusy}
+                    onError={(message) => setError(message)}
+                    onRefresh={() => refresh()}
+                    onRanEncounter={(playEncounterId) => {
+                        setFocusedEncounterId(playEncounterId);
+                    }}
+                />
+            ) : null}
+
+            {openSession ? (
                 <EncounterCard
                     t={t}
                     canRunTable={props.canRunTable}
@@ -258,10 +279,22 @@ export default function PlayTable(props: PlayTableProps) {
                         )
                     }
                     onClose={() => {
-                        if (!openEncounter) return;
-                        void run("close-encounter", () =>
-                            closePlayEncounter(openEncounter.id)
-                        );
+                        if (!openEncounter || !openSession) return;
+                        const bridged = openEncounter;
+                        void run("close-encounter", async () => {
+                            await closePlayEncounter(bridged.id);
+                            if (bridged.campaignEncounterId) {
+                                await appendPlaySessionRunLog({
+                                    playSessionId: openSession.id,
+                                    name: bridged.name,
+                                    kind: bridged.kind,
+                                    playEncounterId: bridged.id,
+                                    campaignEncounterId:
+                                        bridged.campaignEncounterId,
+                                    campaignArcId: bridged.campaignArcId,
+                                });
+                            }
+                        });
                     }}
                     onRemoveParticipant={(characterId) => {
                         if (!openEncounter) return;

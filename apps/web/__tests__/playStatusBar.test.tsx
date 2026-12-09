@@ -39,6 +39,8 @@ function snapshot(partial: Partial<PlayTableSnapshot>): PlayTableSnapshot {
         combatants: [],
         turns: [],
         sessionRolls: [],
+        planItems: [],
+        runLog: [],
         ...partial,
     };
 }
@@ -66,6 +68,8 @@ function openTable(): PlayTableSnapshot {
         combatantSecrets: true,
         openedAt: "2026-12-08T21:00:00Z",
         closedAt: null,
+        campaignEncounterId: null,
+        campaignArcId: null,
     };
     return snapshot({
         openSession,
@@ -291,6 +295,8 @@ describe("PlayStatusBar", () => {
             combatantSecrets: false,
             openedAt: "2026-12-08T22:00:00Z",
             closedAt: null,
+            campaignEncounterId: null,
+            campaignArcId: null,
         };
         const gate = openTable().openEncounter!;
         loadPlayTable.mockResolvedValue(

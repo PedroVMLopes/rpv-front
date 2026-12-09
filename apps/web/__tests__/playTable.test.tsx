@@ -8,7 +8,7 @@ import PlayTable from "../components/campaigns/PlayTable";
 import enMessages from "../messages/en.json";
 import { setActivePlayStamp } from "../lib/play/activePlay";
 import { withCombatantSuffix } from "../lib/play/combatantName";
-import type { PlayTableSnapshot } from "../lib/play/types";
+import type { PlayEncounter, PlayTableSnapshot } from "../lib/play/types";
 import { useCharacterStore } from "../store/useCharacterStore";
 
 jest.mock("../lib/play/api", () => ({
@@ -17,6 +17,9 @@ jest.mock("../lib/play/api", () => ({
     closePlaySession: jest.fn(),
     openPlayEncounter: jest.fn(),
     closePlayEncounter: jest.fn(),
+    appendPlaySessionRunLog: jest.fn(),
+    setPlaySessionPlan: jest.fn(),
+    runPlanItem: jest.fn(),
     removeEncounterParticipant: jest.fn(),
     addEncounterParticipant: jest.fn(),
     moveEncounterParticipant: jest.fn(),
@@ -38,6 +41,15 @@ jest.mock("../lib/play/api", () => ({
     rewindEncounterTurn: jest.fn(),
 }));
 
+jest.mock("../lib/campaigns/shelfApi", () => ({
+    loadCampaignShelf: jest.fn().mockResolvedValue({
+        encounters: [],
+        arcs: [],
+        members: [],
+    }),
+    createCampaignEncounter: jest.fn(),
+}));
+
 jest.mock("../lib/play/realtime", () => ({
     subscribePlayTable: () => ({ dispose: jest.fn() }),
 }));
@@ -50,7 +62,23 @@ const api = jest.requireMock("../lib/play/api") as {
     startEncounterTurns: jest.Mock;
 };
 
+function bridgeEncounter(
+    encounter: Omit<
+        PlayEncounter,
+        "campaignEncounterId" | "campaignArcId"
+    > &
+        Partial<Pick<PlayEncounter, "campaignEncounterId" | "campaignArcId">>
+): PlayEncounter {
+    return {
+        campaignEncounterId: null,
+        campaignArcId: null,
+        ...encounter,
+    };
+}
+
 function snapshot(partial: Partial<PlayTableSnapshot>): PlayTableSnapshot {
+    const normalize = (rows: PlayEncounter[] | undefined) =>
+        (rows ?? []).map((row) => bridgeEncounter(row));
     return {
         sessions: [],
         openSession: null,
@@ -61,7 +89,15 @@ function snapshot(partial: Partial<PlayTableSnapshot>): PlayTableSnapshot {
         combatants: [],
         turns: [],
         sessionRolls: [],
+        planItems: [],
+        runLog: [],
         ...partial,
+        encounters: normalize(partial.encounters),
+        openEncounters: normalize(partial.openEncounters),
+        openEncounter:
+            partial.openEncounter != null
+                ? bridgeEncounter(partial.openEncounter)
+                : null,
     };
 }
 
@@ -70,6 +106,7 @@ function renderTable(canRunTable: boolean) {
         <NextIntlClientProvider locale="en" messages={enMessages}>
             <PlayTable
                 campaignId="camp"
+                systemKey="dnd"
                 rosterSessionId="roster"
                 canRunTable={canRunTable}
                 selfUserId="user"
@@ -404,10 +441,8 @@ describe("play table", () => {
                 })
         );
 
-        await user.type(
-            screen.getByPlaceholderText("North gate"),
-            "Tower"
-        );
+        const nameFields = screen.getAllByPlaceholderText("North gate");
+        await user.type(nameFields[nameFields.length - 1]!, "Tower");
         await user.click(
             screen.getByRole("button", { name: "Open another encounter" })
         );
