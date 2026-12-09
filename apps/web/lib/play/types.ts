@@ -60,6 +60,7 @@ export type PlayRoll = {
     label: string;
     total: number | null;
     visibility: "private" | "party" | "gm";
+    actorId: string | null;
     characterId: string | null;
     playEncounterId: string | null;
     clientCreatedAt: string;

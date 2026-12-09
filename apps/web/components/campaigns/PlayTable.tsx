@@ -494,6 +494,21 @@ function EncounterCard(props: {
           null
         : null;
 
+    const rollActorName = (roll: PlayRoll) => {
+        if (roll.characterId) {
+            const stored = selectStoredCharacter(
+                { characters, tableCharacters },
+                roll.characterId
+            );
+            if (stored?.name) return stored.name;
+            const seat = props.rosterSeats.find(
+                (row) => row.characterId === roll.characterId
+            );
+            if (seat?.label) return seat.label;
+        }
+        return t("feedTableActor");
+    };
+
     return (
         <Card>
             <CardHeader>
@@ -726,11 +741,20 @@ function EncounterCard(props: {
                                 return (
                                     <li
                                         key={row.characterId}
-                                        className="flex flex-col gap-2 rounded-md border border-border p-3"
+                                        className={`flex flex-col gap-2 rounded-md border p-3 ${
+                                            acting?.kind === "character" &&
+                                            acting.id === row.characterId
+                                                ? "border-primary bg-primary/5"
+                                                : "border-border"
+                                        }`}
                                     >
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <p className="font-medium">
                                                 {stored?.name ?? row.characterId}
+                                                {acting?.kind === "character" &&
+                                                acting.id === row.characterId
+                                                    ? ` · ${t("nowActing")}`
+                                                    : ""}
                                             </p>
                                             {canRunTable ? (
                                                 <Button
@@ -851,6 +875,7 @@ function EncounterCard(props: {
                             rolls={props.rolls.filter(
                                 (roll) => roll.playEncounterId === encounter.id
                             )}
+                            actorName={rollActorName}
                         />
                     </>
                 ) : null}
@@ -870,7 +895,12 @@ function EncounterCard(props: {
                     </div>
                 ) : null}
 
-                <RollList t={t} title={t("feedSession")} rolls={props.rolls} />
+                <RollList
+                    t={t}
+                    title={t("feedSession")}
+                    rolls={props.rolls}
+                    actorName={rollActorName}
+                />
             </CardContent>
         </Card>
     );
@@ -983,26 +1013,55 @@ function CombatantRow({
     );
 }
 
+function visibilityLabel(
+    t: ReturnType<typeof useTranslations<"play">>,
+    visibility: PlayRoll["visibility"]
+): string {
+    if (visibility === "private") return t("visibilityPrivate");
+    if (visibility === "gm") return t("visibilityGm");
+    return t("visibilityParty");
+}
+
 function RollList({
     t,
     title,
     rolls,
+    actorName,
 }: {
     t: ReturnType<typeof useTranslations<"play">>;
     title: string;
     rolls: PlayRoll[];
+    actorName: (roll: PlayRoll) => string;
 }) {
     return (
-        <div className="flex flex-col gap-1">
-            <p className="text-sm text-muted-foreground">{title}</p>
+        <div className="flex flex-col gap-2 rounded-md border border-border/70 bg-muted/20 p-3">
+            <p className="text-sm font-medium">{title}</p>
             {rolls.length === 0 ? (
-                <p className="text-sm">{t("feedEmpty")}</p>
+                <p className="text-sm text-muted-foreground">{t("feedEmpty")}</p>
             ) : (
-                <ul className="flex flex-col gap-1 text-sm">
+                <ul className="flex flex-col gap-2 text-sm">
                     {rolls.map((roll) => (
-                        <li key={`${title}:${roll.id}`}>
-                            {roll.label}
-                            {roll.total !== null ? ` · ${roll.total}` : ""}
+                        <li
+                            key={`${title}:${roll.id}`}
+                            className="flex flex-wrap items-baseline justify-between gap-2"
+                        >
+                            <span className="min-w-0">
+                                <span className="font-medium">
+                                    {actorName(roll)}
+                                </span>
+                                <span className="text-muted-foreground">
+                                    {" · "}
+                                    {roll.label}
+                                </span>
+                            </span>
+                            <span className="flex items-center gap-2 tabular-nums">
+                                {roll.total !== null ? (
+                                    <span className="font-semibold">{roll.total}</span>
+                                ) : null}
+                                <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
+                                    {visibilityLabel(t, roll.visibility)}
+                                </span>
+                            </span>
                         </li>
                     ))}
                 </ul>

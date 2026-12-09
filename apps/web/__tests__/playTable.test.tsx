@@ -260,6 +260,7 @@ describe("play table", () => {
                         label: "Perception",
                         total: 14,
                         visibility: "party",
+                        actorId: "user",
                         characterId: "hero",
                         playEncounterId: "enc-1",
                         clientCreatedAt: "2026-12-08T21:02:00Z",
@@ -281,7 +282,12 @@ describe("play table", () => {
         );
         expect(await screen.findByText("Now")).toBeTruthy();
         expect(screen.getAllByText("Goblin").length).toBeGreaterThan(0);
-        expect(screen.getAllByText("Perception · 14").length).toBeGreaterThan(0);
+        expect(
+            screen.getAllByText((_, node) => node?.textContent === " · Perception")
+                .length
+        ).toBeGreaterThan(0);
+        expect(screen.getAllByText("14").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("Party").length).toBeGreaterThan(0);
         expect(screen.getByText("You are not in this encounter.")).toBeTruthy();
     });
 });
