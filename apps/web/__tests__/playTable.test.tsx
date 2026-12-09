@@ -521,77 +521,6 @@ describe("play table", () => {
             "hero"
         );
     });
-});
-
-describe("roll stamp", () => {
-    afterEach(() => {
-        setActivePlayStamp(null);
-    });
-
-    it("stamps an open sitting onto a roll and leaves solo rolls alone", () => {
-        act(() => {
-            const plain = useCharacterStore.getState().recordRollLog({
-                characterId: null,
-                rollKind: "check",
-                label: "Plain",
-                payload: { dice: [], total: 3 },
-            });
-            expect(plain.playSessionId ?? null).toBeNull();
-        });
-
-        setActivePlayStamp({
-            campaignId: "camp",
-            rosterSessionId: "roster",
-            playSessionId: "play-1",
-            playEncounterId: "enc-1",
-        });
-        const stamped = useCharacterStore.getState().recordRollLog({
-            characterId: null,
-            rollKind: "check",
-            label: "Stamped",
-            payload: { dice: [], total: 9 },
-        });
-        expect(stamped.campaignId).toBe("camp");
-        expect(stamped.sessionId).toBe("roster");
-        expect(stamped.playSessionId).toBe("play-1");
-        expect(stamped.playEncounterId).toBe("enc-1");
-    });
-
-    it("lets an explicit null beat the open sitting, and still stamps omitted fields", () => {
-        setActivePlayStamp({
-            campaignId: "camp",
-            rosterSessionId: "roster",
-            playSessionId: "play-1",
-            playEncounterId: "enc-1",
-        });
-
-        const cleared = useCharacterStore.getState().recordRollLog({
-            characterId: null,
-            rollKind: "check",
-            label: "Cleared",
-            payload: { dice: [], total: 1 },
-            campaignId: null,
-            sessionId: null,
-            playSessionId: null,
-            playEncounterId: null,
-        });
-        expect(cleared.campaignId).toBeNull();
-        expect(cleared.sessionId).toBeNull();
-        expect(cleared.playSessionId).toBeNull();
-        expect(cleared.playEncounterId).toBeNull();
-
-        const mixed = useCharacterStore.getState().recordRollLog({
-            characterId: null,
-            rollKind: "check",
-            label: "Mixed",
-            payload: { dice: [], total: 2 },
-            playSessionId: "play-explicit",
-        });
-        expect(mixed.campaignId).toBe("camp");
-        expect(mixed.sessionId).toBe("roster");
-        expect(mixed.playSessionId).toBe("play-explicit");
-        expect(mixed.playEncounterId).toBe("enc-1");
-    });
 
     it("closes an open session without open encounters", async () => {
         const user = userEvent.setup();
@@ -695,5 +624,199 @@ describe("roll stamp", () => {
         await waitFor(() => {
             expect(api.closePlayEncounter).toHaveBeenCalledWith("enc-1");
         });
+    });
+
+    it("lets the guide apply a long rest to selected seats", async () => {
+        const user = userEvent.setup();
+        const openSession = {
+            id: "play-1",
+            campaignId: "camp",
+            name: "Harbor night",
+            playedOn: "2026-12-08",
+            status: "open" as const,
+            openedAt: "2026-12-08T20:00:00Z",
+            closedAt: null,
+        };
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession,
+                sessions: [openSession],
+            })
+        );
+
+        const applyRest = jest.fn();
+        const realApplyRest = useCharacterStore.getState().applyRest;
+        act(() => {
+            useCharacterStore.getState().addCharacter(
+                {
+                    name: "Hero",
+                    ac: 12,
+                    attributes: [
+                        { name: "strength", value: 10 },
+                        { name: "dexterity", value: 10 },
+                        { name: "constitution", value: 14 },
+                        { name: "intelligence", value: 10 },
+                        { name: "wisdom", value: 10 },
+                        { name: "charisma", value: 10 },
+                    ],
+                    characterClass: "fighter",
+                    level: 1,
+                },
+                "player",
+                "dnd"
+            );
+        });
+        const hero = useCharacterStore
+            .getState()
+            .characters.find((character) => character.name === "Hero");
+        if (!hero) throw new Error("missing hero");
+        act(() => {
+            useCharacterStore.setState({
+                characters: [],
+                tableCharacters: [hero],
+                characterOwners: { [hero.id]: "other-user" },
+                characterEventHistory: {},
+                applyRest: ((id, kind) => {
+                    applyRest(id, kind);
+                    realApplyRest(id, kind);
+                }) as typeof realApplyRest,
+            });
+            // Damage first so long rest is not a no-op projection.
+            useCharacterStore.getState().applyVitalityChange(hero.id, {
+                type: "damage",
+                amount: 3,
+            });
+        });
+
+        try {
+            render(
+                <NextIntlClientProvider locale="en" messages={enMessages}>
+                    <PlayTable
+                        campaignId="camp"
+                        systemKey="dnd"
+                        rosterSessionId="roster"
+                        canRunTable={true}
+                        selfUserId="user"
+                        selfCharacterIds={[]}
+                        rosterSeats={[
+                            { characterId: hero.id, label: "Hero seat" },
+                        ]}
+                    />
+                </NextIntlClientProvider>
+            );
+            expect(await screen.findByText("Party rest")).toBeTruthy();
+            await user.click(
+                screen.getByRole("button", { name: "Select all" })
+            );
+            await user.click(screen.getByRole("button", { name: "Long rest" }));
+
+            await waitFor(() => {
+                expect(applyRest).toHaveBeenCalledWith(hero.id, "long_rest");
+            });
+            expect(
+                (
+                    useCharacterStore.getState().characterEventHistory[
+                        hero.id
+                    ] ?? []
+                ).some((event) => event.type === "REST_APPLIED")
+            ).toBe(true);
+        } finally {
+            act(() => {
+                useCharacterStore.setState({ applyRest: realApplyRest });
+            });
+        }
+    });
+
+    it("hides the party rest panel from players", async () => {
+        const openSession = {
+            id: "play-1",
+            campaignId: "camp",
+            name: "Harbor night",
+            playedOn: "2026-12-08",
+            status: "open" as const,
+            openedAt: "2026-12-08T20:00:00Z",
+            closedAt: null,
+        };
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession,
+                sessions: [openSession],
+            })
+        );
+
+        renderTable(false);
+        expect(await screen.findByText(/Harbor night/)).toBeTruthy();
+        expect(screen.queryByText("Party rest")).toBeNull();
+    });
+});
+
+describe("roll stamp", () => {
+    afterEach(() => {
+        setActivePlayStamp(null);
+    });
+
+    it("stamps an open sitting onto a roll and leaves solo rolls alone", () => {
+        act(() => {
+            const plain = useCharacterStore.getState().recordRollLog({
+                characterId: null,
+                rollKind: "check",
+                label: "Plain",
+                payload: { dice: [], total: 3 },
+            });
+            expect(plain.playSessionId ?? null).toBeNull();
+        });
+
+        setActivePlayStamp({
+            campaignId: "camp",
+            rosterSessionId: "roster",
+            playSessionId: "play-1",
+            playEncounterId: "enc-1",
+        });
+        const stamped = useCharacterStore.getState().recordRollLog({
+            characterId: null,
+            rollKind: "check",
+            label: "Stamped",
+            payload: { dice: [], total: 9 },
+        });
+        expect(stamped.campaignId).toBe("camp");
+        expect(stamped.sessionId).toBe("roster");
+        expect(stamped.playSessionId).toBe("play-1");
+        expect(stamped.playEncounterId).toBe("enc-1");
+    });
+
+    it("lets an explicit null beat the open sitting, and still stamps omitted fields", () => {
+        setActivePlayStamp({
+            campaignId: "camp",
+            rosterSessionId: "roster",
+            playSessionId: "play-1",
+            playEncounterId: "enc-1",
+        });
+
+        const cleared = useCharacterStore.getState().recordRollLog({
+            characterId: null,
+            rollKind: "check",
+            label: "Cleared",
+            payload: { dice: [], total: 1 },
+            campaignId: null,
+            sessionId: null,
+            playSessionId: null,
+            playEncounterId: null,
+        });
+        expect(cleared.campaignId).toBeNull();
+        expect(cleared.sessionId).toBeNull();
+        expect(cleared.playSessionId).toBeNull();
+        expect(cleared.playEncounterId).toBeNull();
+
+        const mixed = useCharacterStore.getState().recordRollLog({
+            characterId: null,
+            rollKind: "check",
+            label: "Mixed",
+            payload: { dice: [], total: 2 },
+            playSessionId: "play-explicit",
+        });
+        expect(mixed.campaignId).toBe("camp");
+        expect(mixed.sessionId).toBe("roster");
+        expect(mixed.playSessionId).toBe("play-explicit");
+        expect(mixed.playEncounterId).toBe("enc-1");
     });
 });

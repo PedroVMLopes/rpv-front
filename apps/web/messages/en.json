@@ -259,7 +259,13 @@
     "errorCharacterInOpenEncounter": "That character is already in another open encounter.",
     "errorSessionAlreadyOpen": "A session is already open.",
     "errorSessionNotOpen": "No session is open.",
-    "errorEncounterNotFound": "That encounter was not found."
+    "errorEncounterNotFound": "That encounter was not found.",
+    "guideRestTitle": "Party rest",
+    "guideRestHint": "Apply a rest to selected seats. Hit dice are still spent on each character sheet.",
+    "guideRestSelectAll": "Select all",
+    "guideRestSelectNone": "Select none",
+    "guideRestShort": "Short rest",
+    "guideRestLong": "Long rest"
   },
   "syncBadge": {
     "guest": "Local · No account",
