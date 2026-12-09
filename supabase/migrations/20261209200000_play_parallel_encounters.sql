@@ -3,8 +3,18 @@
 -- Drop the one-open-encounter index; snapshot only free seats; block add across
 -- opens; add move_encounter_participant.
 --
--- Concurrency: mutations lock the play_sessions row FOR UPDATE, and a BEFORE
--- INSERT trigger rejects a second open-encounter seat for the same character.
+-- Concurrency / invariants:
+-- - open / add / move lock the play_sessions row FOR UPDATE so seat mutations
+--   for one sitting are serialized. Any future writer that inserts into
+--   play_encounter_participants (or reopens an encounter) MUST take the same
+--   session lock before checking membership.
+-- - BEFORE INSERT trigger play_encounter_participants_one_open rejects a second
+--   open-encounter seat for the same character on the sitting.
+-- - There is no reopen path today: encounters only go open → closed via
+--   close_play_encounter / close_play_session (table is SELECT-only for
+--   authenticated; no UPDATE RPC sets status back to open). If reopen is
+--   added later, re-validate participants (or extend the trigger) under the
+--   same session lock — INSERT alone would not catch a closed→open flip.
 -- ============================================================================
 
 drop index if exists public.play_encounters_one_open_idx;
@@ -46,7 +56,7 @@ end;
 $$;
 
 comment on function public.play_enforce_one_open_participation() is
-  'BEFORE INSERT guard: a character cannot join a second open encounter on the same sitting.';
+  'BEFORE INSERT guard: a character cannot join a second open encounter on the same sitting. Pair with play_sessions FOR UPDATE in writers. No encounter-reopen RPC exists yet; a future closed→open path must re-check seats under that lock.';
 
 revoke all on function public.play_enforce_one_open_participation()
   from public, anon, authenticated;
