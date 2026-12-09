@@ -365,6 +365,8 @@ Web tests are the primary integration coverage for the character pipeline.
   **shelf** UI, and a **session queue** (plan items + “run” / “create and run”)
   on the open sitting; closing a bridged scene appends the member-visible
   **run log**. Shelf/plan remain guide-only; community publish/explore UI is
-  not wired yet (`visibility` / `origin` reserved). See
-  `docs/SUPABASE_SETUP.md` for migration inventory (F1–F5); no further schema
-  expected for polish-only follow-ups.
+  not wired yet (`visibility` / `origin` reserved). Guides can apply party
+  rest from the table, see seat presence / connection status, refresh the
+  snapshot, confirm destructive actions, restore soft-removed combatants, and
+  reopen a closed sitting (without auto-reopening scenes) or a closed scene on
+  an open sitting. See `docs/SUPABASE_SETUP.md` for migration inventory.

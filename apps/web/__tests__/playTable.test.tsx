@@ -15,8 +15,10 @@ jest.mock("../lib/play/api", () => ({
     loadPlayTable: jest.fn(),
     openPlaySession: jest.fn(),
     closePlaySession: jest.fn(),
+    reopenPlaySession: jest.fn(),
     openPlayEncounter: jest.fn(),
     closePlayEncounter: jest.fn(),
+    reopenPlayEncounter: jest.fn(),
     appendPlaySessionRunLog: jest.fn(),
     setPlaySessionPlan: jest.fn(),
     runPlanItem: jest.fn(),
@@ -33,6 +35,7 @@ jest.mock("../lib/play/api", () => ({
     setCombatantNote: jest.fn(),
     defeatEncounterCombatant: jest.fn(),
     removeEncounterCombatant: jest.fn(),
+    restoreEncounterCombatant: jest.fn(),
     setEncounterOrder: jest.fn(),
     setEncounterCombatantSecrets: jest.fn(),
     setEncounterInitiative: jest.fn(),
@@ -61,11 +64,14 @@ const api = jest.requireMock("../lib/play/api") as {
     loadPlayTable: jest.Mock;
     openPlaySession: jest.Mock;
     closePlaySession: jest.Mock;
+    reopenPlaySession: jest.Mock;
     closePlayEncounter: jest.Mock;
+    reopenPlayEncounter: jest.Mock;
     openPlayEncounter: jest.Mock;
     moveEncounterParticipant: jest.Mock;
     startEncounterTurns: jest.Mock;
     addEncounterCombatant: jest.Mock;
+    restoreEncounterCombatant: jest.Mock;
 };
 
 function bridgeEncounter(
@@ -147,9 +153,13 @@ describe("play table", () => {
         api.openPlaySession.mockReset();
         api.closePlaySession.mockReset();
         api.closePlayEncounter.mockReset();
+        api.reopenPlayEncounter.mockReset();
+        api.reopenPlaySession.mockReset();
         api.addEncounterCombatant.mockReset();
+        api.restoreEncounterCombatant.mockReset();
         api.startEncounterTurns.mockReset();
         subscribePlayTable.mockReset();
+        window.confirm = jest.fn(() => true);
         subscribePlayTable.mockImplementation(
             (opts: { onStatusChange?: (status: string) => void }) => {
                 opts.onStatusChange?.("connected");
@@ -807,6 +817,82 @@ describe("play table", () => {
         expect(
             await screen.findByText(/Table connection error/i)
         ).toBeTruthy();
+    });
+
+    it("reopens a closed session and restores a removed combatant", async () => {
+        const user = userEvent.setup();
+        const closedSession = {
+            id: "play-1",
+            campaignId: "camp",
+            name: "Harbor night",
+            playedOn: "2026-12-08",
+            status: "closed" as const,
+            openedAt: "2026-12-08T20:00:00Z",
+            closedAt: "2026-12-08T23:00:00Z",
+        };
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                sessions: [closedSession],
+            })
+        );
+        api.reopenPlaySession.mockResolvedValue(undefined);
+
+        renderTable(true);
+        expect(await screen.findByText(/Harbor night/)).toBeTruthy();
+        await user.click(
+            screen.getByRole("button", { name: "Reopen session" })
+        );
+        await waitFor(() => {
+            expect(api.reopenPlaySession).toHaveBeenCalledWith("play-1");
+        });
+
+        const openSession = {
+            ...closedSession,
+            status: "open" as const,
+            closedAt: null,
+        };
+        const openEncounter = {
+            id: "enc-1",
+            playSessionId: "play-1",
+            campaignId: "camp",
+            name: "Gate",
+            kind: "combat" as const,
+            status: "open" as const,
+            turnState: "setup" as const,
+            turnIndex: null,
+            combatantSecrets: false,
+            openedAt: "2026-12-08T21:00:00Z",
+            closedAt: null,
+        };
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession,
+                sessions: [openSession],
+                openEncounter,
+                openEncounters: [openEncounter],
+                encounters: [openEncounter],
+                combatants: [
+                    {
+                        id: "foe-1",
+                        name: "Goblin",
+                        hp: 7,
+                        maxHp: 7,
+                        note: null,
+                        status: "removed",
+                        initiative: null,
+                        createdAt: "2026-12-08T21:05:00Z",
+                    },
+                ],
+            })
+        );
+        api.restoreEncounterCombatant.mockResolvedValue(undefined);
+
+        renderTable(true);
+        expect(await screen.findByText("Removed enemies")).toBeTruthy();
+        await user.click(screen.getByRole("button", { name: "Restore" }));
+        await waitFor(() => {
+            expect(api.restoreEncounterCombatant).toHaveBeenCalledWith("foe-1");
+        });
     });
 });
 

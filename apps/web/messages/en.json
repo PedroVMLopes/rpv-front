@@ -272,7 +272,15 @@
     "connectionError": "Table connection error — try refreshing",
     "connectionClosed": "Table connection closed — refresh to catch up",
     "seatPresent": "Here",
-    "seatAway": "Away"
+    "seatAway": "Away",
+    "closeEncounterConfirm": "Close this encounter?",
+    "removeParticipantConfirm": "Remove this character from the encounter?",
+    "defeatCombatantConfirm": "Mark this enemy defeated?",
+    "removeCombatantConfirm": "Remove this enemy from the encounter?",
+    "restoreCombatant": "Restore",
+    "removedCombatants": "Removed enemies",
+    "reopenEncounter": "Reopen encounter",
+    "reopenSession": "Reopen session"
   },
   "syncBadge": {
     "guest": "Local · No account",
