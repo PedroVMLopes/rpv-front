@@ -179,4 +179,90 @@ describe("session agenda", () => {
             expect(onRanEncounter).toHaveBeenCalledWith("enc-new");
         });
     });
+
+    it("reorders and removes queued items", async () => {
+        const user = userEvent.setup();
+        playApi.setPlaySessionPlan.mockResolvedValue(undefined);
+        const { onRefresh } = renderAgenda({
+            planItems: [
+                planItem({
+                    id: "plan-1",
+                    campaignEncounterId: "shelf-1",
+                    name: "Gate",
+                    position: 0,
+                }),
+                planItem({
+                    id: "plan-2",
+                    campaignEncounterId: "shelf-2",
+                    name: "Dock",
+                    position: 1,
+                }),
+            ],
+        });
+
+        const moveUpButtons = screen.getAllByRole("button", {
+            name: "Move up",
+        });
+        await user.click(moveUpButtons[1]!);
+
+        await waitFor(() => {
+            expect(playApi.setPlaySessionPlan).toHaveBeenCalledWith("play-1", [
+                {
+                    campaignEncounterId: "shelf-2",
+                    campaignArcId: null,
+                },
+                {
+                    campaignEncounterId: "shelf-1",
+                    campaignArcId: null,
+                },
+            ]);
+            expect(onRefresh).toHaveBeenCalled();
+        });
+
+        playApi.setPlaySessionPlan.mockClear();
+        onRefresh.mockClear();
+
+        await user.click(screen.getAllByRole("button", { name: "Remove" })[0]!);
+
+        await waitFor(() => {
+            expect(playApi.setPlaySessionPlan).toHaveBeenCalledWith("play-1", [
+                {
+                    campaignEncounterId: "shelf-2",
+                    campaignArcId: null,
+                },
+            ]);
+        });
+    });
+
+    it("shows an empty shelf-add state when nothing remains to queue", async () => {
+        shelfApi.loadCampaignShelf.mockResolvedValue({
+            encounters: [
+                {
+                    id: "shelf-1",
+                    campaignId: "camp",
+                    name: "Gate",
+                    kind: "combat",
+                    summary: null,
+                    systemKey: "dnd",
+                },
+            ],
+            arcs: [],
+            members: [],
+        });
+
+        renderAgenda({
+            planItems: [
+                planItem({
+                    id: "plan-1",
+                    campaignEncounterId: "shelf-1",
+                    name: "Gate",
+                }),
+            ],
+        });
+
+        expect(
+            await screen.findByText(/No shelf encounters left to queue/i)
+        ).toBeTruthy();
+        expect(document.getElementById("plan-add-shelf")).toBeNull();
+    });
 });
