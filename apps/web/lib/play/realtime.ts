@@ -3,12 +3,16 @@ import {
     getSupabaseBrowserClient,
     type SupabaseBrowserClient,
 } from "@/lib/supabase/client";
+import type { RealtimeConnectionStatus } from "@/lib/supabase/realtimeSession";
+
+export type { RealtimeConnectionStatus };
 
 export type PlaySubscription = {
     campaignId: string;
     playSessionId: string | null;
     encounterId: string | null;
     onChange: () => void;
+    onStatusChange?: (status: RealtimeConnectionStatus) => void;
     client?: SupabaseBrowserClient;
     /** Coalesce bursty postgres_changes into one refresh. Default 150ms. */
     debounceMs?: number;
@@ -28,6 +32,10 @@ export function subscribePlayTable(options: PlaySubscription): {
     let channel: RealtimeChannel = supabase.channel(
         `rpv:play:${options.campaignId}:${options.playSessionId ?? "none"}:${options.encounterId ?? "none"}`
     );
+
+    const emitStatus = (status: RealtimeConnectionStatus) => {
+        if (!disposed) options.onStatusChange?.(status);
+    };
 
     const notify = () => {
         if (disposed) return;
@@ -98,7 +106,17 @@ export function subscribePlayTable(options: PlaySubscription): {
         );
     }
 
-    channel.subscribe();
+    emitStatus("connecting");
+    channel.subscribe((status) => {
+        if (disposed) return;
+        if (status === "SUBSCRIBED") {
+            emitStatus("connected");
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            emitStatus("error");
+        } else if (status === "CLOSED") {
+            emitStatus("closed");
+        }
+    });
 
     return {
         dispose: () => {

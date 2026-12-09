@@ -44,7 +44,10 @@ import {
     startEncounterTurns,
 } from "@/lib/play/api";
 import { withCombatantSuffix } from "@/lib/play/combatantName";
-import { subscribePlayTable } from "@/lib/play/realtime";
+import {
+    subscribePlayTable,
+    type RealtimeConnectionStatus,
+} from "@/lib/play/realtime";
 import type {
     EncounterKind,
     PlayCombatant,
@@ -62,6 +65,16 @@ import {
 } from "@/store/useCharacterStore";
 
 const KINDS: EncounterKind[] = ["combat", "social", "exploration", "other"];
+
+function connectionLabel(
+    t: ReturnType<typeof useTranslations<"play">>,
+    status: RealtimeConnectionStatus
+): string {
+    if (status === "connected") return t("connectionConnected");
+    if (status === "error") return t("connectionError");
+    if (status === "closed") return t("connectionClosed");
+    return t("connectionConnecting");
+}
 
 function todayInputValue(): string {
     const now = new Date();
@@ -96,7 +109,9 @@ type PlayTableProps = {
     selfUserId: string;
     selfCharacterIds: string[];
     /** Characters currently seated at the roster, so the guide can return one. */
-    rosterSeats: { characterId: string; label: string }[];
+    rosterSeats: { characterId: string; label: string; userId?: string }[];
+    /** User ids currently present on the campaign Realtime channel. */
+    presentUserIds?: ReadonlySet<string> | string[];
 };
 
 export default function PlayTable(props: PlayTableProps) {
@@ -109,6 +124,15 @@ export default function PlayTable(props: PlayTableProps) {
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
     const [confirmClose, setConfirmClose] = useState(false);
+    const [connectionStatus, setConnectionStatus] =
+        useState<RealtimeConnectionStatus>("connecting");
+
+    const presentIds = useMemo(() => {
+        if (!props.presentUserIds) return new Set<string>();
+        return props.presentUserIds instanceof Set
+            ? props.presentUserIds
+            : new Set(props.presentUserIds);
+    }, [props.presentUserIds]);
 
     const refresh = useCallback(
         async (opts?: { focusEncounterId?: string | null }) => {
@@ -160,6 +184,7 @@ export default function PlayTable(props: PlayTableProps) {
             onChange: () => {
                 refresh().catch((cause) => setError(playError(cause)));
             },
+            onStatusChange: setConnectionStatus,
         }).dispose;
     }, [
         props.campaignId,
@@ -200,6 +225,56 @@ export default function PlayTable(props: PlayTableProps) {
 
     return (
         <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <p
+                    className="text-sm text-muted-foreground"
+                    data-testid="play-connection-status"
+                >
+                    {connectionLabel(t, connectionStatus)}
+                </p>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy === "refresh"}
+                    onClick={() =>
+                        void run("refresh", async () => {
+                            await refresh();
+                        })
+                    }
+                >
+                    {t("refreshTable")}
+                </Button>
+            </div>
+
+            {props.rosterSeats.some((seat) => seat.userId) ? (
+                <ul className="flex flex-wrap gap-3 text-sm">
+                    {props.rosterSeats.map((seat) => {
+                        const here = seat.userId
+                            ? presentIds.has(seat.userId)
+                            : false;
+                        return (
+                            <li
+                                key={`${seat.userId ?? "seat"}:${seat.characterId}`}
+                                className="flex items-center gap-2"
+                            >
+                                <span
+                                    className={
+                                        here
+                                            ? "size-2.5 rounded-full bg-emerald-500"
+                                            : "size-2.5 rounded-full bg-muted-foreground/40"
+                                    }
+                                    aria-label={
+                                        here ? t("seatPresent") : t("seatAway")
+                                    }
+                                />
+                                <span>{seat.label}</span>
+                            </li>
+                        );
+                    })}
+                </ul>
+            ) : null}
+
             <SessionCard
                 t={t}
                 locale={locale}

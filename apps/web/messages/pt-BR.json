@@ -265,7 +265,14 @@
     "guideRestSelectAll": "Selecionar todos",
     "guideRestSelectNone": "Limpar seleção",
     "guideRestShort": "Descanso curto",
-    "guideRestLong": "Descanso longo"
+    "guideRestLong": "Descanso longo",
+    "refreshTable": "Atualizar mesa",
+    "connectionConnecting": "Conectando à mesa…",
+    "connectionConnected": "Mesa ao vivo conectada",
+    "connectionError": "Erro de conexão da mesa — tente atualizar",
+    "connectionClosed": "Conexão da mesa fechada — atualize para sincronizar",
+    "seatPresent": "Presente",
+    "seatAway": "Ausente"
   },
   "syncBadge": {
     "guest": "Local · Sem conta",

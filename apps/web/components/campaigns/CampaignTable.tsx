@@ -244,9 +244,16 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
                 }
                 rosterSeats={detail.seats.flatMap((seat) =>
                     seat.characterId
-                        ? [{ characterId: seat.characterId, label: seat.displayName }]
+                        ? [
+                              {
+                                  characterId: seat.characterId,
+                                  label: seat.displayName,
+                                  userId: seat.userId,
+                              },
+                          ]
                         : []
                 )}
+                presentUserIds={presentIds}
             />
 
             {canRunTable ? (
