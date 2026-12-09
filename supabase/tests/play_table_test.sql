@@ -5,7 +5,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(51);
+select plan(52);
 
 insert into auth.users (id, email) values
   ('d2000000-0000-0000-0000-000000000001', 'play_owner@test.com'),
@@ -49,6 +49,15 @@ select ok(
     'anon', 'public.open_play_session(uuid, text, date)', 'execute'
   ),
   'anon has no EXECUTE on open_play_session'
+);
+select ok(
+  exists (
+    select 1
+      from pg_trigger
+     where tgname = 'play_encounter_participants_one_open'
+       and not tgisinternal
+  ),
+  'play_encounter_participants_one_open trigger is present'
 );
 
 set local role authenticated;

@@ -2,9 +2,62 @@
 -- Parallel open encounters in one sitting (party split).
 -- Drop the one-open-encounter index; snapshot only free seats; block add across
 -- opens; add move_encounter_participant.
+--
+-- Concurrency: mutations lock the play_sessions row FOR UPDATE, and a BEFORE
+-- INSERT trigger rejects a second open-encounter seat for the same character.
 -- ============================================================================
 
 drop index if exists public.play_encounters_one_open_idx;
+
+-- ---------------------------------------------------------------------------
+-- Enforce: a character sits in at most one *open* encounter per sitting.
+-- ---------------------------------------------------------------------------
+create or replace function public.play_enforce_one_open_participation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_session uuid;
+begin
+  select e.play_session_id into v_session
+    from public.play_encounters e
+   where e.id = new.play_encounter_id;
+
+  if v_session is null then
+    raise exception 'encounter not found' using errcode = 'P0002';
+  end if;
+
+  if exists (
+    select 1
+      from public.play_encounter_participants pep
+      join public.play_encounters pe on pe.id = pep.play_encounter_id
+     where pep.character_id = new.character_id
+       and pe.play_session_id = v_session
+       and pe.status = 'open'
+       and pe.id <> new.play_encounter_id
+  ) then
+    raise exception 'character is already in an open encounter' using errcode = '23505';
+  end if;
+
+  return new;
+end;
+$$;
+
+comment on function public.play_enforce_one_open_participation() is
+  'BEFORE INSERT guard: a character cannot join a second open encounter on the same sitting.';
+
+revoke all on function public.play_enforce_one_open_participation()
+  from public, anon, authenticated;
+
+drop trigger if exists play_encounter_participants_one_open
+  on public.play_encounter_participants;
+
+create trigger play_encounter_participants_one_open
+  before insert on public.play_encounter_participants
+  for each row
+  execute function public.play_enforce_one_open_participation();
 
 create or replace function public.open_play_encounter(
   p_play_session_id uuid,
@@ -29,9 +82,11 @@ begin
     raise exception 'invalid input: play session id is required' using errcode = '22023';
   end if;
 
+  -- Serialize open/add/move for this sitting against concurrent snapshots.
   select * into v_session
     from public.play_sessions s
-   where s.id = p_play_session_id;
+   where s.id = p_play_session_id
+   for update;
 
   if not found then
     raise exception 'play session not found' using errcode = 'P0002';
@@ -108,6 +163,11 @@ declare
 begin
   v_encounter := public.play_require_open_encounter(p_encounter_id);
 
+  perform 1
+    from public.play_sessions s
+   where s.id = v_encounter.play_session_id
+   for update;
+
   if v_character = '' then
     raise exception 'invalid input: character id is required' using errcode = '22023';
   end if;
@@ -168,6 +228,11 @@ declare
   v_removed integer := 0;
 begin
   v_encounter := public.play_require_open_encounter(p_encounter_id);
+
+  perform 1
+    from public.play_sessions s
+   where s.id = v_encounter.play_session_id
+   for update;
 
   if v_character = '' then
     raise exception 'invalid input: character id is required' using errcode = '22023';

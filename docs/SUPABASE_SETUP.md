@@ -41,7 +41,7 @@ o alvo de sincronização quando o usuário entra numa conta
 | `game_schema_rls_test.sql` | 206 |
 | `realtime_and_solo_bootstrap_test.sql` | 36 |
 | `campaign_roster_test.sql` | 37 |
-| `play_table_test.sql` | 51 |
+| `play_table_test.sql` | 52 |
 
 **O que falta (ações manuais — só você pode fazer):**
 
