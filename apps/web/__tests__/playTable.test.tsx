@@ -173,10 +173,11 @@ describe("play table", () => {
                     status: "open",
                     turnState: "setup",
                     turnIndex: null,
+                    combatantSecrets: false,
                     openedAt: "2026-12-08T21:00:00Z",
                     closedAt: null,
                 },
-                participants: [{ characterId: "hero" }],
+                participants: [{ characterId: "hero", initiative: null }],
                 combatants: [
                     {
                         id: "gob",
@@ -185,6 +186,7 @@ describe("play table", () => {
                         maxHp: 7,
                         note: "hides a knife",
                         status: "up",
+                        initiative: null,
                         createdAt: "2026-12-08T21:01:00Z",
                     },
                 ],
@@ -225,10 +227,11 @@ describe("play table", () => {
                     status: "open",
                     turnState: "running",
                     turnIndex: 0,
+                    combatantSecrets: false,
                     openedAt: "2026-12-08T21:00:00Z",
                     closedAt: null,
                 },
-                participants: [{ characterId: "hero" }],
+                participants: [{ characterId: "hero", initiative: null }],
                 combatants: [
                     {
                         id: "gob",
@@ -237,6 +240,7 @@ describe("play table", () => {
                         maxHp: 7,
                         note: "hides a knife",
                         status: "up",
+                        initiative: null,
                         createdAt: "2026-12-08T21:01:00Z",
                     },
                 ],

@@ -68,6 +68,7 @@ function mapEncounter(row: {
     status: string;
     turn_state: string;
     turn_index: number | null;
+    combatant_secrets?: boolean | null;
     opened_at: string;
     closed_at: string | null;
 }): PlayEncounter {
@@ -80,6 +81,7 @@ function mapEncounter(row: {
         status: row.status === "closed" ? "closed" : "open",
         turnState: row.turn_state === "running" ? "running" : "setup",
         turnIndex: row.turn_index,
+        combatantSecrets: row.combatant_secrets === true,
         openedAt: row.opened_at,
         closedAt: row.closed_at,
     };
@@ -124,7 +126,7 @@ export async function loadPlayTable(
     const { data: encounterRows, error: encounterError } = await client
         .from("play_encounters")
         .select(
-            "id, play_session_id, campaign_id, name, kind, status, turn_state, turn_index, opened_at, closed_at"
+            "id, play_session_id, campaign_id, name, kind, status, turn_state, turn_index, combatant_secrets, opened_at, closed_at"
         )
         .eq("play_session_id", openSession.id)
         .order("opened_at", { ascending: false });
@@ -157,32 +159,41 @@ async function loadParticipants(encounterId: string): Promise<PlayParticipant[]>
     const client = getSupabaseBrowserClient();
     const { data, error } = await client
         .from("play_encounter_participants")
-        .select("character_id")
+        .select("character_id, initiative")
         .eq("play_encounter_id", encounterId);
     if (error) throw new Error(error.message);
-    return (data ?? []).map((row) => ({ characterId: row.character_id }));
+    return (data ?? []).map((row) => ({
+        characterId: row.character_id,
+        initiative:
+            typeof row.initiative === "number" ? row.initiative : null,
+    }));
 }
 
 async function loadCombatants(encounterId: string): Promise<PlayCombatant[]> {
-    const client = getSupabaseBrowserClient();
-    const { data, error } = await client
-        .from("play_encounter_combatants")
-        .select("id, name, hp, max_hp, note, status, created_at")
-        .eq("play_encounter_id", encounterId)
-        .order("created_at", { ascending: true });
-    if (error) throw new Error(error.message);
-    return (data ?? []).map((row) => ({
-        id: row.id,
-        name: row.name,
-        hp: row.hp,
-        maxHp: row.max_hp,
-        note: row.note,
-        status:
-            row.status === "defeated" || row.status === "removed"
-                ? row.status
-                : "up",
-        createdAt: row.created_at,
-    }));
+    const data = await call("list_play_encounter_combatants", {
+        p_encounter_id: encounterId,
+    });
+    if (!Array.isArray(data)) {
+        throw new Error("Unexpected combatant list");
+    }
+    return data.map((raw) => {
+        const row = asRecord(raw as Json);
+        const statusText = text(row.status);
+        return {
+            id: text(row.id),
+            name: text(row.name),
+            hp: typeof row.hp === "number" ? row.hp : null,
+            maxHp: typeof row.max_hp === "number" ? row.max_hp : null,
+            note: typeof row.note === "string" ? row.note : null,
+            status:
+                statusText === "defeated" || statusText === "removed"
+                    ? statusText
+                    : "up",
+            initiative:
+                typeof row.initiative === "number" ? row.initiative : null,
+            createdAt: text(row.created_at),
+        };
+    });
 }
 
 async function loadTurns(encounterId: string): Promise<PlayTurn[]> {
@@ -354,4 +365,32 @@ export async function advanceEncounterTurn(encounterId: string): Promise<void> {
 
 export async function rewindEncounterTurn(encounterId: string): Promise<void> {
     await call("rewind_encounter_turn", { p_encounter_id: encounterId });
+}
+
+export async function setEncounterCombatantSecrets(
+    encounterId: string,
+    secrets: boolean
+): Promise<void> {
+    await call("set_encounter_combatant_secrets", {
+        p_encounter_id: encounterId,
+        p_secrets: secrets,
+    });
+}
+
+export async function setEncounterInitiative(
+    encounterId: string,
+    entries: readonly {
+        kind: "character" | "combatant";
+        id: string;
+        initiative: number | null;
+    }[]
+): Promise<void> {
+    await call("set_encounter_initiative", {
+        p_encounter_id: encounterId,
+        p_entries: entries.map((entry) => ({
+            kind: entry.kind,
+            id: entry.id,
+            initiative: entry.initiative,
+        })),
+    });
 }

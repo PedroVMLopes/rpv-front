@@ -33,6 +33,8 @@ import {
     rewindEncounterTurn,
     setCombatantHp,
     setCombatantNote,
+    setEncounterCombatantSecrets,
+    setEncounterInitiative,
     setEncounterOrder,
     startEncounterTurns,
 } from "@/lib/play/api";
@@ -42,6 +44,7 @@ import type {
     EncounterKind,
     PlayCombatant,
     PlayEncounter,
+    PlayParticipant,
     PlayRoll,
     PlaySession,
     PlayTableSnapshot,
@@ -273,6 +276,47 @@ export default function PlayTable(props: PlayTableProps) {
                             setEncounterOrder(openEncounter.id, entries)
                         );
                     }}
+                    onSecrets={(secrets) => {
+                        if (!openEncounter) return;
+                        void run("secrets", () =>
+                            setEncounterCombatantSecrets(openEncounter.id, secrets)
+                        );
+                    }}
+                    onInitiative={(entries) => {
+                        if (!openEncounter) return;
+                        void run("initiative", () =>
+                            setEncounterInitiative(openEncounter.id, entries)
+                        );
+                    }}
+                    onApplyInitiativeOrder={() => {
+                        if (!openEncounter || !snapshot) return;
+                        const people = snapshot.participants.map((row) => ({
+                            kind: "character" as const,
+                            id: row.characterId,
+                            initiative: row.initiative,
+                        }));
+                        const foes = snapshot.combatants
+                            .filter((foe) => foe.status !== "removed")
+                            .map((foe) => ({
+                                kind: "combatant" as const,
+                                id: foe.id,
+                                initiative: foe.initiative,
+                            }));
+                        const sorted = [...people, ...foes].sort((a, b) => {
+                            const left = a.initiative ?? Number.NEGATIVE_INFINITY;
+                            const right = b.initiative ?? Number.NEGATIVE_INFINITY;
+                            return right - left;
+                        });
+                        void run("order", () =>
+                            setEncounterOrder(
+                                openEncounter.id,
+                                sorted.map((entry) => ({
+                                    kind: entry.kind,
+                                    id: entry.id,
+                                }))
+                            )
+                        );
+                    }}
                     onStart={() => {
                         if (!openEncounter) return;
                         void run("start", () => startEncounterTurns(openEncounter.id));
@@ -432,7 +476,7 @@ function EncounterCard(props: {
     rosterSeats: { characterId: string; label: string }[];
     encounter: PlayEncounter | null;
     past: PlayEncounter[];
-    participants: { characterId: string }[];
+    participants: PlayParticipant[];
     combatants: PlayCombatant[];
     turns: PlayTurn[];
     rolls: PlayRoll[];
@@ -447,6 +491,15 @@ function EncounterCard(props: {
     onDefeat: (combatantId: string) => void;
     onRemoveCombatant: (combatantId: string) => void;
     onOrder: (entries: PlayTurnEntry[]) => void;
+    onSecrets: (secrets: boolean) => void;
+    onInitiative: (
+        entries: {
+            kind: "character" | "combatant";
+            id: string;
+            initiative: number | null;
+        }[]
+    ) => void;
+    onApplyInitiativeOrder: () => void;
     onStart: () => void;
     onAdvance: () => void;
     onRewind: () => void;
@@ -457,6 +510,9 @@ function EncounterCard(props: {
     const [foeName, setFoeName] = useState("");
     const [foeHp, setFoeHp] = useState("10");
     const [foeNote, setFoeNote] = useState("");
+    const [draftInitiative, setDraftInitiative] = useState<Record<string, string>>(
+        {}
+    );
     const characters = useCharacterStore((state) => state.characters);
     const tableCharacters = useCharacterStore((state) => state.tableCharacters);
     const owners = useCharacterStore((state) => state.characterOwners);
@@ -508,6 +564,77 @@ function EncounterCard(props: {
         }
         return t("feedTableActor");
     };
+
+    const initiativeSeed = useMemo(() => {
+        const people = props.participants
+            .map(
+                (row) =>
+                    `character:${row.characterId}=${
+                        row.initiative === null ? "" : String(row.initiative)
+                    }`
+            )
+            .join("|");
+        const foes = visibleFoes
+            .map(
+                (foe) =>
+                    `combatant:${foe.id}=${
+                        foe.initiative === null ? "" : String(foe.initiative)
+                    }`
+            )
+            .join("|");
+        return `${people}||${foes}`;
+    }, [props.participants, visibleFoes]);
+
+    useEffect(() => {
+        const next: Record<string, string> = {};
+        for (const row of props.participants) {
+            next[`character:${row.characterId}`] =
+                row.initiative === null ? "" : String(row.initiative);
+        }
+        for (const foe of visibleFoes) {
+            next[`combatant:${foe.id}`] =
+                foe.initiative === null ? "" : String(foe.initiative);
+        }
+        setDraftInitiative(next);
+        // Seed captures the initiative values we sync from the server.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [initiativeSeed]);
+
+    function saveInitiativeDrafts() {
+        const entries: {
+            kind: "character" | "combatant";
+            id: string;
+            initiative: number | null;
+        }[] = [];
+        for (const row of props.participants) {
+            const raw = draftInitiative[`character:${row.characterId}`] ?? "";
+            const trimmed = raw.trim();
+            entries.push({
+                kind: "character",
+                id: row.characterId,
+                initiative: trimmed === "" ? null : Number(trimmed),
+            });
+        }
+        for (const foe of visibleFoes) {
+            const raw = draftInitiative[`combatant:${foe.id}`] ?? "";
+            const trimmed = raw.trim();
+            entries.push({
+                kind: "combatant",
+                id: foe.id,
+                initiative: trimmed === "" ? null : Number(trimmed),
+            });
+        }
+        if (
+            entries.some(
+                (entry) =>
+                    entry.initiative !== null &&
+                    !Number.isFinite(entry.initiative)
+            )
+        ) {
+            return;
+        }
+        props.onInitiative(entries);
+    }
 
     return (
         <Card>
@@ -581,6 +708,100 @@ function EncounterCard(props: {
 
                         {!canRunTable && seatedOutside.length > 0 ? (
                             <p className="text-sm">{t("notInEncounter")}</p>
+                        ) : null}
+
+                        {canRunTable ? (
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={encounter.combatantSecrets}
+                                    disabled={props.busy === "secrets"}
+                                    onChange={(event) =>
+                                        props.onSecrets(event.target.checked)
+                                    }
+                                />
+                                {t("hideCombatantVitals")}
+                            </label>
+                        ) : null}
+
+                        {canRunTable && encounter.turnState === "setup" ? (
+                            <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+                                <p className="text-sm font-medium">{t("initiativeTitle")}</p>
+                                <ul className="flex flex-col gap-2">
+                                    {props.participants.map((row) => {
+                                        const stored = selectStoredCharacter(
+                                            { characters, tableCharacters },
+                                            row.characterId
+                                        );
+                                        const key = `character:${row.characterId}`;
+                                        return (
+                                            <li
+                                                key={key}
+                                                className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                                            >
+                                                <span>
+                                                    {stored?.name ?? row.characterId}
+                                                </span>
+                                                <Input
+                                                    className="h-8 w-20"
+                                                    inputMode="decimal"
+                                                    aria-label={t("initiativeValue")}
+                                                    value={draftInitiative[key] ?? ""}
+                                                    onChange={(event) =>
+                                                        setDraftInitiative((current) => ({
+                                                            ...current,
+                                                            [key]: event.target.value,
+                                                        }))
+                                                    }
+                                                />
+                                            </li>
+                                        );
+                                    })}
+                                    {visibleFoes.map((foe) => {
+                                        const key = `combatant:${foe.id}`;
+                                        return (
+                                            <li
+                                                key={key}
+                                                className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                                            >
+                                                <span className="text-destructive">
+                                                    {foe.name}
+                                                </span>
+                                                <Input
+                                                    className="h-8 w-20"
+                                                    inputMode="decimal"
+                                                    aria-label={t("initiativeValue")}
+                                                    value={draftInitiative[key] ?? ""}
+                                                    onChange={(event) =>
+                                                        setDraftInitiative((current) => ({
+                                                            ...current,
+                                                            [key]: event.target.value,
+                                                        }))
+                                                    }
+                                                />
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        disabled={props.busy === "initiative"}
+                                        onClick={saveInitiativeDrafts}
+                                    >
+                                        {t("saveInitiative")}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={props.busy === "order"}
+                                        onClick={props.onApplyInitiativeOrder}
+                                    >
+                                        {t("applyInitiativeOrder")}
+                                    </Button>
+                                </div>
+                            </div>
                         ) : null}
 
                         {showOrder && encounter.turnState === "running" && acting ? (
@@ -933,13 +1154,15 @@ function CombatantRow({
     onDefeat: (id: string) => void;
     onRemove: (id: string) => void;
 }) {
-    const [hp, setHp] = useState(String(foe.hp));
-    const [note, setNote] = useState(foe.note);
+    const [hp, setHp] = useState(String(foe.hp ?? ""));
+    const [note, setNote] = useState(foe.note ?? "");
 
     useEffect(() => {
-        setHp(String(foe.hp));
-        setNote(foe.note);
+        setHp(String(foe.hp ?? ""));
+        setNote(foe.note ?? "");
     }, [foe.hp, foe.note]);
+
+    const vitalsVisible = foe.hp !== null && foe.maxHp !== null;
 
     return (
         <li
@@ -950,12 +1173,14 @@ function CombatantRow({
             <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-medium text-destructive">{foe.name}</p>
                 <p className="tabular-nums">
-                    {foe.hp} / {foe.maxHp}
-                    {foe.status === "defeated" ? ` · ${t("defeated")}` : ""}
+                    {vitalsVisible ? `${foe.hp} / ${foe.maxHp}` : t(foe.status === "defeated" ? "defeated" : "combatantHidden")}
+                    {vitalsVisible && foe.status === "defeated"
+                        ? ` · ${t("defeated")}`
+                        : ""}
                 </p>
             </div>
-            {foe.note ? <p className="text-sm">{foe.note}</p> : null}
-            {canRunTable ? (
+            {vitalsVisible && foe.note ? <p className="text-sm">{foe.note}</p> : null}
+            {canRunTable && vitalsVisible ? (
                 <div className="flex flex-col gap-2">
                     <label className="flex items-center gap-2 text-sm">
                         {t("combatantHp")}
@@ -969,6 +1194,7 @@ function CombatantRow({
                                 if (
                                     Number.isInteger(next) &&
                                     next >= 0 &&
+                                    foe.maxHp !== null &&
                                     next <= foe.maxHp &&
                                     next !== foe.hp
                                 ) {
@@ -983,7 +1209,7 @@ function CombatantRow({
                             value={note}
                             onChange={(event) => setNote(event.target.value)}
                             onBlur={() => {
-                                if (note !== foe.note) onNote(foe.id, note);
+                                if (note !== (foe.note ?? "")) onNote(foe.id, note);
                             }}
                         />
                     </label>

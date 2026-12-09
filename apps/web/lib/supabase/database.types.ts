@@ -510,6 +510,15 @@ isOneToOne: false
 "set_encounter_order":
 { Args: { "p_encounter_id": string,"p_entries": Json }; Returns: Json
                            },
+"set_encounter_combatant_secrets":
+{ Args: { "p_encounter_id": string,"p_secrets": boolean }; Returns: Json
+                           },
+"set_encounter_initiative":
+{ Args: { "p_encounter_id": string,"p_entries": Json }; Returns: Json
+                           },
+"list_play_encounter_combatants":
+{ Args: { "p_encounter_id": string }; Returns: Json
+                           },
 "start_encounter_turns":
 { Args: { "p_encounter_id": string }; Returns: Json
                            },
