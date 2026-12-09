@@ -19,6 +19,7 @@ import {
     loadCampaign,
     regenerateInvite,
     removeCampaignMember,
+    setCampaignMemberRole,
     setMyCampaignCharacter,
     type CampaignDetail,
     type CampaignSeat,
@@ -115,6 +116,7 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
 
     const mine = detail?.seats.find((seat) => seat.userId === user?.id) ?? null;
     const isOwner = Boolean(user && detail && detail.campaign.ownerId === user.id);
+    const canRunTable = Boolean(isOwner || mine?.role === "gm");
     const candidates = characters.filter(
         (character) =>
             character.type === "player" &&
@@ -175,6 +177,19 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
         }
     }
 
+    async function onSetRole(userId: string, role: "gm" | "player") {
+        setBusy(`role:${userId}`);
+        setError(null);
+        try {
+            await setCampaignMemberRole(campaignId, userId, role);
+            await refresh();
+        } catch (cause) {
+            setError(campaignErrorMessage(cause));
+        } finally {
+            setBusy(null);
+        }
+    }
+
     if (status !== "authenticated") {
         return (
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8">
@@ -220,7 +235,7 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
             <PlayTable
                 campaignId={campaignId}
                 rosterSessionId={detail.sessionId}
-                isOwner={isOwner}
+                canRunTable={canRunTable}
                 selfUserId={user?.id ?? ""}
                 selfCharacterIds={
                     mine?.characterId ? [mine.characterId] : []
@@ -328,17 +343,49 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
                                             </Link>
                                         </Button>
                                     ) : null}
-                                    {isOwner && seat.userId !== user?.id ? (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            disabled={busy === seat.userId}
-                                            onClick={() => onKick(seat.userId)}
-                                        >
-                                            {busy === seat.userId
-                                                ? t("kicking")
-                                                : t("kick")}
-                                        </Button>
+                                    {isOwner &&
+                                    seat.userId !== user?.id &&
+                                    seat.userId !== detail.campaign.ownerId ? (
+                                        <>
+                                            {seat.role === "player" ? (
+                                                <Button
+                                                    type="button"
+                                                    variant="secondary"
+                                                    disabled={busy === `role:${seat.userId}`}
+                                                    onClick={() =>
+                                                        void onSetRole(seat.userId, "gm")
+                                                    }
+                                                >
+                                                    {busy === `role:${seat.userId}`
+                                                        ? t("promoting")
+                                                        : t("makeGuide")}
+                                                </Button>
+                                            ) : null}
+                                            {seat.role === "gm" ? (
+                                                <Button
+                                                    type="button"
+                                                    variant="secondary"
+                                                    disabled={busy === `role:${seat.userId}`}
+                                                    onClick={() =>
+                                                        void onSetRole(seat.userId, "player")
+                                                    }
+                                                >
+                                                    {busy === `role:${seat.userId}`
+                                                        ? t("demoting")
+                                                        : t("makePlayer")}
+                                                </Button>
+                                            ) : null}
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                disabled={busy === seat.userId}
+                                                onClick={() => onKick(seat.userId)}
+                                            >
+                                                {busy === seat.userId
+                                                    ? t("kicking")
+                                                    : t("kick")}
+                                            </Button>
+                                        </>
                                     ) : null}
                                 </CardContent>
                             </Card>

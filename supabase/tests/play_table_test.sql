@@ -5,7 +5,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(39);
 
 insert into auth.users (id, email) values
   ('d2000000-0000-0000-0000-000000000001', 'play_owner@test.com'),
@@ -125,7 +125,7 @@ select throws_ok(
       (select (v ->> 'campaign_id')::uuid from t_bag where k = 'created'),
       'Noite do jogador', current_date)$$,
   '42501',
-  'only the campaign owner may do this',
+  'only a campaign guide may do this',
   'a player cannot open a play session'
 );
 select is(
@@ -435,6 +435,44 @@ select throws_ok(
   'roll campaign does not match the play session',
   'a roll cannot stamp a play session from another campaign'
 );
+select public.set_campaign_member_role(
+  (select (v ->> 'campaign_id')::uuid from t_bag where k = 'created'),
+  'd2000000-0000-0000-0000-000000000002',
+  'gm'
+);
+select is(
+  (select role from public.session_members
+    where session_id = (select (v ->> 'session_id')::uuid from t_bag where k = 'created')
+      and user_id = 'd2000000-0000-0000-0000-000000000002'),
+  'gm',
+  'the owner can promote a seated player to guide'
+);
+reset role;
+
+select public.t_as('d2000000-0000-0000-0000-000000000002');
+set local role authenticated;
+select lives_ok(
+  $$select public.add_encounter_combatant(
+      (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter'),
+      'Co-GM Goblin',
+      7,
+      ''
+    )$$,
+  'a promoted guide can add combatants'
+);
+select throws_ok(
+  $$select public.set_campaign_member_role(
+      (select (v ->> 'campaign_id')::uuid from t_bag where k = 'created'),
+      'd2000000-0000-0000-0000-000000000003',
+      'gm')$$,
+  '42501',
+  'only the campaign owner may do this',
+  'a guide who is not the owner cannot change roles'
+);
+reset role;
+
+select public.t_as('d2000000-0000-0000-0000-000000000001');
+set local role authenticated;
 select public.close_play_encounter(
   (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter')
 );

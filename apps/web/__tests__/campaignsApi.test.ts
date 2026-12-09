@@ -8,6 +8,7 @@ import {
     lookupInvite,
     regenerateInvite,
     removeCampaignMember,
+    setCampaignMemberRole,
     setMyCampaignCharacter,
 } from "../lib/campaigns/api";
 import { resolveDefaultSystemKey } from "../lib/supabase/bootstrapSoloWorkspace";
@@ -349,6 +350,7 @@ describe("campaign RPCs", () => {
         await setMyCampaignCharacter("camp", "c1");
         await leaveCampaign("camp");
         await removeCampaignMember("camp", "p1");
+        await setCampaignMemberRole("camp", "p1", "gm");
 
         expect(rpcCalls).toEqual([
             { name: "regenerate_campaign_invite", args: { p_campaign_id: "camp" } },
@@ -360,6 +362,14 @@ describe("campaign RPCs", () => {
             {
                 name: "remove_campaign_member",
                 args: { p_campaign_id: "camp", p_user_id: "p1" },
+            },
+            {
+                name: "set_campaign_member_role",
+                args: {
+                    p_campaign_id: "camp",
+                    p_user_id: "p1",
+                    p_role: "gm",
+                },
             },
         ]);
     });

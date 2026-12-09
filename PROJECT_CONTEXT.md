@@ -348,9 +348,11 @@ Web tests are the primary integration coverage for the character pipeline.
   `docs/SUPABASE_SETUP.md`), richer conflict resolution beyond note copies, a
   multiplayer table view over Realtime, and moving community content into
   Supabase (`SupabaseContentRepository`).
-- **Playable campaign roster** — a non-solo campaign is a stable roster: the
-  owner creates it, players join with one character of their own through a
-  revocable invite (`/join/<code>`), and the opened sheet is owner, guide
-  (hit points and conditions only), or read-only. The solo workspace stays.
-  Linking a character does not change `characters.campaign_id`. Events,
-  monsters, turn order, and the roll feed are the next slice.
+- **Playable campaign roster + play table** — a non-solo campaign is a stable
+  roster: the owner creates it, players join with one character of their own
+  through a revocable invite (`/join/<code>`), and the opened sheet is owner,
+  guide (hit points and conditions only), or read-only. The solo workspace
+  stays. Linking a character does not change `characters.campaign_id`. Play
+  sittings, encounters, combatants, turn order, and a roll feed are in place.
+  Co-GM: the owner may promote seats to `gm`; owner or any `gm` seat may run
+  the play table. Hosted `db push` of the play_* migrations is still manual.

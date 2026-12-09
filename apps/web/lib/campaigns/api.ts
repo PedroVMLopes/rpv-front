@@ -227,3 +227,17 @@ export async function removeCampaignMember(
     });
     if (error) throw new Error(error.message);
 }
+
+export async function setCampaignMemberRole(
+    campaignId: string,
+    userId: string,
+    role: "gm" | "player"
+): Promise<void> {
+    const client = getSupabaseBrowserClient();
+    const { error } = await client.rpc("set_campaign_member_role", {
+        p_campaign_id: campaignId,
+        p_user_id: userId,
+        p_role: role,
+    });
+    if (error) throw new Error(error.message);
+}
