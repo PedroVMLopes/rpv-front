@@ -51,6 +51,7 @@ begin
       from public.session_members sm
       join public.sessions s on s.id = sm.session_id
      where s.campaign_id = p_campaign_id
+       and s.status = 'active'
        and s.deleted_at is null
        and sm.user_id = v_user
        and sm.role = 'gm'
