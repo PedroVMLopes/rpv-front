@@ -694,6 +694,12 @@ isOneToOne: false
 "create_campaign_arc":
 { Args: { "p_campaign_id": string,"p_name": string,"p_system_key": string,"p_summary"?: string | null,"p_payload"?: Json,"p_source_arc_def_id"?: string | null }; Returns: Json
                            },
+"update_campaign_encounter":
+{ Args: { "p_campaign_encounter_id": string,"p_name": string,"p_kind": string,"p_summary"?: string | null }; Returns: Json
+                           },
+"update_campaign_arc":
+{ Args: { "p_campaign_arc_id": string,"p_name": string,"p_summary"?: string | null }; Returns: Json
+                           },
 "set_campaign_arc_members":
 { Args: { "p_campaign_arc_id": string,"p_campaign_encounter_ids": string[] }; Returns: Json
                            },
