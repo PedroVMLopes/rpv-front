@@ -30,7 +30,7 @@ o alvo de sincronização quando o usuário entra numa conta
 | 11 | `20261208120400_play_roll_feed.sql` | Carimbo de `roll_log` na sitting/encontro |
 | 12 | `20261208130000_session_members_character_consent.sql` | Consentimento: owner não senta ficha alheia via DML |
 | 13 | `20261209120000_play_guide_role.sql` | `play_require_guide` + `set_campaign_member_role` (co-GM) |
-| 14 | `20261209130000_play_secrets_initiative.sql` | Segredo de HP/notas + iniciativa + `list_play_encounter_combatants` |
+| 14 | `20261209130000_play_secrets_initiative.sql` | Segredo de HP/notas + iniciativa + `list_play_encounter_combatants` + bump `play_encounters.table_rev` (Realtime sem SELECT em combatants) |
 
 ### Suítes pgTAP (`supabase/tests/`)
 
