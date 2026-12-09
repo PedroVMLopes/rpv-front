@@ -1,7 +1,5 @@
-export default function Encounter() {
-    return (
-        <div>
-            Encounters
-        </div>
-    )
+import { redirect } from "next/navigation";
+
+export default function LegacyEncountersListPage() {
+    redirect("/encounters");
 }

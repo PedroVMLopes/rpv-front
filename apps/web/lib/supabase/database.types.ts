@@ -685,6 +685,18 @@ isOneToOne: false
 "create_arc_def":
 { Args: { "p_name": string,"p_system_key": string,"p_summary"?: string | null,"p_payload"?: Json }; Returns: Json
                            },
+"update_encounter_def":
+{ Args: { "p_encounter_def_id": string,"p_name": string,"p_kind": string,"p_summary"?: string | null }; Returns: Json
+                           },
+"update_arc_def":
+{ Args: { "p_arc_def_id": string,"p_name": string,"p_summary"?: string | null }; Returns: Json
+                           },
+"soft_delete_encounter_def":
+{ Args: { "p_encounter_def_id": string }; Returns: Json
+                           },
+"soft_delete_arc_def":
+{ Args: { "p_arc_def_id": string }; Returns: Json
+                           },
 "set_arc_def_members":
 { Args: { "p_arc_def_id": string,"p_encounter_def_ids": string[] }; Returns: Json
                            },
