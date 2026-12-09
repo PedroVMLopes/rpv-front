@@ -360,5 +360,9 @@ Web tests are the primary integration coverage for the character pipeline.
   A sitting may have **multiple open encounters** (party split); the table UI
   focuses one at a time. A character may sit in **at most one open encounter**;
   guides move seats between opens via `move_encounter_participant`.
-  Hosted `db push` of the play_* migrations is still manual (see
+  Content prep (schema): private **encounter_defs** / **arc_defs**, campaign
+  shelf (`campaign_encounters` / `campaign_arcs` + members/progress), light
+  session plan items, and a member-visible run log. Shelf/plan are guide-only;
+  community publish UI is not wired yet (`visibility` / `origin` reserved).
+  Hosted `db push` of the play_* and arcs-shelf migrations is still manual (see
   `docs/SUPABASE_SETUP.md`).
