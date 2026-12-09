@@ -412,27 +412,32 @@ export function createSupabaseSyncTransport(
         );
     }
 
+    // The stamp guard rejects a sitting or encounter that closed before the
+    // roll reached the server (offline or queued rolls). Those codes are
+    // permanent, so the roll would be dropped: fall back to looser stamps.
+    function rollStampAttempts(
+        entry: RollLogEntry
+    ): Array<{ playSessionId: string | null; playEncounterId: string | null }> {
+        const playSessionId = entry.playSessionId ?? null;
+        const playEncounterId = entry.playEncounterId ?? null;
+        const attempts = [{ playSessionId, playEncounterId }];
+        if (playEncounterId !== null && playSessionId !== null) {
+            attempts.push({ playSessionId, playEncounterId: null });
+        }
+        if (playEncounterId !== null || playSessionId !== null) {
+            attempts.push({ playSessionId: null, playEncounterId: null });
+        }
+        return attempts;
+    }
+
     async function pushRoll(entry: RollLogEntry): Promise<PushRollResult> {
-        const inserted = await client
-            .from("roll_log")
-            .insert({
-                id: entry.id,
-                campaign_id: entry.campaignId,
-                session_id: entry.sessionId,
-                play_session_id: entry.playSessionId ?? null,
-                play_encounter_id: entry.playEncounterId ?? null,
-                character_id: entry.characterId,
-                actor_id: entry.actorId,
-                device_id: entry.deviceId,
-                roll_kind: entry.rollKind,
-                label: entry.label,
-                payload: asJson(entry.payload),
-                rolled_offline: entry.rolledOffline,
-                visibility: entry.visibility,
-                client_created_at: entry.clientCreatedAt,
-            })
-            .select("seq")
-            .single();
+        const attempts = rollStampAttempts(entry);
+        let inserted = await insertRoll(entry, attempts[0]);
+        for (let i = 1; i < attempts.length; i += 1) {
+            const code = inserted.error?.code;
+            if (code !== "22023" && code !== "P0002") break;
+            inserted = await insertRoll(entry, attempts[i]);
+        }
 
         if (!inserted.error) {
             return { status: "applied", seq: Number(inserted.data.seq) };
@@ -457,6 +462,32 @@ export function createSupabaseSyncTransport(
         }
 
         throw toSyncTransportError(inserted.error, inserted.status, "roll_log");
+    }
+
+    function insertRoll(
+        entry: RollLogEntry,
+        stamp: { playSessionId: string | null; playEncounterId: string | null }
+    ) {
+        return client
+            .from("roll_log")
+            .insert({
+                id: entry.id,
+                campaign_id: entry.campaignId,
+                session_id: entry.sessionId,
+                play_session_id: stamp.playSessionId,
+                play_encounter_id: stamp.playEncounterId,
+                character_id: entry.characterId,
+                actor_id: entry.actorId,
+                device_id: entry.deviceId,
+                roll_kind: entry.rollKind,
+                label: entry.label,
+                payload: asJson(entry.payload),
+                rolled_offline: entry.rolledOffline,
+                visibility: entry.visibility,
+                client_created_at: entry.clientCreatedAt,
+            })
+            .select("seq")
+            .single();
     }
 
     /* ---------------------------------------------------------------------- */

@@ -676,6 +676,113 @@ describe("createSupabaseSyncTransport", () => {
             });
         });
 
+        it("keeps a roll whose encounter closed before the push by dropping the encounter stamp", async () => {
+            fake.override = (call) => {
+                if (call.op !== "insert") return undefined;
+                const payload = call.payload as Row;
+                return payload.play_encounter_id !== null
+                    ? {
+                          data: null,
+                          error: {
+                              message: "encounter is not in this play session",
+                              code: "22023",
+                          },
+                          status: 400,
+                      }
+                    : { data: { seq: 42 }, error: null, status: 201 };
+            };
+            const transport = createSupabaseSyncTransport({
+                client: fake.asClient(),
+            });
+
+            await expect(
+                transport.pushRoll(
+                    sampleRoll({ playSessionId: "play-1", playEncounterId: "enc-1" })
+                )
+            ).resolves.toEqual({ status: "applied", seq: 42 });
+            const inserts = fake.callsFor("roll_log", "insert");
+            expect(inserts).toHaveLength(2);
+            expect(inserts[1]?.payload).toMatchObject({
+                play_session_id: "play-1",
+                play_encounter_id: null,
+            });
+        });
+
+        it("keeps a roll whose sitting closed before the push by dropping both stamps", async () => {
+            fake.override = (call) => {
+                if (call.op !== "insert") return undefined;
+                const payload = call.payload as Row;
+                return payload.play_session_id !== null
+                    ? {
+                          data: null,
+                          error: { message: "play session is not open", code: "22023" },
+                          status: 400,
+                      }
+                    : { data: { seq: 43 }, error: null, status: 201 };
+            };
+            const transport = createSupabaseSyncTransport({
+                client: fake.asClient(),
+            });
+
+            await expect(
+                transport.pushRoll(
+                    sampleRoll({ playSessionId: "play-1", playEncounterId: "enc-1" })
+                )
+            ).resolves.toEqual({ status: "applied", seq: 43 });
+            const inserts = fake.callsFor("roll_log", "insert");
+            expect(inserts).toHaveLength(3);
+            expect(inserts[2]?.payload).toMatchObject({
+                play_session_id: null,
+                play_encounter_id: null,
+            });
+        });
+
+        it("still detects a duplicate after the stamp fallback", async () => {
+            fake.tables.roll_log = [{ id: sampleRoll().id, seq: 18 }];
+            fake.override = (call) => {
+                if (call.op !== "insert") return undefined;
+                const payload = call.payload as Row;
+                return payload.play_session_id !== null
+                    ? {
+                          data: null,
+                          error: { message: "play session is not open", code: "22023" },
+                          status: 400,
+                      }
+                    : {
+                          data: null,
+                          error: { message: "duplicate key", code: "23505" },
+                          status: 409,
+                      };
+            };
+            const transport = createSupabaseSyncTransport({
+                client: fake.asClient(),
+            });
+
+            await expect(
+                transport.pushRoll(sampleRoll({ playSessionId: "play-1" }))
+            ).resolves.toEqual({ status: "duplicate", seq: 18 });
+        });
+
+        it("does not retry an unstamped roll rejected with 22023", async () => {
+            fake.override = (call) =>
+                call.op === "insert"
+                    ? {
+                          data: null,
+                          error: { message: "bad input", code: "22023" },
+                          status: 400,
+                      }
+                    : undefined;
+            const transport = createSupabaseSyncTransport({
+                client: fake.asClient(),
+            });
+
+            await expect(transport.pushRoll(sampleRoll())).rejects.toMatchObject({
+                code: "22023",
+                retryable: false,
+            });
+            expect(fake.callsFor("roll_log", "insert")).toHaveLength(1);
+        });
+
         it("treats 23505 as duplicate and reads the existing seq", async () => {
             fake.tables.roll_log = [{ id: sampleRoll().id, seq: 17 }];
             fake.override = (call) =>
