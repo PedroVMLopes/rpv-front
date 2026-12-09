@@ -19,12 +19,20 @@ jest.mock("../lib/play/api", () => ({
     closePlayEncounter: jest.fn(),
     removeEncounterParticipant: jest.fn(),
     addEncounterParticipant: jest.fn(),
+    moveEncounterParticipant: jest.fn(),
+    isCharacterAlreadyInOpenEncounterError: jest.fn(
+        (error: unknown) =>
+            error instanceof Error &&
+            error.message.includes("character is already in an open encounter")
+    ),
     addEncounterCombatant: jest.fn(),
     setCombatantHp: jest.fn(),
     setCombatantNote: jest.fn(),
     defeatEncounterCombatant: jest.fn(),
     removeEncounterCombatant: jest.fn(),
     setEncounterOrder: jest.fn(),
+    setEncounterCombatantSecrets: jest.fn(),
+    setEncounterInitiative: jest.fn(),
     startEncounterTurns: jest.fn(),
     advanceEncounterTurn: jest.fn(),
     rewindEncounterTurn: jest.fn(),
@@ -37,6 +45,8 @@ jest.mock("../lib/play/realtime", () => ({
 const api = jest.requireMock("../lib/play/api") as {
     loadPlayTable: jest.Mock;
     openPlaySession: jest.Mock;
+    openPlayEncounter: jest.Mock;
+    moveEncounterParticipant: jest.Mock;
     startEncounterTurns: jest.Mock;
 };
 
@@ -45,6 +55,7 @@ function snapshot(partial: Partial<PlayTableSnapshot>): PlayTableSnapshot {
         sessions: [],
         openSession: null,
         encounters: [],
+        openEncounters: [],
         openEncounter: null,
         participants: [],
         combatants: [],
@@ -177,6 +188,21 @@ describe("play table", () => {
                     openedAt: "2026-12-08T21:00:00Z",
                     closedAt: null,
                 },
+                openEncounters: [
+                    {
+                        id: "enc-1",
+                        playSessionId: "play-1",
+                        campaignId: "camp",
+                        name: "Gate",
+                        kind: "combat",
+                        status: "open",
+                        turnState: "setup",
+                        turnIndex: null,
+                        combatantSecrets: false,
+                        openedAt: "2026-12-08T21:00:00Z",
+                        closedAt: null,
+                    },
+                ],
                 participants: [{ characterId: "hero", initiative: null }],
                 combatants: [
                     {
@@ -231,6 +257,21 @@ describe("play table", () => {
                     openedAt: "2026-12-08T21:00:00Z",
                     closedAt: null,
                 },
+                openEncounters: [
+                    {
+                        id: "enc-1",
+                        playSessionId: "play-1",
+                        campaignId: "camp",
+                        name: "Gate",
+                        kind: "combat",
+                        status: "open",
+                        turnState: "running",
+                        turnIndex: 0,
+                        combatantSecrets: false,
+                        openedAt: "2026-12-08T21:00:00Z",
+                        closedAt: null,
+                    },
+                ],
                 participants: [{ characterId: "hero", initiative: null }],
                 combatants: [
                     {
@@ -293,6 +334,151 @@ describe("play table", () => {
         expect(screen.getAllByText("14").length).toBeGreaterThan(0);
         expect(screen.getAllByText("Party").length).toBeGreaterThan(0);
         expect(screen.getByText("You are not in this encounter.")).toBeTruthy();
+    });
+
+    it("lets the guide open a second encounter and switch focus", async () => {
+        const gate = {
+            id: "enc-1",
+            playSessionId: "play-1",
+            campaignId: "camp",
+            name: "Gate",
+            kind: "combat" as const,
+            status: "open" as const,
+            turnState: "setup" as const,
+            turnIndex: null,
+            combatantSecrets: true,
+            openedAt: "2026-12-08T21:00:00Z",
+            closedAt: null,
+        };
+        const tower = {
+            ...gate,
+            id: "enc-2",
+            name: "Tower",
+            kind: "exploration" as const,
+            combatantSecrets: false,
+            openedAt: "2026-12-08T22:00:00Z",
+        };
+        const openSession = {
+            id: "play-1",
+            campaignId: "camp",
+            name: "Harbor night",
+            playedOn: "2026-12-08",
+            status: "open" as const,
+            openedAt: "2026-12-08T20:00:00Z",
+            closedAt: null,
+        };
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession,
+                sessions: [openSession],
+                openEncounter: gate,
+                openEncounters: [gate],
+                encounters: [gate],
+                participants: [{ characterId: "hero", initiative: null }],
+            })
+        );
+        api.openPlayEncounter.mockResolvedValue("enc-2");
+        const user = userEvent.setup();
+        renderTable(true);
+        expect(await screen.findByText("Gate")).toBeTruthy();
+        expect(
+            screen.getByRole("button", { name: "Open another encounter" })
+        ).toBeTruthy();
+
+        api.loadPlayTable.mockImplementation(
+            async (
+                _campaignId: string,
+                opts?: { focusEncounterId?: string | null }
+            ) =>
+                snapshot({
+                    openSession,
+                    sessions: [openSession],
+                    openEncounters: [tower, gate],
+                    encounters: [tower, gate],
+                    openEncounter:
+                        opts?.focusEncounterId === "enc-1" ? gate : tower,
+                    participants:
+                        opts?.focusEncounterId === "enc-1"
+                            ? [{ characterId: "hero", initiative: null }]
+                            : [],
+                })
+        );
+
+        await user.type(
+            screen.getByPlaceholderText("North gate"),
+            "Tower"
+        );
+        await user.click(
+            screen.getByRole("button", { name: "Open another encounter" })
+        );
+        expect(api.openPlayEncounter).toHaveBeenCalledWith(
+            "play-1",
+            "Tower",
+            "combat"
+        );
+        expect(await screen.findByRole("tab", { name: /Tower/ })).toBeTruthy();
+        expect(screen.getByRole("tab", { name: /Gate/ })).toBeTruthy();
+
+        await user.click(screen.getByRole("tab", { name: /Gate/ }));
+        await act(async () => {
+            await Promise.resolve();
+        });
+        expect(api.loadPlayTable).toHaveBeenCalledWith("camp", {
+            focusEncounterId: "enc-1",
+        });
+    });
+
+    it("moves a participant to another open encounter after confirm", async () => {
+        const gate = {
+            id: "enc-1",
+            playSessionId: "play-1",
+            campaignId: "camp",
+            name: "Gate",
+            kind: "combat" as const,
+            status: "open" as const,
+            turnState: "setup" as const,
+            turnIndex: null,
+            combatantSecrets: true,
+            openedAt: "2026-12-08T21:00:00Z",
+            closedAt: null,
+        };
+        const tower = {
+            ...gate,
+            id: "enc-2",
+            name: "Tower",
+            kind: "exploration" as const,
+            combatantSecrets: false,
+            openedAt: "2026-12-08T22:00:00Z",
+        };
+        const openSession = {
+            id: "play-1",
+            campaignId: "camp",
+            name: "Harbor night",
+            playedOn: "2026-12-08",
+            status: "open" as const,
+            openedAt: "2026-12-08T20:00:00Z",
+            closedAt: null,
+        };
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession,
+                sessions: [openSession],
+                openEncounter: gate,
+                openEncounters: [tower, gate],
+                encounters: [tower, gate],
+                participants: [{ characterId: "hero", initiative: null }],
+            })
+        );
+        api.moveEncounterParticipant.mockResolvedValue(undefined);
+        window.confirm = jest.fn(() => true);
+        const user = userEvent.setup();
+        renderTable(true);
+        expect(await screen.findByRole("button", { name: "Move" })).toBeTruthy();
+        await user.click(screen.getByRole("button", { name: "Move" }));
+        expect(api.moveEncounterParticipant).toHaveBeenCalledWith(
+            "enc-2",
+            "hero"
+        );
     });
 });
 

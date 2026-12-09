@@ -5,7 +5,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(51);
 
 insert into auth.users (id, email) values
   ('d2000000-0000-0000-0000-000000000001', 'play_owner@test.com'),
@@ -550,6 +550,73 @@ reset role;
 
 select public.t_as('d2000000-0000-0000-0000-000000000001');
 set local role authenticated;
+insert into t_bag (k, v)
+values (
+  'encounter_b',
+  public.open_play_encounter(
+    (select (v ->> 'play_session_id')::uuid from t_bag where k = 'play'),
+    'Torre oeste',
+    'exploration'
+  )
+);
+select isnt(
+  (select v ->> 'play_encounter_id' from t_bag where k = 'encounter_b'),
+  null,
+  'a second open encounter is allowed on the same sitting'
+);
+select is(
+  (select count(*)::integer from public.play_encounter_participants
+    where play_encounter_id = (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter_b')
+      and character_id = 'play-hero'),
+  0,
+  'opening a second encounter does not re-snapshot a character already in another open'
+);
+select is(
+  (select count(*)::integer from public.play_encounter_participants
+    where play_encounter_id = (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter_b')
+      and character_id = 'play-late'),
+  1,
+  'opening a second encounter snapshots a seated character free of other opens'
+);
+select throws_ok(
+  $$select public.add_encounter_participant(
+      (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter_b'),
+      'play-hero')$$,
+  '23505',
+  'character is already in an open encounter',
+  'adding a character already in another open encounter is rejected'
+);
+select public.move_encounter_participant(
+  (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter_b'),
+  'play-hero'
+);
+select is(
+  (select count(*)::integer from public.play_encounter_participants
+    where play_encounter_id = (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter')
+      and character_id = 'play-hero'),
+  0,
+  'moving a character removes them from the previous open encounter'
+);
+select is(
+  (select count(*)::integer from public.play_encounter_participants
+    where play_encounter_id = (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter_b')
+      and character_id = 'play-hero'),
+  1,
+  'moving a character places them in the target open encounter'
+);
+select public.move_encounter_participant(
+  (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter_b'),
+  'play-hero'
+);
+select is(
+  (select count(*)::integer from public.play_encounter_participants pep
+    join public.play_encounters pe on pe.id = pep.play_encounter_id
+   where pep.character_id = 'play-hero'
+     and pe.play_session_id = (select (v ->> 'play_session_id')::uuid from t_bag where k = 'play')
+     and pe.status = 'open'),
+  1,
+  'a character remains in at most one open encounter after a repeat move'
+);
 select public.close_play_encounter(
   (select (v ->> 'play_encounter_id')::uuid from t_bag where k = 'encounter')
 );

@@ -357,5 +357,8 @@ Web tests are the primary integration coverage for the character pipeline.
   Co-GM: the owner may promote seats to `gm`; owner or any `gm` seat may run
   the play table. Combat encounters default to hidden combatant HP/notes for
   non-guides; the guide types initiative and can apply turn order from it.
+  A sitting may have **multiple open encounters** (party split); the table UI
+  focuses one at a time. A character may sit in **at most one open encounter**;
+  guides move seats between opens via `move_encounter_participant`.
   Hosted `db push` of the play_* migrations is still manual (see
   `docs/SUPABASE_SETUP.md`).

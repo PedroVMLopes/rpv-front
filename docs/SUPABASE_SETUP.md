@@ -31,6 +31,7 @@ o alvo de sincronização quando o usuário entra numa conta
 | 12 | `20261208130000_session_members_character_consent.sql` | Consentimento: owner não senta ficha alheia via DML |
 | 13 | `20261209120000_play_guide_role.sql` | `play_require_guide` + `set_campaign_member_role` (co-GM) |
 | 14 | `20261209130000_play_secrets_initiative.sql` | Segredo de HP/notas + iniciativa + `list_play_encounter_combatants` + bump `play_encounters.table_rev` (Realtime sem SELECT em combatants) |
+| 15 | `20261209200000_play_parallel_encounters.sql` | N encontros abertos na mesma sitting (partido); snapshot só de fichas livres; `move_encounter_participant` |
 
 ### Suítes pgTAP (`supabase/tests/`)
 
@@ -40,7 +41,7 @@ o alvo de sincronização quando o usuário entra numa conta
 | `game_schema_rls_test.sql` | 206 |
 | `realtime_and_solo_bootstrap_test.sql` | 36 |
 | `campaign_roster_test.sql` | 37 |
-| `play_table_test.sql` | 44 |
+| `play_table_test.sql` | 51 |
 
 **O que falta (ações manuais — só você pode fazer):**
 
