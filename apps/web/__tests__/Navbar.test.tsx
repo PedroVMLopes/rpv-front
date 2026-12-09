@@ -38,7 +38,7 @@ describe("Navbar", () => {
             "href",
             "/characters"
         );
-        expect(screen.getByRole("link", { name: "Encounters" })).toHaveAttribute(
+        expect(screen.getByRole("link", { name: "Library" })).toHaveAttribute(
             "href",
             "/encounters"
         );
@@ -59,7 +59,7 @@ describe("Navbar", () => {
 
         const charactersLink = screen.getByRole("link", { name: "Characters" });
         expect(charactersLink).toHaveClass("text-primary");
-        expect(screen.getByRole("link", { name: "Encounters" })).not.toHaveClass(
+        expect(screen.getByRole("link", { name: "Library" })).not.toHaveClass(
             "text-primary"
         );
     });
