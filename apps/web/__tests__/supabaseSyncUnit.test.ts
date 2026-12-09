@@ -429,7 +429,7 @@ function sampleEvent(overrides: Partial<GameEvent> = {}): GameEvent {
     } as GameEvent;
 }
 
-function sampleRoll(): RollLogEntry {
+function sampleRoll(overrides: Partial<RollLogEntry> = {}): RollLogEntry {
     return {
         id: "00000000-0000-4000-8000-0000000000bb",
         campaignId: CAMPAIGN_ID,
@@ -443,6 +443,7 @@ function sampleRoll(): RollLogEntry {
         rolledOffline: false,
         visibility: "party",
         clientCreatedAt: T0,
+        ...overrides,
     };
 }
 
@@ -642,6 +643,39 @@ describe("createSupabaseSyncTransport", () => {
             expect(insert.columns).toBe("seq");
         });
 
+        it("writes the play sitting onto the roll and sends null when it is unstamped", async () => {
+            fake.override = (call) =>
+                call.op === "insert"
+                    ? { data: { seq: 41 }, error: null, status: 201 }
+                    : undefined;
+            const transport = createSupabaseSyncTransport({
+                client: fake.asClient(),
+            });
+
+            await transport.pushRoll(
+                sampleRoll({
+                    playSessionId: "play-1",
+                    playEncounterId: "enc-1",
+                })
+            );
+            await transport.pushRoll(
+                sampleRoll({
+                    playSessionId: null,
+                    playEncounterId: null,
+                })
+            );
+
+            const inserts = fake.callsFor("roll_log", "insert");
+            expect(inserts[0]?.payload).toMatchObject({
+                play_session_id: "play-1",
+                play_encounter_id: "enc-1",
+            });
+            expect(inserts[1]?.payload).toMatchObject({
+                play_session_id: null,
+                play_encounter_id: null,
+            });
+        });
+
         it("treats 23505 as duplicate and reads the existing seq", async () => {
             fake.tables.roll_log = [{ id: sampleRoll().id, seq: 17 }];
             fake.override = (call) =>
@@ -738,6 +772,72 @@ describe("createSupabaseSyncTransport", () => {
                 .map((c) => c.filters.find((f) => f.kind === "gt")?.value);
             // A full last page needs one more (empty) round trip.
             expect(rollCursors).toEqual([10, 12]);
+        });
+
+        it("keeps play session and encounter ids when pulling rolls", async () => {
+            fake.tables.roll_log = [
+                {
+                    seq: 4,
+                    id: "00000000-0000-4000-8000-000000000044",
+                    campaign_id: CAMPAIGN_ID,
+                    session_id: SESSION_ID,
+                    play_session_id: "play-1",
+                    play_encounter_id: "enc-1",
+                    character_id: "c1",
+                    actor_id: USER_ID,
+                    device_id: "dev-1",
+                    roll_kind: "check",
+                    label: "Perception",
+                    payload: { dice: [], total: 0 },
+                    rolled_offline: false,
+                    visibility: "gm",
+                    client_created_at: "2026-01-01T00:00:00+00:00",
+                    server_created_at: "2026-01-01T00:00:00+00:00",
+                },
+                {
+                    seq: 5,
+                    id: "00000000-0000-4000-8000-000000000055",
+                    campaign_id: CAMPAIGN_ID,
+                    session_id: SESSION_ID,
+                    play_session_id: null,
+                    play_encounter_id: null,
+                    character_id: null,
+                    actor_id: USER_ID,
+                    device_id: "dev-1",
+                    roll_kind: "check",
+                    label: "Stealth",
+                    payload: { dice: [], total: 8 },
+                    rolled_offline: false,
+                    visibility: "private",
+                    client_created_at: "2026-01-01T00:00:01+00:00",
+                    server_created_at: "2026-01-01T00:00:01+00:00",
+                },
+            ];
+            const transport = createSupabaseSyncTransport({
+                client: fake.asClient(),
+            });
+
+            const result = await transport.pullChangesSince({
+                afterEventSeq: 9,
+                afterRollSeq: 3,
+            });
+
+            expect(result.rolls.map((roll) => ({
+                label: roll.label,
+                playSessionId: roll.playSessionId,
+                playEncounterId: roll.playEncounterId,
+            }))).toEqual([
+                {
+                    label: "Perception",
+                    playSessionId: "play-1",
+                    playEncounterId: "enc-1",
+                },
+                {
+                    label: "Stealth",
+                    playSessionId: null,
+                    playEncounterId: null,
+                },
+            ]);
         });
 
         it("maps event rows back to GameEvents with serverSeq", async () => {
