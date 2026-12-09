@@ -24,6 +24,7 @@ import {
     type CampaignSeat,
 } from "@/lib/campaigns/api";
 import {
+    clearInviteCode,
     readInviteCode,
     rememberInviteCode,
 } from "@/lib/campaigns/inviteMemory";
@@ -153,6 +154,7 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
         setError(null);
         try {
             await leaveCampaign(campaignId);
+            clearInviteCode(campaignId);
             router.push("/campaigns");
         } catch (cause) {
             setError(campaignErrorMessage(cause));
