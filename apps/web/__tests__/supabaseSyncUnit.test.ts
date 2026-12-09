@@ -783,6 +783,181 @@ describe("createSupabaseSyncTransport", () => {
             expect(fake.callsFor("roll_log", "insert")).toHaveLength(1);
         });
 
+        it("keeps a roll whose sitting was deleted (P0002) by dropping the stamp", async () => {
+            fake.override = (call) => {
+                if (call.op !== "insert") return undefined;
+                const payload = call.payload as Row;
+                return payload.play_session_id !== null
+                    ? {
+                          data: null,
+                          error: { message: "play session not found", code: "P0002" },
+                          status: 404,
+                      }
+                    : { data: { seq: 44 }, error: null, status: 201 };
+            };
+            const transport = createSupabaseSyncTransport({
+                client: fake.asClient(),
+            });
+
+            await expect(
+                transport.pushRoll(sampleRoll({ playSessionId: "play-gone" }))
+            ).resolves.toEqual({ status: "applied", seq: 44 });
+            const inserts = fake.callsFor("roll_log", "insert");
+            expect(inserts).toHaveLength(2);
+            expect(inserts[1]?.payload).toMatchObject({
+                play_session_id: null,
+                play_encounter_id: null,
+            });
+        });
+
+        it("retries an encounter-only stamp once, without any stamp", async () => {
+            fake.override = (call) => {
+                if (call.op !== "insert") return undefined;
+                const payload = call.payload as Row;
+                return payload.play_encounter_id !== null
+                    ? {
+                          data: null,
+                          error: {
+                              message: "roll campaign does not match the play session",
+                              code: "22023",
+                          },
+                          status: 400,
+                      }
+                    : { data: { seq: 45 }, error: null, status: 201 };
+            };
+            const transport = createSupabaseSyncTransport({
+                client: fake.asClient(),
+            });
+
+            await expect(
+                transport.pushRoll(sampleRoll({ playEncounterId: "enc-1" }))
+            ).resolves.toEqual({ status: "applied", seq: 45 });
+            const inserts = fake.callsFor("roll_log", "insert");
+            expect(inserts.map((c) => c.payload)).toEqual([
+                expect.objectContaining({
+                    play_session_id: null,
+                    play_encounter_id: "enc-1",
+                }),
+                expect.objectContaining({
+                    play_session_id: null,
+                    play_encounter_id: null,
+                }),
+            ]);
+        });
+
+        it("does not strip stamps when the guard rejects membership (42501)", async () => {
+            fake.override = (call) =>
+                call.op === "insert"
+                    ? {
+                          data: null,
+                          error: {
+                              message: "not a member of this campaign",
+                              code: "42501",
+                          },
+                          status: 403,
+                      }
+                    : undefined;
+            const transport = createSupabaseSyncTransport({
+                client: fake.asClient(),
+            });
+
+            await expect(
+                transport.pushRoll(
+                    sampleRoll({ playSessionId: "play-1", playEncounterId: "enc-1" })
+                )
+            ).rejects.toMatchObject({ code: "42501", retryable: false });
+            expect(fake.callsFor("roll_log", "insert")).toHaveLength(1);
+        });
+
+        it("keeps stamps on a transient failure so the engine retries the stamped roll", async () => {
+            fake.override = (call) =>
+                call.op === "insert"
+                    ? {
+                          data: null,
+                          error: { message: "Failed to fetch", code: "" },
+                          status: 0,
+                      }
+                    : undefined;
+            const transport = createSupabaseSyncTransport({
+                client: fake.asClient(),
+            });
+
+            await expect(
+                transport.pushRoll(
+                    sampleRoll({ playSessionId: "play-1", playEncounterId: "enc-1" })
+                )
+            ).rejects.toMatchObject({ retryable: true });
+            const inserts = fake.callsFor("roll_log", "insert");
+            expect(inserts).toHaveLength(1);
+            expect(inserts[0]?.payload).toMatchObject({
+                play_session_id: "play-1",
+                play_encounter_id: "enc-1",
+            });
+        });
+
+        it("stops the fallback at a transient failure mid-chain", async () => {
+            fake.override = (call) => {
+                if (call.op !== "insert") return undefined;
+                const payload = call.payload as Row;
+                return payload.play_encounter_id !== null
+                    ? {
+                          data: null,
+                          error: {
+                              message: "encounter is not in this play session",
+                              code: "22023",
+                          },
+                          status: 400,
+                      }
+                    : {
+                          data: null,
+                          error: { message: "upstream timeout", code: "" },
+                          status: 503,
+                      };
+            };
+            const transport = createSupabaseSyncTransport({
+                client: fake.asClient(),
+            });
+
+            await expect(
+                transport.pushRoll(
+                    sampleRoll({ playSessionId: "play-1", playEncounterId: "enc-1" })
+                )
+            ).rejects.toMatchObject({ status: 503, retryable: true });
+            const inserts = fake.callsFor("roll_log", "insert");
+            expect(inserts).toHaveLength(2);
+            expect(inserts[1]?.payload).toMatchObject({
+                play_session_id: "play-1",
+                play_encounter_id: null,
+            });
+        });
+
+        it("throws the last guard error when every stamp fallback is rejected", async () => {
+            let attempt = 0;
+            fake.override = (call) => {
+                if (call.op !== "insert") return undefined;
+                attempt += 1;
+                return {
+                    data: null,
+                    error: { message: `rejected #${attempt}`, code: "22023" },
+                    status: 400,
+                };
+            };
+            const transport = createSupabaseSyncTransport({
+                client: fake.asClient(),
+            });
+
+            await expect(
+                transport.pushRoll(
+                    sampleRoll({ playSessionId: "play-1", playEncounterId: "enc-1" })
+                )
+            ).rejects.toMatchObject({
+                code: "22023",
+                retryable: false,
+                message: expect.stringContaining("rejected #3"),
+            });
+            expect(fake.callsFor("roll_log", "insert")).toHaveLength(3);
+        });
+
         it("treats 23505 as duplicate and reads the existing seq", async () => {
             fake.tables.roll_log = [{ id: sampleRoll().id, seq: 17 }];
             fake.override = (call) =>
