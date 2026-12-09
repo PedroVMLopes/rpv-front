@@ -103,7 +103,7 @@ describe("campaign sheet stamp and access", () => {
         });
     });
 
-    it("stamps only the linked character and refuses rest and inventory for a foreign owner", () => {
+    it("stamps only the linked character, allows guide rest, and refuses inventory for a foreign owner", () => {
         const linked = addHero("Linked");
         const solo = addHero("Solo");
         act(() => {
@@ -135,9 +135,11 @@ describe("campaign sheet stamp and access", () => {
         const soloEvents = state.characterEventHistory[solo.id] ?? [];
         expect(linkedEvents.map((event) => event.type)).toEqual([
             "VITALITY_DAMAGE",
+            "REST_APPLIED",
         ]);
         expect(linkedEvents[0]?.sessionId).toBe("sess-1");
         expect(linkedEvents[0]?.campaignId).toBe("camp-1");
+        expect(linkedEvents[1]?.sessionId).toBe("sess-1");
         expect(soloEvents[0]?.sessionId).not.toBe("sess-1");
         const bag =
             state.tableCharacters.find((character) => character.id === linked.id)

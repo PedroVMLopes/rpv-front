@@ -259,7 +259,13 @@
     "errorCharacterInOpenEncounter": "Esse personagem já está em outro encontro aberto.",
     "errorSessionAlreadyOpen": "Já existe uma sessão aberta.",
     "errorSessionNotOpen": "Nenhuma sessão está aberta.",
-    "errorEncounterNotFound": "Esse encontro não foi encontrado."
+    "errorEncounterNotFound": "Esse encontro não foi encontrado.",
+    "guideRestTitle": "Descanso do grupo",
+    "guideRestHint": "Aplica descanso às fichas selecionadas. Dados de vida ainda são gastos na ficha de cada personagem.",
+    "guideRestSelectAll": "Selecionar todos",
+    "guideRestSelectNone": "Limpar seleção",
+    "guideRestShort": "Descanso curto",
+    "guideRestLong": "Descanso longo"
   },
   "syncBadge": {
     "guest": "Local · Sem conta",

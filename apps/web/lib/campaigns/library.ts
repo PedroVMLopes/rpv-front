@@ -51,4 +51,5 @@ export const NON_OWNER_EVENT_TYPES: ReadonlySet<GameEventType> = new Set([
     "TEMP_HP_SET",
     "CONDITION_ADDED",
     "CONDITION_REMOVED",
+    "REST_APPLIED",
 ]);

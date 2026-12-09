@@ -18,6 +18,7 @@ import {
 } from "@/components/characters/PlayerSheet/SheetAccess";
 import { localizeUserFacingError } from "@/lib/campaigns/userFacingError";
 import { setActivePlayStamp } from "@/lib/play/activePlay";
+import GuideRestPanel from "@/components/campaigns/GuideRestPanel";
 import SessionAgenda from "@/components/campaigns/SessionAgenda";
 import {
     addEncounterCombatant,
@@ -251,6 +252,15 @@ export default function PlayTable(props: PlayTableProps) {
                     onRanEncounter={(playEncounterId) => {
                         setFocusedEncounterId(playEncounterId);
                     }}
+                />
+            ) : null}
+
+            {openSession && props.canRunTable ? (
+                <GuideRestPanel
+                    rosterSeats={props.rosterSeats}
+                    busy={busy}
+                    onBusy={setBusy}
+                    onError={(message) => setError(message)}
                 />
             ) : null}
 
