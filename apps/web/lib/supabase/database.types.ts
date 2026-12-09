@@ -670,6 +670,15 @@ isOneToOne: false
 "close_play_encounter":
 { Args: { "p_encounter_id": string }; Returns: Json
                            },
+"reopen_play_encounter":
+{ Args: { "p_encounter_id": string }; Returns: Json
+                           },
+"reopen_play_session":
+{ Args: { "p_play_session_id": string }; Returns: Json
+                           },
+"restore_encounter_combatant":
+{ Args: { "p_combatant_id": string }; Returns: Json
+                           },
 "remove_encounter_participant":
 { Args: { "p_encounter_id": string,"p_character_id": string }; Returns: Json
                            },

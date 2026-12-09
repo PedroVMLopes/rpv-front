@@ -378,6 +378,14 @@ export async function closePlayEncounter(encounterId: string): Promise<void> {
     await call("close_play_encounter", { p_encounter_id: encounterId });
 }
 
+export async function reopenPlayEncounter(encounterId: string): Promise<void> {
+    await call("reopen_play_encounter", { p_encounter_id: encounterId });
+}
+
+export async function reopenPlaySession(playSessionId: string): Promise<void> {
+    await call("reopen_play_session", { p_play_session_id: playSessionId });
+}
+
 async function loadPlanItems(
     playSessionId: string
 ): Promise<PlaySessionPlanItem[]> {
@@ -571,6 +579,12 @@ export async function removeEncounterCombatant(
     combatantId: string
 ): Promise<void> {
     await call("remove_encounter_combatant", { p_combatant_id: combatantId });
+}
+
+export async function restoreEncounterCombatant(
+    combatantId: string
+): Promise<void> {
+    await call("restore_encounter_combatant", { p_combatant_id: combatantId });
 }
 
 export async function setEncounterOrder(

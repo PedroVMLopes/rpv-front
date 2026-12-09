@@ -272,7 +272,15 @@
     "connectionError": "Erro de conexão da mesa — tente atualizar",
     "connectionClosed": "Conexão da mesa fechada — atualize para sincronizar",
     "seatPresent": "Presente",
-    "seatAway": "Ausente"
+    "seatAway": "Ausente",
+    "closeEncounterConfirm": "Fechar este encontro?",
+    "removeParticipantConfirm": "Tirar este personagem do encontro?",
+    "defeatCombatantConfirm": "Marcar este inimigo como derrotado?",
+    "removeCombatantConfirm": "Remover este inimigo do encontro?",
+    "restoreCombatant": "Restaurar",
+    "removedCombatants": "Inimigos removidos",
+    "reopenEncounter": "Reabrir encontro",
+    "reopenSession": "Reabrir sessão"
   },
   "syncBadge": {
     "guest": "Local · Sem conta",

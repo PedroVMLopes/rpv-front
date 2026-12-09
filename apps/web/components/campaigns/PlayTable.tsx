@@ -35,6 +35,9 @@ import {
     openPlaySession,
     removeEncounterCombatant,
     removeEncounterParticipant,
+    reopenPlayEncounter,
+    reopenPlaySession,
+    restoreEncounterCombatant,
     rewindEncounterTurn,
     setCombatantHp,
     setCombatantNote,
@@ -310,6 +313,11 @@ export default function PlayTable(props: PlayTableProps) {
                         )
                     )
                 }
+                onReopen={(playSessionId) =>
+                    void run("reopen-session", () =>
+                        reopenPlaySession(playSessionId)
+                    )
+                }
             />
 
             {openSession ? (
@@ -369,6 +377,9 @@ export default function PlayTable(props: PlayTableProps) {
                     }
                     onClose={() => {
                         if (!openEncounter || !openSession) return;
+                        if (!window.confirm(t("closeEncounterConfirm"))) {
+                            return;
+                        }
                         const bridged = openEncounter;
                         void run("close-encounter", async () => {
                             await closePlayEncounter(bridged.id);
@@ -385,8 +396,18 @@ export default function PlayTable(props: PlayTableProps) {
                             }
                         });
                     }}
+                    onReopenEncounter={(encounterId) =>
+                        void run("reopen-encounter", () =>
+                            reopenPlayEncounter(encounterId).then(
+                                () => encounterId
+                            )
+                        )
+                    }
                     onRemoveParticipant={(characterId) => {
                         if (!openEncounter) return;
+                        if (!window.confirm(t("removeParticipantConfirm"))) {
+                            return;
+                        }
                         void run(`remove:${characterId}`, () =>
                             removeEncounterParticipant(openEncounter.id, characterId)
                         );
@@ -472,14 +493,25 @@ export default function PlayTable(props: PlayTableProps) {
                             setCombatantNote(combatantId, note)
                         )
                     }
-                    onDefeat={(combatantId) =>
+                    onDefeat={(combatantId) => {
+                        if (!window.confirm(t("defeatCombatantConfirm"))) {
+                            return;
+                        }
                         void run(`defeat:${combatantId}`, () =>
                             defeatEncounterCombatant(combatantId)
-                        )
-                    }
-                    onRemoveCombatant={(combatantId) =>
+                        );
+                    }}
+                    onRemoveCombatant={(combatantId) => {
+                        if (!window.confirm(t("removeCombatantConfirm"))) {
+                            return;
+                        }
                         void run(`remove-foe:${combatantId}`, () =>
                             removeEncounterCombatant(combatantId)
+                        );
+                    }}
+                    onRestoreCombatant={(combatantId) =>
+                        void run(`restore-foe:${combatantId}`, () =>
+                            restoreEncounterCombatant(combatantId)
                         )
                     }
                     onOrder={(entries) => {
@@ -568,6 +600,7 @@ function SessionCard({
     onCancelClose,
     onClose,
     onOpen,
+    onReopen,
 }: {
     t: ReturnType<typeof useTranslations<"play">>;
     locale: string;
@@ -581,6 +614,7 @@ function SessionCard({
     onCancelClose: () => void;
     onClose: () => void;
     onOpen: (name: string, playedOn: string) => void;
+    onReopen: (playSessionId: string) => void;
 }) {
     const cancel = useTranslations("common");
     const [name, setName] = useState("");
@@ -677,10 +711,27 @@ function SessionCard({
                 {history.length > 0 ? (
                     <div className="flex flex-col gap-1">
                         <p className="text-sm text-muted-foreground">{t("history")}</p>
-                        <ul className="flex flex-col gap-1 text-sm">
+                        <ul className="flex flex-col gap-2 text-sm">
                             {history.map((session) => (
-                                <li key={session.id}>
-                                    {session.name} · {formatDay(session.playedOn, locale)}
+                                <li
+                                    key={session.id}
+                                    className="flex flex-wrap items-center gap-2"
+                                >
+                                    <span>
+                                        {session.name} ·{" "}
+                                        {formatDay(session.playedOn, locale)}
+                                    </span>
+                                    {canRunTable && !openSession ? (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={busy === "reopen-session"}
+                                            onClick={() => onReopen(session.id)}
+                                        >
+                                            {t("reopenSession")}
+                                        </Button>
+                                    ) : null}
                                 </li>
                             ))}
                         </ul>
@@ -708,6 +759,7 @@ function EncounterCard(props: {
     onFocus: (encounterId: string) => void;
     onOpen: (name: string, kind: EncounterKind) => void;
     onClose: () => void;
+    onReopenEncounter: (encounterId: string) => void;
     onRemoveParticipant: (characterId: string) => void;
     onReturnParticipant: (characterId: string) => void;
     onMoveParticipant: (characterId: string, targetEncounterId: string) => void;
@@ -716,6 +768,7 @@ function EncounterCard(props: {
     onNote: (combatantId: string, note: string) => void;
     onDefeat: (combatantId: string) => void;
     onRemoveCombatant: (combatantId: string) => void;
+    onRestoreCombatant: (combatantId: string) => void;
     onOrder: (entries: PlayTurnEntry[]) => void;
     onSecrets: (secrets: boolean) => void;
     onInitiative: (
@@ -750,6 +803,7 @@ function EncounterCard(props: {
     const owners = useCharacterStore((state) => state.characterOwners);
 
     const visibleFoes = props.combatants.filter((foe) => foe.status !== "removed");
+    const removedFoes = props.combatants.filter((foe) => foe.status === "removed");
     const seatedOutside = props.selfCharacterIds.filter(
         (id) => !props.participants.some((row) => row.characterId === id)
     );
@@ -1370,9 +1424,44 @@ function EncounterCard(props: {
                                     onNote={props.onNote}
                                     onDefeat={props.onDefeat}
                                     onRemove={props.onRemoveCombatant}
+                                    onRestore={props.onRestoreCombatant}
                                 />
                             ))}
                         </ul>
+
+                        {canRunTable && removedFoes.length > 0 ? (
+                            <div className="flex flex-col gap-2">
+                                <p className="text-sm text-muted-foreground">
+                                    {t("removedCombatants")}
+                                </p>
+                                <ul className="flex flex-col gap-2">
+                                    {removedFoes.map((foe) => (
+                                        <li
+                                            key={foe.id}
+                                            className="flex flex-wrap items-center gap-2 text-sm"
+                                        >
+                                            <span>{foe.name}</span>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={
+                                                    props.busy ===
+                                                    `restore-foe:${foe.id}`
+                                                }
+                                                onClick={() =>
+                                                    props.onRestoreCombatant(
+                                                        foe.id
+                                                    )
+                                                }
+                                            >
+                                                {t("restoreCombatant")}
+                                            </Button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ) : null}
 
                         {canRunTable ? (
                             <form
@@ -1433,10 +1522,30 @@ function EncounterCard(props: {
                         <p className="text-sm text-muted-foreground">
                             {t("pastEncounters")}
                         </p>
-                        <ul className="text-sm">
+                        <ul className="flex flex-col gap-2 text-sm">
                             {props.past.map((past) => (
-                                <li key={past.id}>
-                                    {past.name} · {kindLabel(t, past.kind)}
+                                <li
+                                    key={past.id}
+                                    className="flex flex-wrap items-center gap-2"
+                                >
+                                    <span>
+                                        {past.name} · {kindLabel(t, past.kind)}
+                                    </span>
+                                    {canRunTable ? (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={
+                                                props.busy === "reopen-encounter"
+                                            }
+                                            onClick={() =>
+                                                props.onReopenEncounter(past.id)
+                                            }
+                                        >
+                                            {t("reopenEncounter")}
+                                        </Button>
+                                    ) : null}
                                 </li>
                             ))}
                         </ul>
@@ -1471,6 +1580,7 @@ function CombatantRow({
     onNote,
     onDefeat,
     onRemove,
+    onRestore,
 }: {
     t: ReturnType<typeof useTranslations<"play">>;
     foe: PlayCombatant;
@@ -1480,6 +1590,7 @@ function CombatantRow({
     onNote: (id: string, note: string) => void;
     onDefeat: (id: string) => void;
     onRemove: (id: string) => void;
+    onRestore: (id: string) => void;
 }) {
     const [hp, setHp] = useState(String(foe.hp ?? ""));
     const [note, setNote] = useState(foe.note ?? "");
@@ -1551,14 +1662,26 @@ function CombatantRow({
                                 {t("defeat")}
                             </Button>
                         ) : null}
-                        <Button
-                            type="button"
-                            variant="outline"
-                            disabled={busy === `remove-foe:${foe.id}`}
-                            onClick={() => onRemove(foe.id)}
-                        >
-                            {t("removeCombatant")}
-                        </Button>
+                        {foe.status === "defeated" ? (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={busy === `restore-foe:${foe.id}`}
+                                onClick={() => onRestore(foe.id)}
+                            >
+                                {t("restoreCombatant")}
+                            </Button>
+                        ) : null}
+                        {foe.status !== "removed" ? (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={busy === `remove-foe:${foe.id}`}
+                                onClick={() => onRemove(foe.id)}
+                            >
+                                {t("removeCombatant")}
+                            </Button>
+                        ) : null}
                     </div>
                 </div>
             ) : null}
