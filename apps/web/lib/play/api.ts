@@ -206,7 +206,7 @@ async function loadRolls(playSessionId: string): Promise<PlayRoll[]> {
     const { data, error } = await client
         .from("roll_log")
         .select(
-            "id, label, payload, visibility, character_id, play_encounter_id, client_created_at"
+            "id, label, payload, visibility, actor_id, character_id, play_encounter_id, client_created_at"
         )
         .eq("play_session_id", playSessionId)
         .order("seq", { ascending: false })
@@ -220,6 +220,7 @@ async function loadRolls(playSessionId: string): Promise<PlayRoll[]> {
             row.visibility === "private" || row.visibility === "gm"
                 ? row.visibility
                 : "party",
+        actorId: row.actor_id ?? null,
         characterId: row.character_id,
         playEncounterId: row.play_encounter_id,
         clientCreatedAt: row.client_created_at,

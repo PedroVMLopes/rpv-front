@@ -110,6 +110,29 @@ describe("subscribePlayTable", () => {
         });
     });
 
+    it("debounces bursty change hints into one refresh", () => {
+        jest.useFakeTimers();
+        const channel = new FakeChannel();
+        const { client } = clientFor(channel);
+        const onChange = jest.fn();
+
+        subscribePlayTable({
+            campaignId: "camp",
+            playSessionId: "play-1",
+            encounterId: null,
+            onChange,
+            client,
+            debounceMs: 150,
+        });
+
+        channel.emit();
+        channel.emit();
+        expect(onChange).not.toHaveBeenCalled();
+        jest.advanceTimersByTime(150);
+        expect(onChange).toHaveBeenCalledTimes(1);
+        jest.useRealTimers();
+    });
+
     it("stops notifying after dispose and ignores a failed channel removal", async () => {
         const channel = new FakeChannel();
         const { client, removeChannel } = clientFor(channel);
@@ -122,6 +145,7 @@ describe("subscribePlayTable", () => {
             encounterId: null,
             onChange,
             client,
+            debounceMs: 0,
         });
 
         channel.emit();

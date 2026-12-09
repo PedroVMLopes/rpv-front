@@ -12,6 +12,7 @@ import {
 } from "@/lib/roll/buildRollRequest";
 import type { D20TestRequest } from "@/lib/roll/rollRequest.types";
 import type { RollLogDie, RollLogKind } from "@/lib/sync/events";
+import type { RollLogVisibility } from "@/lib/sync/events/rollLog.types";
 import { formatModifier } from "@/lib/character/skillModifiers";
 import { INSPIRATION_REF } from "@/lib/character/sessionMetaPoints";
 import { d20ModeHintKey, d20StepTitleKey } from "@/lib/roll/rollHints";
@@ -78,6 +79,16 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
     const { mode, request, selectedDie, stepIndex, attackRoll, damageRolls } =
         state;
     const [slotLevel, setSlotLevel] = useState(1);
+    const [rollVisibility, setRollVisibility] =
+        useState<RollLogVisibility>("party");
+    const logRoll = (
+        input: Parameters<typeof recordRollLog>[0]
+    ): ReturnType<typeof recordRollLog> =>
+        recordRollLog({
+            ...input,
+            visibility: input.visibility ?? rollVisibility,
+        });
+    const visibilityModes: RollLogVisibility[] = ["party", "private", "gm"];
 
     useEffect(() => {
         if (request?.kind === "spell_cast") {
@@ -129,7 +140,7 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
     };
 
     const completeManualRoll = (sides: number, value: number) => {
-        recordRollLog({
+        logRoll({
             characterId: characterId ?? null,
             rollKind: "custom",
             label: `d${sides}`,
@@ -150,7 +161,7 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
 
         const picked = pickD20(state.d20Rolls, state.d20RollMode);
         const extraSum = state.extraDieRolls.reduce((sum, v) => sum + v, 0);
-        const roll = recordRollLog({
+        const roll = logRoll({
             characterId: request.characterId,
             rollKind: "death_save",
             label: request.label,
@@ -236,7 +247,7 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
                           constitution
                       ) ?? Math.max(1, value))
                     : Math.max(1, value);
-            const roll = recordRollLog({
+            const roll = logRoll({
                 characterId: request.characterId,
                 rollKind: "hit_die",
                 label: request.label,
@@ -281,7 +292,7 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
             }
 
             const total = resolveHealTotal(request, nextRolls);
-            const roll = recordRollLog({
+            const roll = logRoll({
                 characterId: request.characterId,
                 rollKind: "heal",
                 label: request.label,
@@ -353,7 +364,7 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
                 pickD20(d20Rolls, state.d20RollMode),
                 extraDieRolls
             );
-            recordRollLog({
+            logRoll({
                 characterId: characterId ?? null,
                 rollKind: resolveD20RollKind(request),
                 label: request.label,
@@ -403,7 +414,7 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
                         pickD20(nextState.d20Rolls, state.d20RollMode),
                         nextState.extraDieRolls
                     );
-                    recordRollLog({
+                    logRoll({
                         characterId: characterId ?? null,
                         rollKind: "attack",
                         label: request.label,
@@ -443,7 +454,7 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
                 value,
                 state.extraDieRolls
             );
-            recordRollLog({
+            logRoll({
                 characterId: characterId ?? null,
                 rollKind: "damage",
                 label: request.label,
@@ -509,7 +520,7 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
                     flatSum += step.flat;
                 }
             });
-            recordRollLog({
+            logRoll({
                 characterId: characterId ?? null,
                 rollKind: "damage",
                 label: request.label,
@@ -678,6 +689,29 @@ export function DiceRollAssistant({ onDismiss }: DiceRollAssistantProps) {
             <p className="text-center text-sm font-medium sm:text-left">
                 {panelTitle}
             </p>
+            <div
+                role="group"
+                aria-label={t("visibilityMode")}
+                className="flex flex-wrap justify-center gap-1 sm:justify-start"
+            >
+                {visibilityModes.map((entry) => (
+                    <Button
+                        key={entry}
+                        type="button"
+                        size="sm"
+                        className="min-h-11 sm:min-h-9"
+                        variant={rollVisibility === entry ? "default" : "outline"}
+                        aria-pressed={rollVisibility === entry}
+                        onClick={() => setRollVisibility(entry)}
+                    >
+                        {entry === "party"
+                            ? t("visibilityParty")
+                            : entry === "private"
+                              ? t("visibilityPrivate")
+                              : t("visibilityGm")}
+                    </Button>
+                ))}
+            </div>
             {showAdvantageToggle ? (
                 <div className="flex flex-col gap-1.5">
                     <div

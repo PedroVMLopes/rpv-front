@@ -10,6 +10,8 @@ export type PlaySubscription = {
     encounterId: string | null;
     onChange: () => void;
     client?: SupabaseBrowserClient;
+    /** Coalesce bursty postgres_changes into one refresh. Default 150ms. */
+    debounceMs?: number;
 };
 
 /**
@@ -20,13 +22,24 @@ export function subscribePlayTable(options: PlaySubscription): {
     dispose: () => void;
 } {
     const supabase = options.client ?? getSupabaseBrowserClient();
+    const debounceMs = options.debounceMs ?? 150;
     let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     let channel: RealtimeChannel = supabase.channel(
         `rpv:play:${options.campaignId}:${options.playSessionId ?? "none"}:${options.encounterId ?? "none"}`
     );
 
     const notify = () => {
-        if (!disposed) options.onChange();
+        if (disposed) return;
+        if (debounceMs <= 0) {
+            options.onChange();
+            return;
+        }
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+            timer = null;
+            if (!disposed) options.onChange();
+        }, debounceMs);
     };
 
     channel = channel.on(
@@ -89,6 +102,10 @@ export function subscribePlayTable(options: PlaySubscription): {
         dispose: () => {
             if (disposed) return;
             disposed = true;
+            if (timer) {
+                clearTimeout(timer);
+                timer = null;
+            }
             void Promise.resolve(supabase.removeChannel(channel)).catch(
                 () => undefined
             );
