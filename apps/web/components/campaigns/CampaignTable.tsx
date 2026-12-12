@@ -329,7 +329,7 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
                         : undefined;
                     const here = presentIds.has(seat.userId);
                     return (
-                        <li key={seat.userId}>
+                        <li key={seat.userId} data-testid="campaign-seat">
                             <Card>
                                 <CardHeader>
                                     <CardTitle className="flex items-center gap-2 text-xl">
