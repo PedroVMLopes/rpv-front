@@ -17,7 +17,11 @@ export type SupabaseEnv = {
 
 export function getSupabaseEnv(): SupabaseEnv | null {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    // Supabase's dashboard now labels this key "Publishable". Accept both
+    // names, referenced statically so Next can inline them at build time.
+    const anonKey =
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
     if (!url || !anonKey) {
         return null;

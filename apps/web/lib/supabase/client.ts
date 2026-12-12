@@ -28,7 +28,7 @@ export function getSupabaseBrowserClient(): SupabaseBrowserClient {
     const env = getSupabaseEnv();
     if (!env) {
         throw new Error(
-            "Supabase is not configured: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in apps/web/.env.local (see apps/web/.env.example) and restart the dev server."
+            "Supabase is not configured: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) in apps/web/.env.local (see apps/web/.env.example) and restart the dev server."
         );
     }
 
