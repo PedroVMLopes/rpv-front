@@ -40,6 +40,14 @@ o alvo de sincronização quando o usuário entra numa conta
 
 ### Suítes pgTAP (`supabase/tests/`)
 
+Rodam no CI (`.github/workflows/db.yml`) em todo PR: o job sobe o stack local
+(aplicando as 20 migrations do zero), roda `npx supabase test db`, confere que
+`apps/web/lib/supabase/database.types.ts` não está desatualizado em relação ao
+schema e executa a suíte de sync contra Auth + Postgres + RLS reais. Se o job de
+tipos falhar depois de uma migration nova, regenere com
+`npx supabase gen types typescript --local > apps/web/lib/supabase/database.types.ts`
+(stack local rodando) e faça commit.
+
 | Arquivo | Asserções (aprox.) |
 |---------|-------------------|
 | `initial_schema_rls_test.sql` | 17 |
