@@ -53,7 +53,17 @@ o alvo de sincronização quando o usuário entra numa conta
 | `library_def_update_test.sql` | 5 |
 | `play_reopen_restore_test.sql` | 7 |
 
-**O que falta (ações manuais — só você pode fazer):**
+**Estado do hospedado:** as 20 migrations acima estão aplicadas no projeto
+hospedado (a nº 20, `play_reopen_restore`, incluída). Confirme a qualquer
+momento com `npx supabase migration list --remote`: as duas colunas devem
+listar as mesmas 20 versões. Se aparecer versão só em *Remote*, não faça push
+sem antes entender de onde ela veio.
+
+**Validação ponta a ponta:** o roteiro de smoke com 2 a 3 contas fica em
+[`PLAY_TABLE_SMOKE.md`](PLAY_TABLE_SMOKE.md), com o resultado de cada rodada
+registrado ao final daquele arquivo.
+
+**Referência de configuração inicial (ações manuais — só você pode fazer):**
 
 ---
 
@@ -88,6 +98,9 @@ Smoke rápido após push: criar campanha → convite → abrir sitting → encon
 
 ## D. Env no app
 
+O arquivo `apps/web/.env.local` é ignorado pelo git; crie-o a partir do modelo:
+`cp apps/web/.env.example apps/web/.env.local`.
+
 ```bash
 # apps/web/.env.local
 NEXT_PUBLIC_SUPABASE_URL=...
@@ -95,3 +108,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 ```
 
 > Nunca use `service_role` / secret key no frontend. Só a anon/publishable com prefixo `NEXT_PUBLIC_`.
+
+## E. Contas de teste no hospedado
+
+Para criar várias contas seguidas no smoke, desligue temporariamente
+**Authentication → Providers → Email → Confirm email** e **religue ao
+terminar**. Passo a passo em [`PLAY_TABLE_SMOKE.md`](PLAY_TABLE_SMOKE.md#0-preparação).
