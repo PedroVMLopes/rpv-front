@@ -74,13 +74,22 @@ const api = jest.requireMock("../lib/play/api") as {
     restoreEncounterCombatant: jest.Mock;
 };
 
-function bridgeEncounter(
-    encounter: Omit<
-        PlayEncounter,
-        "campaignEncounterId" | "campaignArcId"
-    > &
-        Partial<Pick<PlayEncounter, "campaignEncounterId" | "campaignArcId">>
-): PlayEncounter {
+type EncounterInput = Omit<
+    PlayEncounter,
+    "campaignEncounterId" | "campaignArcId"
+> &
+    Partial<Pick<PlayEncounter, "campaignEncounterId" | "campaignArcId">>;
+
+type SnapshotInput = Omit<
+    Partial<PlayTableSnapshot>,
+    "encounters" | "openEncounters" | "openEncounter"
+> & {
+    encounters?: EncounterInput[];
+    openEncounters?: EncounterInput[];
+    openEncounter?: EncounterInput | null;
+};
+
+function bridgeEncounter(encounter: EncounterInput): PlayEncounter {
     return {
         campaignEncounterId: null,
         campaignArcId: null,
@@ -88,28 +97,22 @@ function bridgeEncounter(
     };
 }
 
-function snapshot(partial: Partial<PlayTableSnapshot>): PlayTableSnapshot {
-    const normalize = (rows: PlayEncounter[] | undefined) =>
-        (rows ?? []).map((row) => bridgeEncounter(row));
+function snapshot(partial: SnapshotInput): PlayTableSnapshot {
+    const { encounters, openEncounters, openEncounter, ...rest } = partial;
     return {
         sessions: [],
         openSession: null,
-        encounters: [],
-        openEncounters: [],
-        openEncounter: null,
         participants: [],
         combatants: [],
         turns: [],
         sessionRolls: [],
         planItems: [],
         runLog: [],
-        ...partial,
-        encounters: normalize(partial.encounters),
-        openEncounters: normalize(partial.openEncounters),
+        ...rest,
+        encounters: (encounters ?? []).map(bridgeEncounter),
+        openEncounters: (openEncounters ?? []).map(bridgeEncounter),
         openEncounter:
-            partial.openEncounter != null
-                ? bridgeEncounter(partial.openEncounter)
-                : null,
+            openEncounter != null ? bridgeEncounter(openEncounter) : null,
     };
 }
 
@@ -380,6 +383,7 @@ describe("play table", () => {
             <NextIntlClientProvider locale="en" messages={enMessages}>
                 <PlayTable
                     campaignId="camp-2"
+                    systemKey="dnd"
                     rosterSessionId="roster"
                     canRunTable={false}
                     selfUserId="user"

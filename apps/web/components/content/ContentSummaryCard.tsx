@@ -39,7 +39,7 @@ function resolveUseActions(
     return model.useAction ? [model.useAction] : [];
 }
 
-function useActionKey(action: ContentUseActionSpec, index: number): string {
+function actionKey(action: ContentUseActionSpec, index: number): string {
     return `${action.role ?? action.kind}-${index}`;
 }
 
@@ -94,7 +94,7 @@ export function ContentSummaryCard({
             <div className="flex shrink-0 items-end gap-1">
                 {inlineActions.map((action, index) => (
                     <div
-                        key={useActionKey(action, index)}
+                        key={actionKey(action, index)}
                         className="flex w-20 flex-col items-center gap-0.5"
                     >
                         {action.captionKey ? (
@@ -130,7 +130,7 @@ export function ContentSummaryCard({
                     <DropdownMenuContent align="end">
                         {overflowActions.map((action, index) => (
                             <DropdownMenuItem
-                                key={useActionKey(action, index + INLINE_USE_LIMIT)}
+                                key={actionKey(action, index + INLINE_USE_LIMIT)}
                                 disabled={action.disabled}
                                 onSelect={() => onUse?.(action)}
                             >
