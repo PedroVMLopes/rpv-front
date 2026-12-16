@@ -24,7 +24,7 @@ export function selectionCardClassName(
             ? "cursor-not-allowed opacity-50"
             : selected
               ? "cursor-pointer border-[3px] border-primary shadow-xs"
-              : "cursor-pointer border-border hover:bg-accent hover:shadow-xs"
+              : "cursor-pointer border-border hover:bg-card-hover hover:shadow-xs"
     );
 }
 
