@@ -37,10 +37,13 @@ export function listStartingItemOptions(): CatalogSelectOption[] {
 }
 
 export function listClassOptions(locale?: Locale): CatalogSelectOption[] {
-    return contentRepo().listClasses(locale).map((characterClass) => ({
-        value: characterClass.slug,
-        label: characterClass.name,
-    }));
+    return contentRepo()
+        .listClasses(locale)
+        .filter((characterClass) => !characterClass.draft)
+        .map((characterClass) => ({
+            value: characterClass.slug,
+            label: characterClass.name,
+        }));
 }
 
 export function listSubclassOptions(

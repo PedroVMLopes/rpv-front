@@ -75,6 +75,7 @@ function listDndClasses(
 
     return contentRepo("dnd")
         .listClasses(locale)
+        .filter((classEntry) => !classEntry.draft)
         .map((classEntry) => {
             const subclassLevel = getClassSubclassLevel(classEntry.slug);
 

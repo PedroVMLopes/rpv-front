@@ -58,6 +58,11 @@ export interface ClassEntry {
      * Defaults to `level-plus-mod` when `spellcastingAbility` is set.
      */
     preparedQuota?: PreparedQuotaKind;
+    /**
+     * Work-in-progress curation: still resolvable by slug (existing characters,
+     * tests) but not offered when creating a new character.
+     */
+    draft?: boolean;
     grants: Grant[];
     featuresByLevel?: LevelFeature[];
 }
@@ -1555,6 +1560,7 @@ export const dndClasses: ClassEntry[] = [
     {
         slug: "warlock",
         name: "Warlock",
+        draft: true,
         description:
             "A wielder of magic derived from a bargain with an otherworldly being.",
         hitDie: 8,
