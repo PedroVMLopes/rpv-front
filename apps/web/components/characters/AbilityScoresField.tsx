@@ -380,7 +380,7 @@ export function AbilityScoresField({
                             )}
 
                             {method === "standard-array" && (
-                                <div className="flex flex-wrap gap-1">
+                                <div className="grid w-full grid-cols-3 gap-1">
                                     {config.standardArray.map((option) => {
                                         const selected = value === option;
                                         const takenElsewhere =
@@ -403,7 +403,7 @@ export function AbilityScoresField({
                                                 }
                                                 aria-pressed={selected}
                                                 className={cn(
-                                                    "min-h-11 min-w-11",
+                                                    "min-h-11 w-full min-w-0 px-0",
                                                     takenElsewhere &&
                                                         "opacity-50"
                                                 )}
@@ -467,7 +467,7 @@ export function AbilityScoresField({
                             )}
 
                             {method === "roll" && rolls.length > 0 && (
-                                <div className="flex flex-wrap gap-1">
+                                <div className="grid w-full grid-cols-3 gap-1">
                                     {rolls.map((option, poolIndex) => {
                                         const { selected, taken } =
                                             getRollButtonState(
@@ -489,7 +489,7 @@ export function AbilityScoresField({
                                                 }
                                                 aria-pressed={selected}
                                                 className={cn(
-                                                    "min-h-11 min-w-11",
+                                                    "min-h-11 w-full min-w-0 px-0",
                                                     taken && "opacity-50"
                                                 )}
                                                 onClick={() =>
