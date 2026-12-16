@@ -39,6 +39,7 @@ export default defineConfig({
             NEXT_PUBLIC_SUPABASE_URL: supabase.url,
             NEXT_PUBLIC_SUPABASE_ANON_KEY: supabase.key,
             NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabase.key,
+            NEXT_PUBLIC_ENABLE_PLAY_FEATURES: "1",
             NEXT_TELEMETRY_DISABLED: "1",
         },
     },

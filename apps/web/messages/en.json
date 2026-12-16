@@ -1,4 +1,28 @@
 {
+  "home": {
+    "badge": "Closed beta",
+    "title": "RPV Tabletop",
+    "intro": "Thanks for helping test character creation. Build a Dungeons & Dragons 5e character step by step, open the sheet, and tell us what felt wrong, confusing or broken.",
+    "createCta": "Create a character",
+    "listCta": "My characters",
+    "testTitle": "What to try",
+    "testSubtitle": "Character creation only, for now.",
+    "tested": {
+      "wizard": "Create characters with different races, classes and backgrounds.",
+      "sheet": "Open the sheet and check ability scores, HP, AC, skills, spells and equipment.",
+      "levelUp": "Try higher levels (3, 5 or more) and level up an existing character.",
+      "language": "Switch the interface language under Settings (gear icon)."
+    },
+    "limitsTitle": "Good to know",
+    "limitsSubtitle": "This is an early build.",
+    "limits": {
+      "local": "Characters are saved only in this browser. Clearing site data, using a private window or switching device loses them.",
+      "scope": "Campaigns, the play table, encounters and enemy/NPC tools are not part of this beta.",
+      "content": "Only a subset of the SRD is available. Some text is still English-only."
+    },
+    "feedbackPrompt": "Found a problem or have an idea?",
+    "feedbackLink": "Send feedback"
+  },
   "common": {
     "appName": "RPV Tabletop",
     "save": "Save",

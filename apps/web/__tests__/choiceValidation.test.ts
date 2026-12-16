@@ -347,7 +347,7 @@ describe("findMissingRequiredChoices", () => {
         ]);
     });
 
-    it("flags half-elf CHA picks as already granted by the fixed +2", () => {
+    it("rejects half-elf CHA picks: the +2 is fixed and CHA is outside the distributable pool", () => {
         const invalid = findInvalidGrantPicks(
             {
                 ...baseFormData,
@@ -366,12 +366,32 @@ describe("findMissingRequiredChoices", () => {
         expect(invalid).toEqual(
             expect.arrayContaining([
                 expect.objectContaining({
-                    code: "alreadyGranted",
-                    ref: "charisma",
+                    code: "invalidAbilityScorePick",
                     key: "race:half-elf:base:ability_score:1:0",
                 }),
             ])
         );
+    });
+
+    it("accepts class ASI picks on stats that already get a racial bonus", () => {
+        const invalid = findInvalidGrantPicks(
+            {
+                ...baseFormData,
+                race: "human",
+                characterClass: "fighter",
+                level: 4,
+                choices: {
+                    grantPicks: {
+                        "class:fighter:4:ability_score:0:0": "strength",
+                        "class:fighter:4:ability_score:0:1": "dexterity",
+                    },
+                },
+            },
+            "en",
+            "dnd"
+        );
+
+        expect(invalid).toEqual([]);
     });
 
     it("accepts valid half-elf distributable ASI picks", () => {

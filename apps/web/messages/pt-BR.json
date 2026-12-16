@@ -1,4 +1,28 @@
 {
+  "home": {
+    "badge": "Beta fechado",
+    "title": "RPV Tabletop",
+    "intro": "Obrigado por ajudar a testar a criação de personagens. Monte um personagem de Dungeons & Dragons 5e passo a passo, abra a ficha e conte o que pareceu errado, confuso ou quebrado.",
+    "createCta": "Criar personagem",
+    "listCta": "Meus personagens",
+    "testTitle": "O que testar",
+    "testSubtitle": "Por enquanto, apenas a criação de personagens.",
+    "tested": {
+      "wizard": "Crie personagens com raças, classes e antecedentes diferentes.",
+      "sheet": "Abra a ficha e confira atributos, PV, CA, perícias, magias e equipamento.",
+      "levelUp": "Teste níveis mais altos (3, 5 ou mais) e suba de nível um personagem existente.",
+      "language": "Troque o idioma da interface em Configurações (ícone de engrenagem)."
+    },
+    "limitsTitle": "Bom saber",
+    "limitsSubtitle": "Esta é uma versão inicial.",
+    "limits": {
+      "local": "Os personagens ficam salvos apenas neste navegador. Limpar os dados do site, usar janela anônima ou trocar de dispositivo faz você perdê-los.",
+      "scope": "Campanhas, mesa de jogo, encontros e ferramentas de inimigos/NPCs não fazem parte deste beta.",
+      "content": "Apenas parte do SRD está disponível. Alguns textos ainda estão só em inglês."
+    },
+    "feedbackPrompt": "Encontrou um problema ou tem uma ideia?",
+    "feedbackLink": "Enviar feedback"
+  },
   "common": {
     "appName": "RPV Tabletop",
     "save": "Salvar",

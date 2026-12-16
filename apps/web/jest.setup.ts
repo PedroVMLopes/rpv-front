@@ -1,4 +1,9 @@
 import { deserialize, serialize } from "node:v8";
+
+// Existing suites cover the full product (campaigns, enemies, NPCs); the beta
+// gating has its own tests that override this flag.
+process.env.NEXT_PUBLIC_ENABLE_PLAY_FEATURES = "1";
+
 import "@testing-library/jest-dom";
 import "fake-indexeddb/auto";
 
