@@ -6,8 +6,6 @@ import type { Locale } from "@rpv/domain";
 import { resolveCreationIdentity } from "@/lib/character/creation/resolveCreationIdentity";
 import type { SystemKey } from "@/presets";
 
-const EMPTY = "—";
-
 type CreationIdentityStripProps = {
     formValues: Record<string, unknown>;
     system: SystemKey;
@@ -25,7 +23,11 @@ export function CreationIdentityStrip({
         [formValues, system, contentLocale]
     );
 
-    const facts = [identity.race, identity.characterClass, identity.background];
+    const facts = [
+        identity.race,
+        identity.characterClass,
+        identity.background,
+    ].filter((fact): fact is string => Boolean(fact));
 
     return (
         <p
@@ -34,15 +36,15 @@ export function CreationIdentityStrip({
             className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm"
         >
             <span className="max-w-full truncate font-serif text-base">
-                {identity.name ?? EMPTY}
+                {identity.name ?? t("identityUnnamed")}
             </span>
             {facts.map((fact, index) => (
                 <span
                     key={index}
-                    className="text-muted-foreground"
+                    className="text-foreground/70"
                 >
                     <span aria-hidden="true">· </span>
-                    {fact ?? EMPTY}
+                    {fact}
                 </span>
             ))}
         </p>

@@ -25,6 +25,32 @@ describe("collectPendingChoiceGrants", () => {
         ]);
     });
 
+    it("humanizes proficiency slugs instead of showing raw refs", () => {
+        const pending = collectPendingChoiceGrants(
+            {
+                ...baseSelections,
+                race: "dwarf",
+                subrace: "hill-dwarf",
+            },
+            "en"
+        );
+
+        const toolChoice = pending.find(
+            (choice) => choice.grant.grantType === "tool_proficiency"
+        );
+
+        expect(toolChoice?.options.map((option) => option.label)).toEqual([
+            "Smiths Tools",
+            "Brewers Supplies",
+            "Masons Tools",
+        ]);
+        expect(toolChoice?.options.map((option) => option.value)).toEqual([
+            "smiths-tools",
+            "brewers-supplies",
+            "masons-tools",
+        ]);
+    });
+
     it("resolves skill option labels from catalog", () => {
         const pending = collectPendingChoiceGrants(
             {

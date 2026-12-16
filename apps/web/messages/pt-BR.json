@@ -515,7 +515,7 @@
     "selectOption": "Selecione uma opção",
     "selectStat": "Selecione um atributo",
     "racialAsiTitle": "Aumento racial de atributos",
-    "abilityChoicesTitle": "Escolhas de Habilidades",
+    "otherChoicesTitle": "Outras escolhas",
     "grantedFeaturesTitle": "Recursos Concedidos",
     "spellSlotsTitle": "Espaços de Magia",
     "spellSlotEntry": "Nível {level}: {count}",
@@ -706,6 +706,7 @@
       "currentStep": "Passo atual",
       "progress": "{current} de {total}",
       "identityLabel": "Personagem até aqui",
+      "identityUnnamed": "Personagem sem nome",
       "pendingTitle": "Pendentes ({count})"
     },
     "progression": {
