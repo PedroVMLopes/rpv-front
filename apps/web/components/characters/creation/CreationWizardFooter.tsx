@@ -78,7 +78,7 @@ export function CreationWizardFooter({
 
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <div className="flex min-w-0 items-center gap-2">
-                        <p className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                        <p className="shrink-0 text-xs tabular-nums text-foreground/70">
                             {progressLabel}
                         </p>
                         <div

@@ -56,7 +56,7 @@ export function CatalogSelectionCard({
                     ) : null}
                 </span>
                 {fact ? (
-                    <span className="line-clamp-1 text-xs leading-snug text-muted-foreground">
+                    <span className="line-clamp-1 text-xs leading-snug text-card-muted-foreground">
                         {fact}
                     </span>
                 ) : null}

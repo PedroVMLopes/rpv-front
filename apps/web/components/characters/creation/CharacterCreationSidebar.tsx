@@ -59,7 +59,7 @@ function PendingMark({ count }: { count: number }) {
 
     return (
         <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-foreground">
-            <span className="size-2 rounded-full bg-primary" aria-hidden />
+            <span className="size-2 rounded-full bg-primary-text" aria-hidden />
             {count}
         </span>
     );
@@ -166,7 +166,7 @@ export function CharacterCreationSidebar({
                                 <span className="inline-flex shrink-0 items-center gap-1.5">
                                     {macroIsComplete(macro, graph, activeIndex) ? (
                                         <Check
-                                            className="size-4 shrink-0 text-primary"
+                                            className="size-4 shrink-0 text-primary-text"
                                             aria-hidden
                                         />
                                     ) : null}
@@ -187,7 +187,7 @@ export function CharacterCreationSidebar({
                                 <span className="inline-flex min-w-0 items-center gap-1.5">
                                     {macroIsComplete(macro, graph, activeIndex) ? (
                                         <Check
-                                            className="size-4 shrink-0 text-primary"
+                                            className="size-4 shrink-0 text-primary-text"
                                             aria-hidden
                                         />
                                     ) : null}
@@ -209,7 +209,7 @@ export function CharacterCreationSidebar({
 
             {pendingDecisions.length > 0 ? (
                 <div className="mt-auto flex flex-col gap-2 border-t pt-3">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-foreground/70">
                         {t("navigation.pendingTitle", {
                             count: pendingDecisions.length,
                         })}
@@ -219,7 +219,7 @@ export function CharacterCreationSidebar({
                             <li key={decision.id}>
                                 <button
                                     type="button"
-                                    className="min-h-11 w-full rounded-md px-2 py-2 text-left text-sm text-muted-foreground hover:bg-muted/60"
+                                    className="min-h-11 w-full rounded-md px-2 py-2 text-left text-sm text-foreground/70 hover:bg-muted/60"
                                     onClick={() =>
                                         onStepSelect(
                                             decision.stepId,
