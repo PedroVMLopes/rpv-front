@@ -38,7 +38,10 @@ function progressOf(value: string): ShelfMemberProgress {
 
 async function call(name: string, args: Record<string, Json>): Promise<Json> {
     const client = getSupabaseBrowserClient();
-    const { data, error } = await client.rpc(name, args);
+    const { data, error } = await client.rpc(
+        name as "open_play_session",
+        args as { p_campaign_id: string; p_name: string; p_played_on: string }
+    );
     if (error) throw new Error(error.message);
     return data as Json;
 }

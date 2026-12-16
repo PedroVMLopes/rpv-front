@@ -23,43 +23,49 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "campaigns": {
+            "arc_def_members": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"id": string,"is_solo": boolean,"name": string,"owner_id": string,"system_key": string,"updated_at": string
+                    "arc_def_id": string,"encounter_def_id": string,"position": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"is_solo"?: boolean,"name": string,"owner_id": string,"system_key": string,"updated_at"?: string
+                    "arc_def_id": string,"encounter_def_id": string,"position": number
                   }
                   Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"is_solo"?: boolean,"name"?: string,"owner_id"?: string,"system_key"?: string,"updated_at"?: string
+                    "arc_def_id"?: string,"encounter_def_id"?: string,"position"?: number
                   }
                   Relationships: [
                     {
-      foreignKeyName: "campaigns_owner_id_fkey"
-      columns: ["owner_id"]
+      foreignKeyName: "arc_def_members_arc_def_id_fkey"
+      columns: ["arc_def_id"]
 isOneToOne: false
-      referencedRelation: "profiles"
+      referencedRelation: "arc_defs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "arc_def_members_encounter_def_id_fkey"
+      columns: ["encounter_def_id"]
+isOneToOne: false
+      referencedRelation: "encounter_defs"
       referencedColumns: ["id"]
     }
                   ]
-                },"campaign_arcs": {
+                },"arc_defs": {
                   Row: {
-                    "campaign_id": string,"created_at": string,"created_by": string,"deleted_at": string | null,"id": string,"name": string,"payload": Json,"source_arc_def_id": string | null,"summary": string | null,"system_key": string,"updated_at": string
+                    "created_at": string,"deleted_at": string | null,"id": string,"name": string,"origin": string,"owner_id": string,"payload": NonNullable<Json>,"summary": string | null,"system_key": string,"updated_at": string,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "campaign_id": string,"created_at"?: string,"created_by": string,"deleted_at"?: string | null,"id"?: string,"name": string,"payload"?: Json,"source_arc_def_id"?: string | null,"summary"?: string | null,"system_key": string,"updated_at"?: string
+                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name": string,"origin"?: string,"owner_id": string,"payload"?: NonNullable<Json>,"summary"?: string | null,"system_key": string,"updated_at"?: string,"visibility"?: string
                   }
                   Update: {
-                    "campaign_id"?: string,"created_at"?: string,"created_by"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"payload"?: Json,"source_arc_def_id"?: string | null,"summary"?: string | null,"system_key"?: string,"updated_at"?: string
+                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"origin"?: string,"owner_id"?: string,"payload"?: NonNullable<Json>,"summary"?: string | null,"system_key"?: string,"updated_at"?: string,"visibility"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "campaign_arcs_campaign_id_fkey"
-      columns: ["campaign_id"]
+      foreignKeyName: "arc_defs_owner_id_fkey"
+      columns: ["owner_id"]
 isOneToOne: false
-      referencedRelation: "campaigns"
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -89,16 +95,48 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"campaign_encounters": {
+                },"campaign_arcs": {
                   Row: {
-                    "campaign_id": string,"created_at": string,"created_by": string,"deleted_at": string | null,"id": string,"kind": string,"name": string,"payload": Json,"source_encounter_def_id": string | null,"summary": string | null,"system_key": string,"updated_at": string
+                    "campaign_id": string,"created_at": string,"created_by": string,"deleted_at": string | null,"id": string,"name": string,"payload": NonNullable<Json>,"source_arc_def_id": string | null,"summary": string | null,"system_key": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "campaign_id": string,"created_at"?: string,"created_by": string,"deleted_at"?: string | null,"id"?: string,"kind": string,"name": string,"payload"?: Json,"source_encounter_def_id"?: string | null,"summary"?: string | null,"system_key": string,"updated_at"?: string
+                    "campaign_id": string,"created_at"?: string,"created_by": string,"deleted_at"?: string | null,"id"?: string,"name": string,"payload"?: NonNullable<Json>,"source_arc_def_id"?: string | null,"summary"?: string | null,"system_key": string,"updated_at"?: string
                   }
                   Update: {
-                    "campaign_id"?: string,"created_at"?: string,"created_by"?: string,"deleted_at"?: string | null,"id"?: string,"kind"?: string,"name"?: string,"payload"?: Json,"source_encounter_def_id"?: string | null,"summary"?: string | null,"system_key"?: string,"updated_at"?: string
+                    "campaign_id"?: string,"created_at"?: string,"created_by"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"payload"?: NonNullable<Json>,"source_arc_def_id"?: string | null,"summary"?: string | null,"system_key"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "campaign_arcs_campaign_id_fkey"
+      columns: ["campaign_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "campaign_arcs_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "campaign_arcs_source_arc_def_id_fkey"
+      columns: ["source_arc_def_id"]
+isOneToOne: false
+      referencedRelation: "arc_defs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"campaign_encounters": {
+                  Row: {
+                    "campaign_id": string,"created_at": string,"created_by": string,"deleted_at": string | null,"id": string,"kind": string,"name": string,"payload": NonNullable<Json>,"source_encounter_def_id": string | null,"summary": string | null,"system_key": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_id": string,"created_at"?: string,"created_by": string,"deleted_at"?: string | null,"id"?: string,"kind": string,"name": string,"payload"?: NonNullable<Json>,"source_encounter_def_id"?: string | null,"summary"?: string | null,"system_key": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "campaign_id"?: string,"created_at"?: string,"created_by"?: string,"deleted_at"?: string | null,"id"?: string,"kind"?: string,"name"?: string,"payload"?: NonNullable<Json>,"source_encounter_def_id"?: string | null,"summary"?: string | null,"system_key"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -107,111 +145,69 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "campaigns"
       referencedColumns: ["id"]
-    }
-                  ]
-                },"encounter_defs": {
-                  Row: {
-                    "created_at": string,"deleted_at": string | null,"id": string,"kind": string,"name": string,"origin": string,"owner_id": string,"payload": Json,"summary": string | null,"system_key": string,"updated_at": string,"visibility": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"kind": string,"name": string,"origin"?: string,"owner_id": string,"payload"?: Json,"summary"?: string | null,"system_key": string,"updated_at"?: string,"visibility"?: string
-                  }
-                  Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"kind"?: string,"name"?: string,"origin"?: string,"owner_id"?: string,"payload"?: Json,"summary"?: string | null,"system_key"?: string,"updated_at"?: string,"visibility"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "encounter_defs_owner_id_fkey"
-      columns: ["owner_id"]
+    },{
+      foreignKeyName: "campaign_encounters_created_by_fkey"
+      columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"arc_defs": {
-                  Row: {
-                    "created_at": string,"deleted_at": string | null,"id": string,"name": string,"origin": string,"owner_id": string,"payload": Json,"summary": string | null,"system_key": string,"updated_at": string,"visibility": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name": string,"origin"?: string,"owner_id": string,"payload"?: Json,"summary"?: string | null,"system_key": string,"updated_at"?: string,"visibility"?: string
-                  }
-                  Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"origin"?: string,"owner_id"?: string,"payload"?: Json,"summary"?: string | null,"system_key"?: string,"updated_at"?: string,"visibility"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "arc_defs_owner_id_fkey"
-      columns: ["owner_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"arc_def_members": {
-                  Row: {
-                    "arc_def_id": string,"encounter_def_id": string,"position": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "arc_def_id": string,"encounter_def_id": string,"position": number
-                  }
-                  Update: {
-                    "arc_def_id"?: string,"encounter_def_id"?: string,"position"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "arc_def_members_arc_def_id_fkey"
-      columns: ["arc_def_id"]
-isOneToOne: false
-      referencedRelation: "arc_defs"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "arc_def_members_encounter_def_id_fkey"
-      columns: ["encounter_def_id"]
+      foreignKeyName: "campaign_encounters_source_encounter_def_id_fkey"
+      columns: ["source_encounter_def_id"]
 isOneToOne: false
       referencedRelation: "encounter_defs"
       referencedColumns: ["id"]
     }
                   ]
-                },"play_session_plan_items": {
+                },"campaign_invites": {
                   Row: {
-                    "campaign_arc_id": string | null,"campaign_encounter_id": string,"campaign_id": string,"created_at": string,"id": string,"play_session_id": string,"position": number
+                    "campaign_id": string,"code_hash": string,"created_at": string,"created_by": string,"id": string,"revoked_at": string | null,"session_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "campaign_arc_id"?: string | null,"campaign_encounter_id": string,"campaign_id": string,"created_at"?: string,"id"?: string,"play_session_id": string,"position": number
+                    "campaign_id": string,"code_hash": string,"created_at"?: string,"created_by": string,"id"?: string,"revoked_at"?: string | null,"session_id": string
                   }
                   Update: {
-                    "campaign_arc_id"?: string | null,"campaign_encounter_id"?: string,"campaign_id"?: string,"created_at"?: string,"id"?: string,"play_session_id"?: string,"position"?: number
+                    "campaign_id"?: string,"code_hash"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"revoked_at"?: string | null,"session_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "play_session_plan_items_play_session_id_fkey"
-      columns: ["play_session_id"]
+      foreignKeyName: "campaign_invites_campaign_id_fkey"
+      columns: ["campaign_id"]
 isOneToOne: false
-      referencedRelation: "play_sessions"
+      referencedRelation: "campaigns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "campaign_invites_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "campaign_invites_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
       referencedColumns: ["id"]
     }
                   ]
-                },"play_session_run_log": {
+                },"campaigns": {
                   Row: {
-                    "campaign_arc_id": string | null,"campaign_encounter_id": string | null,"campaign_id": string,"id": string,"kind": string,"logged_at": string,"logged_by": string,"name": string,"play_encounter_id": string | null,"play_session_id": string
+                    "created_at": string,"deleted_at": string | null,"id": string,"is_solo": boolean,"name": string,"owner_id": string,"system_key": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "campaign_arc_id"?: string | null,"campaign_encounter_id"?: string | null,"campaign_id": string,"id"?: string,"kind": string,"logged_at"?: string,"logged_by": string,"name": string,"play_encounter_id"?: string | null,"play_session_id": string
+                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"is_solo"?: boolean,"name": string,"owner_id": string,"system_key": string,"updated_at"?: string
                   }
                   Update: {
-                    "campaign_arc_id"?: string | null,"campaign_encounter_id"?: string | null,"campaign_id"?: string,"id"?: string,"kind"?: string,"logged_at"?: string,"logged_by"?: string,"name"?: string,"play_encounter_id"?: string | null,"play_session_id"?: string
+                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"is_solo"?: boolean,"name"?: string,"owner_id"?: string,"system_key"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "play_session_run_log_play_session_id_fkey"
-      columns: ["play_session_id"]
+      foreignKeyName: "campaigns_owner_id_fkey"
+      columns: ["owner_id"]
 isOneToOne: false
-      referencedRelation: "play_sessions"
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -359,6 +355,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"encounter_defs": {
+                  Row: {
+                    "created_at": string,"deleted_at": string | null,"id": string,"kind": string,"name": string,"origin": string,"owner_id": string,"payload": NonNullable<Json>,"summary": string | null,"system_key": string,"updated_at": string,"visibility": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"kind": string,"name": string,"origin"?: string,"owner_id": string,"payload"?: NonNullable<Json>,"summary"?: string | null,"system_key": string,"updated_at"?: string,"visibility"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"kind"?: string,"name"?: string,"origin"?: string,"owner_id"?: string,"payload"?: NonNullable<Json>,"summary"?: string | null,"system_key"?: string,"updated_at"?: string,"visibility"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "encounter_defs_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"game_events": {
                   Row: {
                     "actor_id": string,"base_version": number,"campaign_id": string | null,"character_id": string,"client_created_at": string,"device_id": string,"event_type": string,"id": string,"inverse_patch": Json | null,"payload": NonNullable<Json>,"seq": number,"server_created_at": string,"session_id": string | null
@@ -399,14 +415,14 @@ isOneToOne: false
                   ]
                 },"play_encounter_combatants": {
                   Row: {
-                    "created_at": string,"hp": number,"id": string,"max_hp": number,"name": string,"note": string,"play_encounter_id": string,"status": string
+                    "created_at": string,"hp": number,"id": string,"initiative": number | null,"max_hp": number,"name": string,"note": string,"play_encounter_id": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"hp": number,"id"?: string,"max_hp": number,"name": string,"note"?: string,"play_encounter_id": string,"status"?: string
+                    "created_at"?: string,"hp": number,"id"?: string,"initiative"?: number | null,"max_hp": number,"name": string,"note"?: string,"play_encounter_id": string,"status"?: string
                   }
                   Update: {
-                    "created_at"?: string,"hp"?: number,"id"?: string,"max_hp"?: number,"name"?: string,"note"?: string,"play_encounter_id"?: string,"status"?: string
+                    "created_at"?: string,"hp"?: number,"id"?: string,"initiative"?: number | null,"max_hp"?: number,"name"?: string,"note"?: string,"play_encounter_id"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -419,27 +435,27 @@ isOneToOne: false
                   ]
                 },"play_encounter_participants": {
                   Row: {
-                    "added_at": string,"character_id": string,"play_encounter_id": string
+                    "added_at": string,"character_id": string,"initiative": number | null,"play_encounter_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_at"?: string,"character_id": string,"play_encounter_id": string
+                    "added_at"?: string,"character_id": string,"initiative"?: number | null,"play_encounter_id": string
                   }
                   Update: {
-                    "added_at"?: string,"character_id"?: string,"play_encounter_id"?: string
+                    "added_at"?: string,"character_id"?: string,"initiative"?: number | null,"play_encounter_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "play_encounter_participants_play_encounter_id_fkey"
-      columns: ["play_encounter_id"]
-isOneToOne: false
-      referencedRelation: "play_encounters"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "play_encounter_participants_character_id_fkey"
       columns: ["character_id"]
 isOneToOne: false
       referencedRelation: "characters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_encounter_participants_play_encounter_id_fkey"
+      columns: ["play_encounter_id"]
+isOneToOne: false
+      referencedRelation: "play_encounters"
       referencedColumns: ["id"]
     }
                   ]
@@ -456,6 +472,18 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "play_encounter_turns_character_id_fkey"
+      columns: ["character_id"]
+isOneToOne: false
+      referencedRelation: "characters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_encounter_turns_combatant_id_fkey"
+      columns: ["combatant_id"]
+isOneToOne: false
+      referencedRelation: "play_encounter_combatants"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "play_encounter_turns_play_encounter_id_fkey"
       columns: ["play_encounter_id"]
 isOneToOne: false
@@ -465,27 +493,21 @@ isOneToOne: false
                   ]
                 },"play_encounters": {
                   Row: {
-                    "campaign_arc_id": string | null,"campaign_encounter_id": string | null,"campaign_id": string,"closed_at": string | null,"id": string,"kind": string,"name": string,"opened_at": string,"opened_by": string,"play_session_id": string,"status": string,"turn_index": number | null,"turn_state": string
+                    "campaign_arc_id": string | null,"campaign_encounter_id": string | null,"campaign_id": string,"closed_at": string | null,"combatant_secrets": boolean,"id": string,"kind": string,"name": string,"opened_at": string,"opened_by": string,"play_session_id": string,"status": string,"table_rev": number,"turn_index": number | null,"turn_state": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "campaign_arc_id"?: string | null,"campaign_encounter_id"?: string | null,"campaign_id": string,"closed_at"?: string | null,"id"?: string,"kind": string,"name": string,"opened_at"?: string,"opened_by": string,"play_session_id": string,"status"?: string,"turn_index"?: number | null,"turn_state"?: string
+                    "campaign_arc_id"?: string | null,"campaign_encounter_id"?: string | null,"campaign_id": string,"closed_at"?: string | null,"combatant_secrets"?: boolean,"id"?: string,"kind": string,"name": string,"opened_at"?: string,"opened_by": string,"play_session_id": string,"status"?: string,"table_rev"?: number,"turn_index"?: number | null,"turn_state"?: string
                   }
                   Update: {
-                    "campaign_arc_id"?: string | null,"campaign_encounter_id"?: string | null,"campaign_id"?: string,"closed_at"?: string | null,"id"?: string,"kind"?: string,"name"?: string,"opened_at"?: string,"opened_by"?: string,"play_session_id"?: string,"status"?: string,"turn_index"?: number | null,"turn_state"?: string
+                    "campaign_arc_id"?: string | null,"campaign_encounter_id"?: string | null,"campaign_id"?: string,"closed_at"?: string | null,"combatant_secrets"?: boolean,"id"?: string,"kind"?: string,"name"?: string,"opened_at"?: string,"opened_by"?: string,"play_session_id"?: string,"status"?: string,"table_rev"?: number,"turn_index"?: number | null,"turn_state"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "play_encounters_play_session_id_fkey"
-      columns: ["play_session_id"]
+      foreignKeyName: "play_encounters_campaign_arc_id_fkey"
+      columns: ["campaign_arc_id"]
 isOneToOne: false
-      referencedRelation: "play_sessions"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "play_encounters_campaign_id_fkey"
-      columns: ["campaign_id"]
-isOneToOne: false
-      referencedRelation: "campaigns"
+      referencedRelation: "campaign_arcs"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "play_encounters_campaign_encounter_id_fkey"
@@ -494,10 +516,110 @@ isOneToOne: false
       referencedRelation: "campaign_encounters"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "play_encounters_campaign_arc_id_fkey"
+      foreignKeyName: "play_encounters_campaign_id_fkey"
+      columns: ["campaign_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_encounters_opened_by_fkey"
+      columns: ["opened_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_encounters_play_session_id_fkey"
+      columns: ["play_session_id"]
+isOneToOne: false
+      referencedRelation: "play_sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"play_session_plan_items": {
+                  Row: {
+                    "campaign_arc_id": string | null,"campaign_encounter_id": string,"campaign_id": string,"created_at": string,"id": string,"play_session_id": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_arc_id"?: string | null,"campaign_encounter_id": string,"campaign_id": string,"created_at"?: string,"id"?: string,"play_session_id": string,"position": number
+                  }
+                  Update: {
+                    "campaign_arc_id"?: string | null,"campaign_encounter_id"?: string,"campaign_id"?: string,"created_at"?: string,"id"?: string,"play_session_id"?: string,"position"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "play_session_plan_items_campaign_arc_id_fkey"
       columns: ["campaign_arc_id"]
 isOneToOne: false
       referencedRelation: "campaign_arcs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_session_plan_items_campaign_encounter_id_fkey"
+      columns: ["campaign_encounter_id"]
+isOneToOne: false
+      referencedRelation: "campaign_encounters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_session_plan_items_campaign_id_fkey"
+      columns: ["campaign_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_session_plan_items_play_session_id_fkey"
+      columns: ["play_session_id"]
+isOneToOne: false
+      referencedRelation: "play_sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"play_session_run_log": {
+                  Row: {
+                    "campaign_arc_id": string | null,"campaign_encounter_id": string | null,"campaign_id": string,"id": string,"kind": string,"logged_at": string,"logged_by": string,"name": string,"play_encounter_id": string | null,"play_session_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_arc_id"?: string | null,"campaign_encounter_id"?: string | null,"campaign_id": string,"id"?: string,"kind": string,"logged_at"?: string,"logged_by": string,"name": string,"play_encounter_id"?: string | null,"play_session_id": string
+                  }
+                  Update: {
+                    "campaign_arc_id"?: string | null,"campaign_encounter_id"?: string | null,"campaign_id"?: string,"id"?: string,"kind"?: string,"logged_at"?: string,"logged_by"?: string,"name"?: string,"play_encounter_id"?: string | null,"play_session_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "play_session_run_log_campaign_arc_id_fkey"
+      columns: ["campaign_arc_id"]
+isOneToOne: false
+      referencedRelation: "campaign_arcs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_session_run_log_campaign_encounter_id_fkey"
+      columns: ["campaign_encounter_id"]
+isOneToOne: false
+      referencedRelation: "campaign_encounters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_session_run_log_campaign_id_fkey"
+      columns: ["campaign_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_session_run_log_logged_by_fkey"
+      columns: ["logged_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_session_run_log_play_encounter_id_fkey"
+      columns: ["play_encounter_id"]
+isOneToOne: false
+      referencedRelation: "play_encounters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_session_run_log_play_session_id_fkey"
+      columns: ["play_session_id"]
+isOneToOne: false
+      referencedRelation: "play_sessions"
       referencedColumns: ["id"]
     }
                   ]
@@ -518,6 +640,12 @@ isOneToOne: false
       columns: ["campaign_id"]
 isOneToOne: false
       referencedRelation: "campaigns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "play_sessions_opened_by_fkey"
+      columns: ["opened_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -564,6 +692,18 @@ isOneToOne: false
       columns: ["character_id"]
 isOneToOne: false
       referencedRelation: "characters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roll_log_play_encounter_id_fkey"
+      columns: ["play_encounter_id"]
+isOneToOne: false
+      referencedRelation: "play_encounters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roll_log_play_session_id_fkey"
+      columns: ["play_session_id"]
+isOneToOne: false
+      referencedRelation: "play_sessions"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "roll_log_session_id_fkey"
@@ -631,155 +771,35 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "apply_game_event":
+            "add_encounter_combatant":
+{ Args: { "p_encounter_id": string,"p_max_hp": number,"p_name": string,"p_note": string }; Returns: Json
+                           },
+"add_encounter_participant":
+{ Args: { "p_character_id": string,"p_encounter_id": string }; Returns: Json
+                           },
+"advance_encounter_turn":
+{ Args: { "p_encounter_id": string }; Returns: Json
+                           },
+"append_play_session_run_log":
+{ Args: { "p_campaign_arc_id"?: string,"p_campaign_encounter_id"?: string,"p_kind": string,"p_name": string,"p_play_encounter_id"?: string,"p_play_session_id": string }; Returns: Json
+                           },
+"apply_game_event":
 { Args: { "p_base_version"?: number,"p_campaign_id"?: string,"p_character_id": string,"p_client_created_at"?: string,"p_device_id"?: string,"p_event_type": string,"p_id": string,"p_inverse_patch"?: Json,"p_payload": Json,"p_session_id"?: string }; Returns: Json
                            },
 "bootstrap_solo_workspace":
 { Args: { "p_campaign_name"?: string,"p_display_name"?: string,"p_session_name"?: string,"p_system_key": string }; Returns: Json
                            },
-"create_campaign":
-{ Args: { "p_name": string,"p_system_key": string }; Returns: Json
+"campaign_active_session":
+{ Args: { "p_campaign_id": string }; Returns: string
                            },
-"join_campaign":
-{ Args: { "p_character_id": string,"p_code": string }; Returns: Json
+"campaign_assert_player_character":
+{ Args: { "p_character_id": string,"p_system_key": string,"p_user_id": string }; Returns: undefined
                            },
-"lookup_campaign_invite":
-{ Args: { "p_code": string }; Returns: Json
+"campaign_invite_code_hash":
+{ Args: { "p_code": string }; Returns: string
                            },
-"leave_campaign":
-{ Args: { "p_campaign_id": string }; Returns: Json
-                           },
-"regenerate_campaign_invite":
-{ Args: { "p_campaign_id": string }; Returns: Json
-                           },
-"remove_campaign_member":
-{ Args: { "p_campaign_id": string,"p_user_id": string }; Returns: Json
-                           },
-"set_campaign_member_role":
-{ Args: { "p_campaign_id": string,"p_user_id": string,"p_role": string }; Returns: Json
-                           },
-"open_play_session":
-{ Args: { "p_campaign_id": string,"p_name": string,"p_played_on": string }; Returns: Json
-                           },
-"close_play_session":
-{ Args: { "p_play_session_id": string }; Returns: Json
-                           },
-"open_play_encounter":
-{ Args: { "p_play_session_id": string,"p_name": string,"p_kind": string,"p_campaign_encounter_id"?: string | null,"p_campaign_arc_id"?: string | null }; Returns: Json
-                           },
-"close_play_encounter":
-{ Args: { "p_encounter_id": string }; Returns: Json
-                           },
-"reopen_play_encounter":
-{ Args: { "p_encounter_id": string }; Returns: Json
-                           },
-"reopen_play_session":
-{ Args: { "p_play_session_id": string }; Returns: Json
-                           },
-"restore_encounter_combatant":
-{ Args: { "p_combatant_id": string }; Returns: Json
-                           },
-"remove_encounter_participant":
-{ Args: { "p_encounter_id": string,"p_character_id": string }; Returns: Json
-                           },
-"add_encounter_participant":
-{ Args: { "p_encounter_id": string,"p_character_id": string }; Returns: Json
-                           },
-"move_encounter_participant":
-{ Args: { "p_encounter_id": string,"p_character_id": string }; Returns: Json
-                           },
-"create_encounter_def":
-{ Args: { "p_name": string,"p_kind": string,"p_system_key": string,"p_summary"?: string | null,"p_payload"?: Json }; Returns: Json
-                           },
-"create_arc_def":
-{ Args: { "p_name": string,"p_system_key": string,"p_summary"?: string | null,"p_payload"?: Json }; Returns: Json
-                           },
-"update_encounter_def":
-{ Args: { "p_encounter_def_id": string,"p_name": string,"p_kind": string,"p_summary"?: string | null }; Returns: Json
-                           },
-"update_arc_def":
-{ Args: { "p_arc_def_id": string,"p_name": string,"p_summary"?: string | null }; Returns: Json
-                           },
-"soft_delete_encounter_def":
-{ Args: { "p_encounter_def_id": string }; Returns: Json
-                           },
-"soft_delete_arc_def":
-{ Args: { "p_arc_def_id": string }; Returns: Json
-                           },
-"set_arc_def_members":
-{ Args: { "p_arc_def_id": string,"p_encounter_def_ids": string[] }; Returns: Json
-                           },
-"create_campaign_encounter":
-{ Args: { "p_campaign_id": string,"p_name": string,"p_kind": string,"p_system_key": string,"p_summary"?: string | null,"p_payload"?: Json,"p_source_encounter_def_id"?: string | null }; Returns: Json
-                           },
-"create_campaign_arc":
-{ Args: { "p_campaign_id": string,"p_name": string,"p_system_key": string,"p_summary"?: string | null,"p_payload"?: Json,"p_source_arc_def_id"?: string | null }; Returns: Json
-                           },
-"update_campaign_encounter":
-{ Args: { "p_campaign_encounter_id": string,"p_name": string,"p_kind": string,"p_summary"?: string | null }; Returns: Json
-                           },
-"update_campaign_arc":
-{ Args: { "p_campaign_arc_id": string,"p_name": string,"p_summary"?: string | null }; Returns: Json
-                           },
-"set_campaign_arc_members":
-{ Args: { "p_campaign_arc_id": string,"p_campaign_encounter_ids": string[] }; Returns: Json
-                           },
-"mark_campaign_arc_member_progress":
-{ Args: { "p_campaign_arc_id": string,"p_campaign_encounter_id": string,"p_progress": string }; Returns: Json
-                           },
-"fork_campaign_encounter":
-{ Args: { "p_campaign_encounter_id": string }; Returns: Json
-                           },
-"fork_encounter_def_to_campaign":
-{ Args: { "p_campaign_id": string,"p_encounter_def_id": string }; Returns: Json
-                           },
-"fork_arc_def_to_campaign":
-{ Args: { "p_campaign_id": string,"p_arc_def_id": string }; Returns: Json
-                           },
-"set_play_session_plan":
-{ Args: { "p_play_session_id": string,"p_items": Json }; Returns: Json
-                           },
-"append_play_session_run_log":
-{ Args: { "p_play_session_id": string,"p_name": string,"p_kind": string,"p_play_encounter_id"?: string | null,"p_campaign_encounter_id"?: string | null,"p_campaign_arc_id"?: string | null }; Returns: Json
-                           },
-"add_encounter_combatant":
-{ Args: { "p_encounter_id": string,"p_name": string,"p_max_hp": number,"p_note": string }; Returns: Json
-                           },
-"set_combatant_hp":
-{ Args: { "p_combatant_id": string,"p_hp": number }; Returns: Json
-                           },
-"set_combatant_note":
-{ Args: { "p_combatant_id": string,"p_note": string }; Returns: Json
-                           },
-"defeat_encounter_combatant":
-{ Args: { "p_combatant_id": string }; Returns: Json
-                           },
-"remove_encounter_combatant":
-{ Args: { "p_combatant_id": string }; Returns: Json
-                           },
-"set_encounter_order":
-{ Args: { "p_encounter_id": string,"p_entries": Json }; Returns: Json
-                           },
-"set_encounter_combatant_secrets":
-{ Args: { "p_encounter_id": string,"p_secrets": boolean }; Returns: Json
-                           },
-"set_encounter_initiative":
-{ Args: { "p_encounter_id": string,"p_entries": Json }; Returns: Json
-                           },
-"list_play_encounter_combatants":
-{ Args: { "p_encounter_id": string }; Returns: Json
-                           },
-"start_encounter_turns":
-{ Args: { "p_encounter_id": string }; Returns: Json
-                           },
-"advance_encounter_turn":
-{ Args: { "p_encounter_id": string }; Returns: Json
-                           },
-"rewind_encounter_turn":
-{ Args: { "p_encounter_id": string }; Returns: Json
-                           },
-"set_my_campaign_character":
-{ Args: { "p_campaign_id": string,"p_character_id": string }; Returns: Json
+"campaign_invite_generate_code":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "can_mutate_character_session":
 { Args: { "p_character_id": string }; Returns: boolean
@@ -789,6 +809,48 @@ isOneToOne: false
                            },
 "character_owned_by":
 { Args: { "p_character_id": string,"p_user_id": string }; Returns: boolean
+                           },
+"close_play_encounter":
+{ Args: { "p_encounter_id": string }; Returns: Json
+                           },
+"close_play_session":
+{ Args: { "p_play_session_id": string }; Returns: Json
+                           },
+"content_kind_valid":
+{ Args: { "p_kind": string }; Returns: boolean
+                           },
+"content_origin_valid":
+{ Args: { "p_origin": string }; Returns: boolean
+                           },
+"content_visibility_valid":
+{ Args: { "p_visibility": string }; Returns: boolean
+                           },
+"create_arc_def":
+{ Args: { "p_name": string,"p_payload"?: Json,"p_summary"?: string,"p_system_key": string }; Returns: Json
+                           },
+"create_campaign":
+{ Args: { "p_name": string,"p_system_key": string }; Returns: Json
+                           },
+"create_campaign_arc":
+{ Args: { "p_campaign_id": string,"p_name": string,"p_payload"?: Json,"p_source_arc_def_id"?: string,"p_summary"?: string,"p_system_key": string }; Returns: Json
+                           },
+"create_campaign_encounter":
+{ Args: { "p_campaign_id": string,"p_kind": string,"p_name": string,"p_payload"?: Json,"p_source_encounter_def_id"?: string,"p_summary"?: string,"p_system_key": string }; Returns: Json
+                           },
+"create_encounter_def":
+{ Args: { "p_kind": string,"p_name": string,"p_payload"?: Json,"p_summary"?: string,"p_system_key": string }; Returns: Json
+                           },
+"defeat_encounter_combatant":
+{ Args: { "p_combatant_id": string }; Returns: Json
+                           },
+"fork_arc_def_to_campaign":
+{ Args: { "p_arc_def_id": string,"p_campaign_id": string }; Returns: Json
+                           },
+"fork_campaign_encounter":
+{ Args: { "p_campaign_encounter_id": string }; Returns: Json
+                           },
+"fork_encounter_def_to_campaign":
+{ Args: { "p_campaign_id": string,"p_encounter_def_id": string }; Returns: Json
                            },
 "game_apply_inverse_patch":
 { Args: { "p_actor_id": string,"p_character_id": string,"p_patch": Json }; Returns: string
@@ -861,6 +923,181 @@ isOneToOne: false
                            },
 "is_session_member":
 { Args: { "p_session_id": string }; Returns: boolean
+                           },
+"join_campaign":
+{ Args: { "p_character_id": string,"p_code": string }; Returns: Json
+                           },
+"leave_campaign":
+{ Args: { "p_campaign_id": string }; Returns: Json
+                           },
+"list_play_encounter_combatants":
+{ Args: { "p_encounter_id": string }; Returns: Json
+                           },
+"lookup_campaign_invite":
+{ Args: { "p_code": string }; Returns: Json
+                           },
+"mark_campaign_arc_member_progress":
+{ Args: { "p_campaign_arc_id": string,"p_campaign_encounter_id": string,"p_progress": string }; Returns: Json
+                           },
+"move_encounter_participant":
+{ Args: { "p_character_id": string,"p_encounter_id": string }; Returns: Json
+                           },
+"open_play_encounter":
+{ Args: { "p_campaign_arc_id"?: string,"p_campaign_encounter_id"?: string,"p_kind": string,"p_name": string,"p_play_session_id": string }; Returns: Json
+                           },
+"open_play_session":
+{ Args: { "p_campaign_id": string,"p_name": string,"p_played_on": string }; Returns: Json
+                           },
+"play_append_turn":
+{ Args: { "p_character_id": string,"p_combatant_id": string,"p_encounter_id": string,"p_kind": string }; Returns: undefined
+                           },
+"play_fix_index_after_drop":
+{ Args: { "p_encounter_id": string,"p_position": number }; Returns: undefined
+                           },
+"play_is_guide":
+{ Args: { "p_campaign_id": string }; Returns: boolean
+                           },
+"play_next_turn_position":
+{ Args: { "p_encounter_id": string,"p_from": number,"p_step": number }; Returns: number
+                           },
+"play_require_guide":
+{ Args: { "p_campaign_id": string }; Returns: {
+              "created_at": string,
+"deleted_at": string | null,
+"id": string,
+"is_solo": boolean,
+"name": string,
+"owner_id": string,
+"system_key": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "campaigns"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"play_require_open_encounter":
+{ Args: { "p_encounter_id": string }; Returns: {
+              "campaign_arc_id": string | null,
+"campaign_encounter_id": string | null,
+"campaign_id": string,
+"closed_at": string | null,
+"combatant_secrets": boolean,
+"id": string,
+"kind": string,
+"name": string,
+"opened_at": string,
+"opened_by": string,
+"play_session_id": string,
+"status": string,
+"table_rev": number,
+"turn_index": number | null,
+"turn_state": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "play_encounters"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"play_require_owner":
+{ Args: { "p_campaign_id": string }; Returns: {
+              "created_at": string,
+"deleted_at": string | null,
+"id": string,
+"is_solo": boolean,
+"name": string,
+"owner_id": string,
+"system_key": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "campaigns"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"play_seed_turn_order":
+{ Args: { "p_encounter_id": string }; Returns: undefined
+                           },
+"play_turn_position_eligible":
+{ Args: { "p_encounter_id": string,"p_position": number }; Returns: boolean
+                           },
+"regenerate_campaign_invite":
+{ Args: { "p_campaign_id": string }; Returns: Json
+                           },
+"remove_campaign_member":
+{ Args: { "p_campaign_id": string,"p_user_id": string }; Returns: Json
+                           },
+"remove_encounter_combatant":
+{ Args: { "p_combatant_id": string }; Returns: Json
+                           },
+"remove_encounter_participant":
+{ Args: { "p_character_id": string,"p_encounter_id": string }; Returns: Json
+                           },
+"reopen_play_encounter":
+{ Args: { "p_encounter_id": string }; Returns: Json
+                           },
+"reopen_play_session":
+{ Args: { "p_play_session_id": string }; Returns: Json
+                           },
+"restore_encounter_combatant":
+{ Args: { "p_combatant_id": string }; Returns: Json
+                           },
+"rewind_encounter_turn":
+{ Args: { "p_encounter_id": string }; Returns: Json
+                           },
+"set_arc_def_members":
+{ Args: { "p_arc_def_id": string,"p_encounter_def_ids": (string)[] }; Returns: Json
+                           },
+"set_campaign_arc_members":
+{ Args: { "p_campaign_arc_id": string,"p_campaign_encounter_ids": (string)[] }; Returns: Json
+                           },
+"set_campaign_member_role":
+{ Args: { "p_campaign_id": string,"p_role": string,"p_user_id": string }; Returns: Json
+                           },
+"set_combatant_hp":
+{ Args: { "p_combatant_id": string,"p_hp": number }; Returns: Json
+                           },
+"set_combatant_note":
+{ Args: { "p_combatant_id": string,"p_note": string }; Returns: Json
+                           },
+"set_encounter_combatant_secrets":
+{ Args: { "p_encounter_id": string,"p_secrets": boolean }; Returns: Json
+                           },
+"set_encounter_initiative":
+{ Args: { "p_encounter_id": string,"p_entries": Json }; Returns: Json
+                           },
+"set_encounter_order":
+{ Args: { "p_encounter_id": string,"p_entries": Json }; Returns: Json
+                           },
+"set_my_campaign_character":
+{ Args: { "p_campaign_id": string,"p_character_id": string }; Returns: Json
+                           },
+"set_play_session_plan":
+{ Args: { "p_items": Json,"p_play_session_id": string }; Returns: Json
+                           },
+"soft_delete_arc_def":
+{ Args: { "p_arc_def_id": string }; Returns: Json
+                           },
+"soft_delete_encounter_def":
+{ Args: { "p_encounter_def_id": string }; Returns: Json
+                           },
+"start_encounter_turns":
+{ Args: { "p_encounter_id": string }; Returns: Json
+                           },
+"update_arc_def":
+{ Args: { "p_arc_def_id": string,"p_name": string,"p_summary"?: string }; Returns: Json
+                           },
+"update_campaign_arc":
+{ Args: { "p_campaign_arc_id": string,"p_name": string,"p_summary"?: string }; Returns: Json
+                           },
+"update_campaign_encounter":
+{ Args: { "p_campaign_encounter_id": string,"p_kind": string,"p_name": string,"p_summary"?: string }; Returns: Json
+                           },
+"update_encounter_def":
+{ Args: { "p_encounter_def_id": string,"p_kind": string,"p_name": string,"p_summary"?: string }; Returns: Json
                            }
           }
           Enums: {
