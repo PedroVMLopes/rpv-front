@@ -94,7 +94,10 @@ export default function InviteShareCard({
                                 />
                             ) : null}
                             <div className="flex min-w-0 flex-1 flex-col gap-2">
-                                <p className="font-mono text-2xl tracking-[0.3em]">
+                                <p
+                                    className="font-mono text-2xl tracking-[0.3em]"
+                                    data-testid="invite-code"
+                                >
                                     {code}
                                 </p>
                                 {joinUrl ? (

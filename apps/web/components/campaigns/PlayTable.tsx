@@ -227,7 +227,7 @@ export default function PlayTable(props: PlayTableProps) {
     );
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4" data-testid="play-table">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p
                     className="text-sm text-muted-foreground"
@@ -622,7 +622,7 @@ function SessionCard({
     const openNames = openEncounters.map((encounter) => encounter.name).join(", ");
 
     return (
-        <Card>
+        <Card data-testid="play-session-card">
             <CardHeader>
                 <CardTitle className="font-serif text-2xl">{t("sessionTitle")}</CardTitle>
                 <CardDescription>
@@ -923,7 +923,7 @@ function EncounterCard(props: {
     }
 
     return (
-        <Card>
+        <Card data-testid="play-encounter-card">
             <CardHeader>
                 <CardTitle className="font-serif text-2xl">
                     {t("encounterTitle")}
@@ -1284,6 +1284,7 @@ function EncounterCard(props: {
                                 return (
                                     <li
                                         key={row.characterId}
+                                        data-testid="play-participant"
                                         className={`flex flex-col gap-2 rounded-md border p-3 ${
                                             acting?.kind === "character" &&
                                             acting.id === row.characterId
@@ -1466,6 +1467,7 @@ function EncounterCard(props: {
                         {canRunTable ? (
                             <form
                                 className="flex flex-col gap-2"
+                                data-testid="play-add-combatant"
                                 onSubmit={(event) => {
                                     event.preventDefault();
                                     const maxHp = Number(foeHp);
@@ -1508,6 +1510,7 @@ function EncounterCard(props: {
 
                         <RollList
                             t={t}
+                            testId="play-feed-encounter"
                             title={t("feedEncounter")}
                             rolls={props.rolls.filter(
                                 (roll) => roll.playEncounterId === encounter.id
@@ -1554,6 +1557,7 @@ function EncounterCard(props: {
 
                 <RollList
                     t={t}
+                    testId="play-feed-session"
                     title={t("feedSession")}
                     rolls={props.rolls}
                     actorName={rollActorName}
@@ -1604,6 +1608,7 @@ function CombatantRow({
 
     return (
         <li
+            data-testid="play-combatant"
             className={`flex flex-col gap-2 rounded-md border border-border p-3 ${
                 foe.status === "defeated" ? "opacity-70" : ""
             }`}
@@ -1703,14 +1708,19 @@ function RollList({
     title,
     rolls,
     actorName,
+    testId,
 }: {
     t: ReturnType<typeof useTranslations<"play">>;
     title: string;
+    testId?: string;
     rolls: PlayRoll[];
     actorName: (roll: PlayRoll) => string;
 }) {
     return (
-        <div className="flex flex-col gap-2 rounded-md border border-border/70 bg-muted/20 p-3">
+        <div
+            className="flex flex-col gap-2 rounded-md border border-border/70 bg-muted/20 p-3"
+            data-testid={testId}
+        >
             <p className="text-sm font-medium">{title}</p>
             {rolls.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t("feedEmpty")}</p>

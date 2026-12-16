@@ -1,0 +1,68 @@
+name: E2E
+
+# Two-user play table flows (Playwright + local Supabase). Not a required
+# check yet: it runs on PRs that touch the web app or the database, and can be
+# started by hand.
+on:
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "supabase/**"
+      - ".github/workflows/e2e.yml"
+      - "package-lock.json"
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Playwright (local Supabase)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+
+      - name: Start local Supabase (applies every migration)
+        run: >
+          npx supabase start
+          -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
+
+      - name: Run E2E
+        run: npm run test:e2e -w rpv-front
+        env:
+          CI: "true"
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
+
+      - name: Dump service logs on failure
+        if: failure()
+        run: docker ps -a && for c in $(docker ps -aq); do echo "== $c"; docker logs --tail 80 "$c" 2>&1; done
+
+      - name: Stop Supabase
+        if: always()
+        run: npx supabase stop --no-backup
