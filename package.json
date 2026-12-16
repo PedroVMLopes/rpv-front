@@ -8,7 +8,10 @@
   "scripts": {
     "test": "jest && npm test -w rpv-front",
     "test:packages": "jest",
-    "test:web": "npm test -w rpv-front"
+    "test:web": "npm test -w rpv-front",
+    "dev": "npm run dev -w rpv-front",
+    "build": "npm run build -w rpv-front",
+    "start": "npm run start -w rpv-front"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
