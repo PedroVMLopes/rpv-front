@@ -7,7 +7,7 @@ import type {
     CatalogSelectionEntry,
     CatalogSelectionKind,
 } from "@/lib/character/creation/catalogSelection.types";
-import { stripMarkdown } from "@/lib/character/creation/textUtils";
+import { splitDescriptionBlocks } from "@/lib/character/creation/textUtils";
 import { buildRaceResourcePreviewChips } from "@/lib/character/creation/raceCatalogResourceChips";
 import { GrantPreviewGroupedPanel } from "@/components/characters/creation/GrantPreviewGroupedPanel";
 import type { SystemKey } from "@/presets";
@@ -32,7 +32,7 @@ export function CatalogSelectionDetailPanel({
     if (!entry || !source) {
         return (
             <div
-                className="rounded-xl border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground"
+                className="rounded-xl border border-dashed bg-muted/20 p-4 text-sm text-foreground/70"
                 data-testid="catalog-detail-placeholder"
             >
                 {t(`selection.selectToPreview.${selectionKind}` as never)}
@@ -40,7 +40,7 @@ export function CatalogSelectionDetailPanel({
         );
     }
 
-    const description = stripMarkdown(entry.detailDescription);
+    const descriptionBlocks = splitDescriptionBlocks(entry.detailDescription);
     const raceResourceChips =
         selectionKind === "race"
             ? buildRaceResourcePreviewChips(entry.metadata, {
@@ -61,11 +61,20 @@ export function CatalogSelectionDetailPanel({
         >
             <h3 className="font-serif text-lg font-semibold">{entry.title}</h3>
 
-            {description ? (
-                <p className="text-sm leading-relaxed">
-                    {description}
-                </p>
-            ) : null}
+            {descriptionBlocks.map((block, index) =>
+                block.kind === "heading" ? (
+                    <h4
+                        key={index}
+                        className="mt-1 text-sm font-semibold"
+                    >
+                        {block.text}
+                    </h4>
+                ) : (
+                    <p key={index} className="text-sm leading-relaxed">
+                        {block.text}
+                    </p>
+                )
+            )}
 
             {showGroupedPreview ? (
                 <GrantPreviewGroupedPanel

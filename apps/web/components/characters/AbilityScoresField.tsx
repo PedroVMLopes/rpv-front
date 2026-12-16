@@ -292,12 +292,11 @@ export function AbilityScoresField({
         <div className="space-y-4 border rounded-lg p-4 bg-card text-card-foreground">
             <div className="flex flex-col gap-2">
                 <span className="text-sm font-bold">{t("title")}</span>
-                <div className="flex gap-2 overflow-x-auto pb-1">
+                <div className="flex flex-wrap gap-2">
                     {config.methods.map((entry) => (
                         <PressableSelectionCard
                             key={entry}
                             selected={method === entry}
-                            className="shrink-0"
                             onClick={() => {
                                 userChangedMethodRef.current = true;
                                 form.setValue(
@@ -381,7 +380,7 @@ export function AbilityScoresField({
                             )}
 
                             {method === "standard-array" && (
-                                <div className="flex flex-wrap gap-1">
+                                <div className="grid w-full grid-cols-3 gap-1">
                                     {config.standardArray.map((option) => {
                                         const selected = value === option;
                                         const takenElsewhere =
@@ -404,7 +403,7 @@ export function AbilityScoresField({
                                                 }
                                                 aria-pressed={selected}
                                                 className={cn(
-                                                    "min-h-11 min-w-11",
+                                                    "min-h-11 w-full min-w-0 px-0",
                                                     takenElsewhere &&
                                                         "opacity-50"
                                                 )}
@@ -460,7 +459,7 @@ export function AbilityScoresField({
                                             +
                                         </Button>
                                     </div>
-                                    <span className="text-center text-[11px] leading-tight text-accent-foreground">
+                                    <span className="text-center text-xs leading-tight text-accent-foreground">
                                         {pointBuyCost(value, config.pointBuy)}{" "}
                                         {t("points")}
                                     </span>
@@ -468,7 +467,7 @@ export function AbilityScoresField({
                             )}
 
                             {method === "roll" && rolls.length > 0 && (
-                                <div className="flex flex-wrap gap-1">
+                                <div className="grid w-full grid-cols-3 gap-1">
                                     {rolls.map((option, poolIndex) => {
                                         const { selected, taken } =
                                             getRollButtonState(
@@ -490,7 +489,7 @@ export function AbilityScoresField({
                                                 }
                                                 aria-pressed={selected}
                                                 className={cn(
-                                                    "min-h-11 min-w-11",
+                                                    "min-h-11 w-full min-w-0 px-0",
                                                     taken && "opacity-50"
                                                 )}
                                                 onClick={() =>
@@ -505,23 +504,7 @@ export function AbilityScoresField({
                             )}
 
                             {value !== UNASSIGNED_ABILITY_VALUE && (
-                                <div
-                                    className={`grid w-full gap-1 text-center text-[11px] leading-tight text-accent-foreground/80 ${
-                                        [
-                                            value !== statConfig.defaultAbilityValue,
-                                            raceBonus !== 0,
-                                            true,
-                                        ].filter(Boolean).length === 1
-                                            ? "grid-cols-1"
-                                            : [
-                                                    value !==
-                                                        statConfig.defaultAbilityValue,
-                                                    raceBonus !== 0,
-                                                ].filter(Boolean).length === 2
-                                              ? "grid-cols-2"
-                                              : "grid-cols-3"
-                                    }`}
-                                >
+                                <div className="mt-auto flex w-full flex-wrap justify-center gap-x-2 gap-y-0.5 text-center text-xs leading-tight text-accent-foreground">
                                     {value !== statConfig.defaultAbilityValue && (
                                         <span>{t("columns.base", { value })}</span>
                                     )}

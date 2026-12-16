@@ -11,6 +11,7 @@ import { getRace, getSubrace } from "@/lib/catalog/raceCatalog";
 import { collectGrantSources } from "./characterGrants";
 import { buildSelectionsFromForm } from "./characterAdapter";
 import { readLevelFromForm } from "./level";
+import { humanizeProficiencyRef } from "./proficiencyDisplay";
 import { parseGrantPickKey } from "./creationSteps/grantPickKey";
 import type { CharacterSelections } from "./storedCharacter";
 
@@ -144,7 +145,7 @@ function expandChoiceGrant(
                 option.optionType === "skill"
                     ? (skillNames.get(option.ref) ?? option.ref)
                     : "ref" in option
-                      ? option.ref
+                      ? humanizeProficiencyRef(option.ref)
                       : "",
         }));
     }

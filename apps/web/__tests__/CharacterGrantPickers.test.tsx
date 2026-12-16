@@ -234,7 +234,7 @@ describe("CharacterGrantPickers", () => {
         ).toBeInTheDocument();
     });
 
-    it("does not show fighter sidearm inventory choice under ability choices", () => {
+    it("does not show fighter sidearm inventory choice under other choices", () => {
         render(
             <GrantPickerHarness
                 defaultValues={{
@@ -245,7 +245,8 @@ describe("CharacterGrantPickers", () => {
             />
         );
 
-        expect(screen.getByText("Ability Choices")).toBeInTheDocument();
+        expect(screen.getByText("Choose two skills.")).toBeInTheDocument();
+        expect(screen.queryByText("Other choices")).not.toBeInTheDocument();
         expect(
             screen.queryByText(/Starting sidearm/)
         ).not.toBeInTheDocument();

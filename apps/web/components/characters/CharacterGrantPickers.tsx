@@ -420,7 +420,7 @@ export function CharacterGrantPickers({
                     )}
 
                     {languageBudget > 0 && (
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-card-muted-foreground">
                             {t("languageBudget", { count: languageBudget })}
                         </p>
                     )}
@@ -451,9 +451,11 @@ export function CharacterGrantPickers({
 
             {otherPools.length > 0 && (
                 <section className="flex flex-col gap-2">
-                    <h2 className="text-sm font-bold">
-                        {t("abilityChoicesTitle")}
-                    </h2>
+                    {otherPools.length > 1 ? (
+                        <h2 className="text-sm font-bold">
+                            {t("otherChoicesTitle")}
+                        </h2>
+                    ) : null}
                     {otherPools.map((pool) => {
                         const grantType = pool.slots[0]!.grant.grantType;
                         return renderChoicePool(pool, {

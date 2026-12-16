@@ -58,9 +58,9 @@ describe("Navbar", () => {
         renderNavbar("/characters/player");
 
         const charactersLink = screen.getByRole("link", { name: "Characters" });
-        expect(charactersLink).toHaveClass("text-primary");
+        expect(charactersLink).toHaveClass("text-primary-text");
         expect(screen.getByRole("link", { name: "Library" })).not.toHaveClass(
-            "text-primary"
+            "text-primary-text"
         );
     });
 

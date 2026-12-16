@@ -515,7 +515,7 @@
     "selectOption": "Select an option",
     "selectStat": "Select an ability score",
     "racialAsiTitle": "Racial ability increases",
-    "abilityChoicesTitle": "Ability Choices",
+    "otherChoicesTitle": "Other choices",
     "grantedFeaturesTitle": "Granted Features",
     "spellSlotsTitle": "Spell Slots",
     "spellSlotEntry": "Level {level}: {count}",
@@ -706,6 +706,7 @@
       "currentStep": "Current step",
       "progress": "{current} of {total}",
       "identityLabel": "Character so far",
+      "identityUnnamed": "Unnamed character",
       "pendingTitle": "Pending ({count})"
     },
     "progression": {

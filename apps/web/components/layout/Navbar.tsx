@@ -20,7 +20,7 @@ function isRouteActive(pathname: string, href: string): boolean {
 function navLinkClassName(active: boolean): string {
     return cn(
         "text-sm font-medium transition-colors",
-        active ? "text-primary" : "text-muted-foreground hover:text-foreground"
+        active ? "text-primary-text" : "text-foreground/70 hover:text-foreground"
     );
 }
 
@@ -47,8 +47,8 @@ export default function Navbar() {
                     className={cn(
                         "text-xl font-bold tracking-tight transition-colors",
                         isHomeActive
-                            ? "text-primary"
-                            : "text-foreground hover:text-primary"
+                            ? "text-primary-text"
+                            : "text-foreground hover:text-primary-text"
                     )}
                 >
                     RPV
@@ -86,7 +86,7 @@ export default function Navbar() {
                     asChild
                     variant="ghost"
                     size="icon"
-                    className={cn(isUserActive && "text-primary")}
+                    className={cn(isUserActive && "text-primary-text")}
                 >
                     <Link href="/user" aria-label={t("settings")}>
                         <FaGear className="size-4" />
@@ -96,7 +96,7 @@ export default function Navbar() {
                     asChild
                     variant="ghost"
                     size="icon"
-                    className={cn(isUserActive && "text-primary")}
+                    className={cn(isUserActive && "text-primary-text")}
                 >
                     <Link href="/user" aria-label={t("user")}>
                         <FaUser className="size-4" />

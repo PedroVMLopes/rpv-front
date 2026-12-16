@@ -56,7 +56,7 @@ export function CatalogSelectionCard({
                     ) : null}
                 </span>
                 {fact ? (
-                    <span className="line-clamp-1 text-xs leading-snug text-muted-foreground">
+                    <span className="line-clamp-1 text-xs leading-snug text-card-muted-foreground">
                         {fact}
                     </span>
                 ) : null}
@@ -67,7 +67,7 @@ export function CatalogSelectionCard({
                 data-testid={`catalog-expand-${entry.slug}`}
                 aria-label={t("expandDetails")}
                 onClick={onOpen}
-                className="flex size-11 shrink-0 items-center justify-center rounded-lg outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex size-11 shrink-0 items-center justify-center rounded-lg outline-none hover:bg-card-hover focus-visible:ring-2 focus-visible:ring-ring"
             >
                 <Maximize2 className="size-4" aria-hidden />
             </button>

@@ -75,3 +75,18 @@ O wizard já é bem estruturado: etapas dinâmicas, painel de detalhe com o que 
 | F8 | P2 | 4 | Atributos | Tiles com alturas diferentes (Constituição/Sabedoria), valor repetido 3 vezes | Grid alinhado, uma fonte do valor |
 | F9 | P3 | 6 | Cards | Ícone de expandir sem rótulo visível | `aria-label`/tooltip e área maior |
 | F10 | P3 | 8 | Atributos | "Base/Total/Racial" em ~10px | Mínimo 12px |
+
+## Resolução (branch `cursor/impeccable-refine-character-creation-4015`)
+
+| ID | Estado | O que mudou |
+|---|---|---|
+| F1 | Resolvido | Rótulos de opções de grant passam por `humanizeProficiencyRef` (`smiths-tools` vira "Smiths Tools") |
+| F2 | Parcial | Novos tokens `--primary-text` e `--card-muted-foreground`; navbar, sidebar, rodapé e cards do wizard passam no AA. Resta o badge de sync do header (3.8:1), fora do wizard |
+| F3 | Resolvido | `splitDescriptionBlocks` preserva título e parágrafos na descrição do painel de detalhe |
+| F4 | Resolvido | Título genérico "Ability Choices" trocado por "Other choices" e escondido quando há um único grupo |
+| F5 | Resolvido | Resumo do rodapé mostra só o que já foi escolhido ("Unnamed character" no lugar de "—"); altura do wizard corrigida para o rodapé não ficar abaixo da dobra |
+| F6 | Em aberto | Cards claros sobre fundo escuro e cards aninhados no painel de detalhe |
+| F7 | Em aberto | Header mobile (título truncado, seletor de sistema) |
+| F8 | Resolvido | Resumo Base/Racial/Total em uma linha só, para os tiles ficarem com o mesmo formato |
+| F9 | Em aberto | Rótulo visível no ícone de expandir (já tem `aria-label`) |
+| F10 | Resolvido | Textos de 11px dos tiles de atributo passam a 12px; método "Roll (4d6)" não fica mais cortado no celular (quebra de linha em vez de rolagem horizontal) |

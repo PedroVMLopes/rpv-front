@@ -15,6 +15,9 @@
   --secondary-foreground: oklch(0.9540 0.0380 75.1640);
   --muted: oklch(0.9604 0.0102 84.5762);
   --muted-foreground: oklch(0.4440 0.0110 73.6390);
+  --card-muted-foreground: oklch(0.4440 0.0110 73.6390);
+  --card-hover: oklch(0.9400 0.0100 76);
+  --primary-text: oklch(0.3960 0.1410 25.7230);
   --accent: oklch(0.8690 0.0050 56.3660);
   --accent-foreground: oklch(0.3740 0.0100 67.5580);
   --destructive: oklch(0.5523 0.1637 24.2125);
@@ -70,6 +73,9 @@
   --secondary-foreground: oklch(0.9540 0.0380 75.1640);
   --muted: oklch(0.2680 0.0070 34.2980);
   --muted-foreground: oklch(0.5530 0.0130 58.0710);
+  --card-muted-foreground: oklch(0.3600 0.0110 60);
+  --card-hover: oklch(0.8000 0.0080 56);
+  --primary-text: oklch(0.7200 0.1400 26);
   --accent: oklch(0.3003 0.0212 47.9941);
   --accent-foreground: oklch(0.9540 0.0380 75.1640);
   --destructive: oklch(0.5181 0.1747 25.7610);
@@ -123,6 +129,9 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-card-muted-foreground: var(--card-muted-foreground);
+  --color-card-hover: var(--card-hover);
+  --color-primary-text: var(--primary-text);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
