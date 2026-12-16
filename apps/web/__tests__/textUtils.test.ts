@@ -1,5 +1,6 @@
 import {
     stripLeadingLabel,
+    splitDescriptionBlocks,
     stripMarkdown,
     truncateSummary,
 } from "../lib/character/creation/textUtils";
@@ -40,5 +41,23 @@ describe("truncateSummary", () => {
         expect(truncateSummary(value, 20)).toBe("Heading word word w…");
         expect(truncateSummary(value, 20).endsWith("…")).toBe(true);
         expect(truncateSummary(value, 20).length).toBeLessThanOrEqual(20);
+    });
+});
+
+describe("splitDescriptionBlocks", () => {
+    it("keeps headings and paragraphs as separate blocks", () => {
+        expect(
+            splitDescriptionBlocks(
+                "## Dwarf Traits\nYour **dwarf** has\ninborn abilities.\n\nSecond paragraph."
+            )
+        ).toEqual([
+            { kind: "heading", text: "Dwarf Traits" },
+            { kind: "paragraph", text: "Your dwarf has inborn abilities." },
+            { kind: "paragraph", text: "Second paragraph." },
+        ]);
+    });
+
+    it("returns no blocks for empty text", () => {
+        expect(splitDescriptionBlocks("  \n ")).toEqual([]);
     });
 });

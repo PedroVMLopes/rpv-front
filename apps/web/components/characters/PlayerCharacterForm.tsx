@@ -506,7 +506,7 @@ export function PlayerCharacterForm({
 
     return (
         <FormProvider {...form}>
-            <div className="flex h-[calc(100dvh-7.5rem)] min-h-0 flex-col gap-3 overflow-hidden">
+            <div className="flex h-[calc(100dvh-9.25rem)] md:h-[calc(100dvh-9.75rem)] min-h-0 flex-col gap-3 overflow-hidden">
                 {header}
 
                 <div className="flex min-h-0 flex-1 flex-col md:flex-row md:items-stretch">
