@@ -612,7 +612,10 @@
       "rage-uses": "Rage Uses",
       "ki-points": "Ki Points",
       "action-surge-uses": "Action Surge Uses",
-      "pact-slots": "Pact Slots"
+      "pact-slots": "Pact Slots",
+      "lay-on-hands": "Lay on Hands",
+      "channel-divinity": "Channel Divinity",
+      "wild-shape": "Wild Shape"
     }
   },
   "equipmentSlots": {

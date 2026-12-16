@@ -612,7 +612,10 @@
       "rage-uses": "Usos de Fúria",
       "ki-points": "Pontos de Ki",
       "action-surge-uses": "Usos de Surto de Ação",
-      "pact-slots": "Espaços de Pacto"
+      "pact-slots": "Espaços de Pacto",
+      "lay-on-hands": "Mãos Consagradas",
+      "channel-divinity": "Canalizar Divindade",
+      "wild-shape": "Forma Selvagem"
     }
   },
   "equipmentSlots": {
