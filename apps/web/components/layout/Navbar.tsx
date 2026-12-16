@@ -7,6 +7,7 @@ import { FaGear, FaUser } from "react-icons/fa6";
 import { SyncStatusBadge } from "@/components/sync/SyncStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { PLAY_FEATURES_ENABLED } from "@/lib/layout/featureFlags";
 import { cn } from "@/lib/utils";
 
 function isRouteActive(pathname: string, href: string): boolean {
@@ -66,18 +67,22 @@ export default function Navbar() {
                     {t("characters")}
                 </Link>
 
-                <Link
-                    href="/campaigns"
-                    className={navLinkClassName(isCampaignsActive)}
-                >
-                    {t("campaigns")}
-                </Link>
-                <Link
-                    href="/encounters"
-                    className={navLinkClassName(isEncountersActive)}
-                >
-                    {t("encounters")}
-                </Link>
+                {PLAY_FEATURES_ENABLED ? (
+                    <>
+                        <Link
+                            href="/campaigns"
+                            className={navLinkClassName(isCampaignsActive)}
+                        >
+                            {t("campaigns")}
+                        </Link>
+                        <Link
+                            href="/encounters"
+                            className={navLinkClassName(isEncountersActive)}
+                        >
+                            {t("encounters")}
+                        </Link>
+                    </>
+                ) : null}
             </nav>
 
             <div className="flex shrink-0 items-center gap-1">

@@ -153,16 +153,20 @@ export function getFixedRefsForGrantType(
     system: SystemKey = "dnd"
 ): Set<string> {
     const refs = new Set<string>();
+
+    // Ability score bonuses stack (racial + ASI), so a fixed bonus never makes a
+    // stat unavailable for a later pick; each choice grant already restricts its
+    // own pool through `options`.
+    if (grantType === "ability_score") {
+        return refs;
+    }
+
     const sources = collectGrantSources(selections, locale, characterLevel, system);
 
     for (const entry of sources) {
         for (const grant of entry.grants) {
             if (grant.choose !== 0 || grant.grantType !== grantType) {
                 continue;
-            }
-
-            if (grantType === "ability_score" && grant.targetStat) {
-                refs.add(grant.targetStat);
             }
 
             for (const option of grant.options ?? []) {

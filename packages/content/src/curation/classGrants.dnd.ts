@@ -58,6 +58,11 @@ export interface ClassEntry {
      * Defaults to `level-plus-mod` when `spellcastingAbility` is set.
      */
     preparedQuota?: PreparedQuotaKind;
+    /**
+     * Work-in-progress curation: still resolvable by slug (existing characters,
+     * tests) but not offered when creating a new character.
+     */
+    draft?: boolean;
     grants: Grant[];
     featuresByLevel?: LevelFeature[];
 }
@@ -190,8 +195,8 @@ export const dndClasses: ClassEntry[] = [
                 grantType: "currency",
                 choose: 0,
                 ref: "gold",
-                amount: 50,
-                description: "Starting gold (pilot: 5d4×10 avg)",
+                amount: 125,
+                description: "Starting gold (5d4×10 avg)",
                 exclusiveGroup: "starting-wealth",
                 exclusiveBranch: "gold",
             },
@@ -856,7 +861,7 @@ export const dndClasses: ClassEntry[] = [
                 choose: 0,
                 ref: "gold",
                 amount: 100,
-                description: "Starting gold (pilot: 4d4×10 avg)",
+                description: "Starting gold (4d4×10 avg)",
                 exclusiveGroup: "starting-wealth",
                 exclusiveBranch: "gold",
             },
@@ -1177,7 +1182,7 @@ export const dndClasses: ClassEntry[] = [
                 choose: 0,
                 ref: "gold",
                 amount: 125,
-                description: "Starting gold (pilot: 5d4×10 avg)",
+                description: "Starting gold (5d4×10 avg)",
                 exclusiveGroup: "starting-wealth",
                 exclusiveBranch: "gold",
             },
@@ -1442,7 +1447,7 @@ export const dndClasses: ClassEntry[] = [
                 choose: 0,
                 ref: "gold",
                 amount: 50,
-                description: "Starting gold (pilot: 2d4×10 avg)",
+                description: "Starting gold (2d4×10 avg)",
                 exclusiveGroup: "starting-wealth",
                 exclusiveBranch: "gold",
             },
@@ -1555,6 +1560,7 @@ export const dndClasses: ClassEntry[] = [
     {
         slug: "warlock",
         name: "Warlock",
+        draft: true,
         description:
             "A wielder of magic derived from a bargain with an otherworldly being.",
         hitDie: 8,

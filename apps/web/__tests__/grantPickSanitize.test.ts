@@ -297,7 +297,7 @@ describe("sanitizeSelections", () => {
             "class:fighter:base:exclusive:starting-wealth": "gold",
             "class:fighter:base:skill_proficiency:3:0": "athletics",
         });
-        expect(selections.grantedCurrency).toEqual({ gold: 50 });
+        expect(selections.grantedCurrency).toEqual({ gold: 125 });
     });
 
     it("drops expertise picks whose skill is no longer proficient", () => {

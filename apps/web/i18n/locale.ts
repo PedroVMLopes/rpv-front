@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@rpv/domain";
 
 /**
@@ -10,10 +10,32 @@ import { DEFAULT_LOCALE, isLocale, type Locale } from "@rpv/domain";
  */
 const UI_LOCALE_COOKIE = "NEXT_LOCALE";
 
+function resolveLocaleFromAcceptLanguage(header: string | null): Locale {
+    const preferred = (header ?? "")
+        .split(",")
+        .map((part) => part.split(";")[0]?.trim().toLowerCase() ?? "");
+
+    for (const tag of preferred) {
+        if (tag === "pt" || tag.startsWith("pt-")) {
+            return "pt-BR";
+        }
+        if (tag === "en" || tag.startsWith("en-")) {
+            return "en";
+        }
+    }
+
+    return DEFAULT_LOCALE;
+}
+
 export async function getUserLocale(): Promise<Locale> {
     const store = await cookies();
     const value = store.get(UI_LOCALE_COOKIE)?.value;
-    return isLocale(value) ? value : DEFAULT_LOCALE;
+
+    if (isLocale(value)) {
+        return value;
+    }
+
+    return resolveLocaleFromAcceptLanguage((await headers()).get("accept-language"));
 }
 
 export async function setUserLocale(locale: Locale): Promise<void> {

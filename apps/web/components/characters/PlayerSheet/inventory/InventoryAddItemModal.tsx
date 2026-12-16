@@ -85,7 +85,7 @@ export function InventoryAddItemModal({
         if (!open) {
             return [] as ItemEntry[];
         }
-        return listItems(system, locale);
+        return listItems(system, locale).filter((item) => !item.hidden);
     }, [open, system, locale]);
 
     const categories = useMemo(

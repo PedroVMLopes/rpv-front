@@ -37,7 +37,7 @@ describe("classStepDisplay", () => {
 
     it("summarizes fighter starting equipment branches", () => {
         expect(summarizeClassStartingEquipment("fighter", 1)).toBe(
-            "equipment or 50 gp"
+            "equipment or 125 gp"
         );
     });
 });

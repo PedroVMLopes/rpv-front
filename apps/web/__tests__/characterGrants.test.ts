@@ -3,6 +3,7 @@ import {
     deriveCharacterGrants,
     getLanguageBudget,
     getFixedLanguageGrants,
+    getFixedRefsForGrantType,
 } from "../lib/character/characterGrants";
 import { buildSelectionsFromForm } from "../lib/character/characterAdapter";
 import { emptyCharacterSelections } from "../lib/character/storedCharacter";
@@ -487,5 +488,33 @@ describe("buildSelectionsFromForm", () => {
             inventory: emptyInventory(),
             choices: {},
         });
+    });
+});
+
+describe("getFixedRefsForGrantType (ability scores)", () => {
+    it("never treats racial ability bonuses as owned, so later ASI picks stay selectable", () => {
+        for (const race of ["human", "dwarf", "elf", "half-elf"]) {
+            const owned = getFixedRefsForGrantType(
+                { ...baseSelections, race, characterClass: "fighter" },
+                "en",
+                "ability_score",
+                5,
+                "dnd"
+            );
+
+            expect([...owned]).toEqual([]);
+        }
+    });
+
+    it("still reports owned refs for non-additive grant types", () => {
+        const owned = getFixedRefsForGrantType(
+            { ...baseSelections, race: "dwarf" },
+            "en",
+            "language",
+            1,
+            "dnd"
+        );
+
+        expect(owned.has("dwarvish")).toBe(true);
     });
 });

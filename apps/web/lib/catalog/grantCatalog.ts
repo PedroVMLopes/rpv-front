@@ -30,17 +30,23 @@ export function listBackgroundOptions(locale?: Locale): CatalogSelectOption[] {
 }
 
 export function listStartingItemOptions(): CatalogSelectOption[] {
-    return contentRepo().listItems().map((item) => ({
-        value: item.slug,
-        label: item.name,
-    }));
+    return contentRepo()
+        .listItems()
+        .filter((item) => !item.hidden)
+        .map((item) => ({
+            value: item.slug,
+            label: item.name,
+        }));
 }
 
 export function listClassOptions(locale?: Locale): CatalogSelectOption[] {
-    return contentRepo().listClasses(locale).map((characterClass) => ({
-        value: characterClass.slug,
-        label: characterClass.name,
-    }));
+    return contentRepo()
+        .listClasses(locale)
+        .filter((characterClass) => !characterClass.draft)
+        .map((characterClass) => ({
+            value: characterClass.slug,
+            label: characterClass.name,
+        }));
 }
 
 export function listSubclassOptions(
