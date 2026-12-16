@@ -180,7 +180,9 @@ export default function CharacterCardInventory({
 
     const catalogItems = useMemo(() => {
         if (!stored) return [];
-        return listItems(stored.system, contentLocale);
+        return listItems(stored.system, contentLocale).filter(
+            (item) => !item.hidden
+        );
     }, [stored, contentLocale]);
 
     const inventory = useMemo(

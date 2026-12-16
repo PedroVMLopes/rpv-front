@@ -43,7 +43,7 @@ describe("sanitizeStartingMaterialization", () => {
         expect(result.choices.grantPicks).toEqual({
             "class:fighter:base:exclusive:starting-wealth": "gold",
         });
-        expect(result.grantedCurrency).toEqual({ gold: 50 });
+        expect(result.grantedCurrency).toEqual({ gold: 125 });
         expect(
             result.inventory.bag.some((stack) => stack.slug === "srd_longsword")
         ).toBe(false);

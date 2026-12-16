@@ -46,7 +46,7 @@ export const dndBackgrounds: BackgroundEntry[] = [
                 choose: 0,
                 ref: "gold",
                 amount: 15,
-                description: "Belt pouch (pilot fixture).",
+                description: "Belt pouch.",
             },
             {
                 grantType: "ability",

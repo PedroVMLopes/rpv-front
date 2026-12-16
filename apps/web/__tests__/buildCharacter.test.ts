@@ -358,8 +358,8 @@ describe("buildStoredCharacter", () => {
         );
 
         expect(character.selections.inventory?.bag).toEqual([]);
-        expect(character.selections.grantedCurrency).toEqual({ gold: 50 });
-        expect(character.selections.currency).toEqual({ gold: 50 });
+        expect(character.selections.grantedCurrency).toEqual({ gold: 125 });
+        expect(character.selections.currency).toEqual({ gold: 125 });
     });
 
     it("does not materialize fighter equipment when gold branch is selected", () => {
@@ -384,9 +384,9 @@ describe("buildStoredCharacter", () => {
             )
         ).toBe(false);
         expect(character.selections.grantedCurrency).toEqual({
-            gold: 50 + 15,
+            gold: 125 + 15,
         });
-        expect(character.selections.currency).toEqual({ gold: 65 });
+        expect(character.selections.currency).toEqual({ gold: 140 });
     });
 
     it("materializes fighter sidearm from grant picks on build", () => {

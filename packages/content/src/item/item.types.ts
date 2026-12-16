@@ -75,6 +75,11 @@ export interface ItemEntry {
     requiresAttunement?: boolean;
     /** Free-text restriction shown to the player (e.g. "by a spellcaster"). */
     attunementDetail?: string | null;
+    /**
+     * Test/fixture entries: resolvable by slug but never offered in item
+     * pickers (add-to-bag, starting equipment).
+     */
+    hidden?: boolean;
 }
 
 export function isItemStackable(entry: ItemEntry): boolean {

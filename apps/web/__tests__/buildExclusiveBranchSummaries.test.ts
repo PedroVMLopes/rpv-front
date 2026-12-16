@@ -42,9 +42,9 @@ describe("buildExclusiveBranchSummaries", () => {
             ])
         );
 
-        expect(byBranch.gold.summary).toBe("50 gold");
+        expect(byBranch.gold.summary).toBe("125 gold");
         expect(byBranch.gold.detailLines).toEqual([
-            "Starting gold (pilot: 5d4×10 avg)",
+            "Starting gold (5d4×10 avg)",
         ]);
     });
 

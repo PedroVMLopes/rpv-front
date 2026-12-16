@@ -154,6 +154,7 @@ export const rpvExtraItems: ItemEntry[] = [
     {
         slug: "rpv_pilot-test-dagger",
         system: "dnd",
+        hidden: true,
         name: "Pilot Test Dagger",
         description: "Fixture item for inventory_item choice tests.",
         category: { name: "Weapon", key: "weapon" },
@@ -178,6 +179,7 @@ export const rpvExtraItems: ItemEntry[] = [
     {
         slug: "rpv_pilot-test-pack-a",
         system: "dnd",
+        hidden: true,
         name: "Pilot Test Pack A",
         description: "Fixture pack item for inventory_item choice tests.",
         category: { name: "Equipment Pack", key: "equipment-pack" },
@@ -192,6 +194,7 @@ export const rpvExtraItems: ItemEntry[] = [
     {
         slug: "rpv_pilot-test-starter-kit",
         system: "dnd",
+        hidden: true,
         name: "Pilot Test Starter Kit",
         description: "Fixture bundle reference for inventory_bundle tests.",
         category: { name: "Equipment Pack", key: "equipment-pack" },
