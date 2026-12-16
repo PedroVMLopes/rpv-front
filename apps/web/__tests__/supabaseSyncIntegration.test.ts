@@ -8,7 +8,9 @@
  *
  * Skipped gracefully when the local stack is unreachable (restricted
  * sandboxes) unless `RPV_REQUIRE_LOCAL_SUPABASE=1`, which forces the suite to
- * run (and fail loudly if the stack is down).
+ * run (and fail loudly if the stack is down). It only targets loopback URLs
+ * unless `RPV_ALLOW_REMOTE_SUPABASE_TESTS=1`, so a hosted project in
+ * `.env.local` is never written to by `npm test`.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -76,9 +78,30 @@ const SUPABASE_KEY =
     envLocal.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
     "";
 
+function isLoopbackUrl(url: string): boolean {
+    try {
+        const { hostname } = new URL(url);
+        return (
+            hostname === "localhost" ||
+            hostname === "127.0.0.1" ||
+            hostname === "[::1]" ||
+            hostname === "::1"
+        );
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * This suite signs up real users and writes rows, so it must never run against
+ * a hosted project just because `.env.local` points at one for manual testing.
+ */
+const REMOTE_ALLOWED = process.env.RPV_ALLOW_REMOTE_SUPABASE_TESTS === "1";
+
 /** Synchronous probe so the suite can be `describe.skip`ped up front. */
 function isLocalSupabaseReachable(): boolean {
     if (!SUPABASE_KEY) return false;
+    if (!REMOTE_ALLOWED && !isLoopbackUrl(SUPABASE_URL)) return false;
     const script = `fetch(${JSON.stringify(
         `${SUPABASE_URL}/auth/v1/health`
     )}, { headers: { apikey: ${JSON.stringify(
@@ -92,13 +115,15 @@ function isLocalSupabaseReachable(): boolean {
     return result.status === 0;
 }
 
-const REQUIRED = process.env.RPV_REQUIRE_LOCAL_SUPABASE === "1";
+const REQUIRED =
+    process.env.RPV_REQUIRE_LOCAL_SUPABASE === "1" &&
+    (REMOTE_ALLOWED || isLoopbackUrl(SUPABASE_URL));
 const REACHABLE = isLocalSupabaseReachable();
 const describeLocal = REQUIRED || REACHABLE ? describe : describe.skip;
 
 if (!REQUIRED && !REACHABLE) {
     console.warn(
-        "[supabaseSyncIntegration] Local Supabase unreachable; skipping (set RPV_REQUIRE_LOCAL_SUPABASE=1 to require it)."
+        "[supabaseSyncIntegration] Local Supabase unreachable or not a loopback URL; skipping (set RPV_REQUIRE_LOCAL_SUPABASE=1 to require it)."
     );
 }
 
