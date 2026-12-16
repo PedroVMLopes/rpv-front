@@ -667,6 +667,15 @@ select throws_ok(
 );
 reset role;
 
+select public.t_as('d2000000-0000-0000-0000-000000000001');
+set local role authenticated;
+select public.set_campaign_member_role(
+  (select (v ->> 'campaign_id')::uuid from t_bag where k = 'created'),
+  'd2000000-0000-0000-0000-000000000002',
+  'player'
+);
+reset role;
+
 select public.t_as('d2000000-0000-0000-0000-000000000002');
 set local role authenticated;
 select is(

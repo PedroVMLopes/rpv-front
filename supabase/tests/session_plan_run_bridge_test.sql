@@ -56,7 +56,7 @@ values (
   public.open_play_session(
     (select (v ->> 'campaign_id')::uuid from t_bag where k = 'campaign'),
     'Night one',
-    current_date::text
+    current_date
   )
 );
 
@@ -122,13 +122,23 @@ select is(
   'guide can append run log for a played shelf scene'
 );
 
+insert into t_bag (k, v)
+values (
+  'arc',
+  public.create_campaign_arc(
+    (select (v ->> 'campaign_id')::uuid from t_bag where k = 'campaign'),
+    'Bridge arc',
+    'dnd'
+  )
+);
+
 select throws_ok(
   $$select public.open_play_encounter(
       (select (v ->> 'play_session_id')::uuid from t_bag where k = 'play'),
       'Bad',
       'combat',
       null,
-      'a4000000-0000-0000-0000-000000000099'::uuid
+      (select (v ->> 'campaign_arc_id')::uuid from t_bag where k = 'arc')
     )$$,
   '22023',
   'invalid input: campaign encounter required with arc',
