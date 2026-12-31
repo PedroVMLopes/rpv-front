@@ -319,7 +319,18 @@
     "nowTitle": "Current scene",
     "preview": "Preview",
     "partyTitle": "Party",
-    "yourSheet": "Your sheet"
+    "yourSheet": "Your sheet",
+    "indexSearch": "Search the index",
+    "indexSearchPlaceholder": "Search by name",
+    "indexSearchEmpty": "Nothing matches that name.",
+    "indexLive": "Live",
+    "indexLiveEmpty": "No encounter is open.",
+    "indexShelf": "Shelf",
+    "indexShelfEmpty": "The shelf is empty.",
+    "indexNpcs": "NPCs",
+    "indexNpcsEmpty": "No NPCs yet.",
+    "indexPartyEmpty": "No one is seated yet.",
+    "untitledArc": "Untitled arc"
   },
   "syncBadge": {
     "guest": "Local · No account",

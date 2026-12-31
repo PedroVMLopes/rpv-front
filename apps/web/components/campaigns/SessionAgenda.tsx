@@ -3,13 +3,6 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -69,6 +62,8 @@ export default function SessionAgenda(props: {
     onRefresh: () => Promise<void>;
     onRanEncounter: (playEncounterId: string) => void;
     onPreview?: (item: PlaySessionPlanItem) => void;
+    onOpenReading?: (item: PlaySessionPlanItem) => void;
+    nameQuery?: string;
 }) {
     const t = useTranslations("play");
     const [shelfEncounters, setShelfEncounters] = useState<ShelfEncounter[]>(
@@ -83,6 +78,15 @@ export default function SessionAgenda(props: {
         () => new Set(props.planItems.map((item) => item.campaignEncounterId)),
         [props.planItems]
     );
+    const visiblePlanItems = useMemo(() => {
+        const needle = (props.nameQuery ?? "").trim().toLocaleLowerCase();
+        if (!needle) return props.planItems;
+        return props.planItems.filter((item) =>
+            (item.name.trim() ? item.name : t("untitledEncounter"))
+                .toLocaleLowerCase()
+                .includes(needle)
+        );
+    }, [props.nameQuery, props.planItems, t]);
 
     useEffect(() => {
         if (!props.canRunTable) return;
@@ -189,44 +193,60 @@ export default function SessionAgenda(props: {
     }
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
             {props.canRunTable ? (
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="font-serif text-2xl">
-                            {t("planTitle")}
-                        </CardTitle>
-                        <CardDescription>{t("planDescription")}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-4">
-                        {props.planItems.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                {t("planEmpty")}
-                            </p>
-                        ) : (
-                            <ol className="flex flex-col gap-2">
-                                {props.planItems.map((item, index) => (
+                <div className="flex flex-col gap-3">
+                    {props.planItems.length === 0 ? (
+                        <p className="px-2 text-sm text-muted-foreground">
+                            {t("planEmpty")}
+                        </p>
+                    ) : visiblePlanItems.length === 0 ? (
+                        <p className="px-2 text-sm text-muted-foreground">
+                            {t("indexSearchEmpty")}
+                        </p>
+                    ) : (
+                        <ol className="flex flex-col">
+                            {visiblePlanItems.map((item) => {
+                                const index = props.planItems.findIndex(
+                                    (row) => row.id === item.id
+                                );
+                                const label = item.name.trim()
+                                    ? item.name
+                                    : t("untitledEncounter");
+                                return (
                                     <li
                                         key={item.id}
-                                        className="flex flex-col gap-2 rounded-md border p-3"
+                                        className="flex flex-col gap-1 rounded-md px-2 py-1.5"
                                     >
-                                        <div>
-                                            <p className="font-medium">
-                                                {item.name.trim()
-                                                    ? item.name
-                                                    : t("untitledEncounter")}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground">
+                                        <div className="flex min-w-0 items-baseline justify-between gap-2">
+                                            {props.onOpenReading ? (
+                                                <button
+                                                    type="button"
+                                                    className="min-w-0 truncate text-left text-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                                    onClick={() =>
+                                                        props.onOpenReading?.(
+                                                            item
+                                                        )
+                                                    }
+                                                >
+                                                    {label}
+                                                </button>
+                                            ) : (
+                                                <p className="truncate text-sm font-medium">
+                                                    {label}
+                                                </p>
+                                            )}
+                                            <p className="shrink-0 text-xs text-muted-foreground">
                                                 {kindLabel(t, item.kind)}
                                             </p>
                                         </div>
-                                        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                                            {props.onPreview ? (
+                                        <div className="flex flex-wrap gap-1">
+                                            {props.onPreview &&
+                                            !props.onOpenReading ? (
                                                 <Button
                                                     type="button"
                                                     size="sm"
                                                     variant="outline"
-                                                    className="w-full sm:w-auto"
                                                     onClick={() =>
                                                         props.onPreview?.(item)
                                                     }
@@ -237,7 +257,6 @@ export default function SessionAgenda(props: {
                                             <Button
                                                 type="button"
                                                 size="sm"
-                                                className="w-full sm:w-auto"
                                                 disabled={
                                                     props.busy !== null
                                                 }
@@ -342,7 +361,8 @@ export default function SessionAgenda(props: {
                                             </div>
                                         </div>
                                     </li>
-                                ))}
+                                    );
+                                })}
                             </ol>
                         )}
 
@@ -467,41 +487,35 @@ export default function SessionAgenda(props: {
                                     : t("planNow")}
                             </Button>
                         </form>
-                    </CardContent>
-                </Card>
+                </div>
             ) : null}
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="font-serif text-2xl">
-                        {t("runLogTitle")}
-                    </CardTitle>
-                    <CardDescription>{t("runLogDescription")}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    {props.runLog.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                            {t("runLogEmpty")}
-                        </p>
-                    ) : (
-                        <ol className="flex flex-col gap-2 text-sm">
-                            {props.runLog.map((entry) => (
-                                <li
-                                    key={entry.id}
-                                    className="flex flex-wrap items-baseline justify-between gap-2"
-                                >
-                                    <span>
-                                        {entry.name}{" "}
-                                        <span className="text-muted-foreground">
-                                            ({kindLabel(t, entry.kind)})
-                                        </span>
+            <div className="flex flex-col gap-1">
+                <p className="px-2 text-xs font-medium text-muted-foreground">
+                    {t("runLogTitle")}
+                </p>
+                {props.runLog.length === 0 ? (
+                    <p className="px-2 text-sm text-muted-foreground">
+                        {t("runLogEmpty")}
+                    </p>
+                ) : (
+                    <ol className="flex flex-col text-sm">
+                        {props.runLog.map((entry) => (
+                            <li
+                                key={entry.id}
+                                className="flex flex-wrap items-baseline justify-between gap-2 px-2 py-1"
+                            >
+                                <span>
+                                    {entry.name}{" "}
+                                    <span className="text-muted-foreground">
+                                        ({kindLabel(t, entry.kind)})
                                     </span>
-                                </li>
-                            ))}
-                        </ol>
-                    )}
-                </CardContent>
-            </Card>
+                                </span>
+                            </li>
+                        ))}
+                    </ol>
+                )}
+            </div>
         </div>
     );
 }

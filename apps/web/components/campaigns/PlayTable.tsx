@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,8 +18,17 @@ import {
 } from "@/components/characters/PlayerSheet/SheetAccess";
 import { localizeUserFacingError } from "@/lib/campaigns/userFacingError";
 import { loadCampaignShelf } from "@/lib/campaigns/shelfApi";
-import type { ShelfEncounter } from "@/lib/campaigns/shelfTypes";
+import type {
+    CampaignShelfSnapshot,
+    ShelfEncounter,
+} from "@/lib/campaigns/shelfTypes";
 import { setActivePlayStamp } from "@/lib/play/activePlay";
+import {
+    buildGuideIndex,
+    buildPlayerIndex,
+    type CampaignIndexItem,
+} from "@/lib/play/campaignIndex";
+import CampaignIndex from "@/components/campaigns/CampaignIndex";
 import CampaignPlayLayout from "@/components/campaigns/CampaignPlayLayout";
 import CampaignShelf from "@/components/campaigns/CampaignShelf";
 import EncounterPreviewCard from "@/components/campaigns/EncounterPreviewCard";
@@ -139,6 +147,10 @@ export default function PlayTable(props: PlayTableProps) {
         encounter: ShelfEncounter;
         campaignArcId: string | null;
     } | null>(null);
+    const [readingTarget, setReadingTarget] =
+        useState<CampaignIndexItem | null>(null);
+    const [indexQuery, setIndexQuery] = useState("");
+    const [shelf, setShelf] = useState<CampaignShelfSnapshot | null>(null);
     const [arcNames, setArcNames] = useState<Record<string, string>>({});
     const [connectionStatus, setConnectionStatus] =
         useState<RealtimeConnectionStatus>("connecting");
@@ -172,6 +184,21 @@ export default function PlayTable(props: PlayTableProps) {
             setSnapshot(next);
             setFocusedEncounterId(next.openEncounter?.id ?? null);
             if (!next.openSession) setPreview(null);
+            if (props.canRunTable) {
+                try {
+                    const nextShelf = await loadCampaignShelf(props.campaignId);
+                    const names: Record<string, string> = {};
+                    for (const arc of nextShelf.arcs) names[arc.id] = arc.name;
+                    setShelf(nextShelf);
+                    setArcNames(names);
+                } catch {
+                    setShelf(null);
+                    setArcNames({});
+                }
+            } else {
+                setShelf(null);
+                setArcNames({});
+            }
             if (next.openSession) {
                 setActivePlayStamp({
                     campaignId: props.campaignId,
@@ -186,6 +213,7 @@ export default function PlayTable(props: PlayTableProps) {
         [
             focusedEncounterId,
             props.campaignId,
+            props.canRunTable,
             props.rosterSessionId,
             viewerCharacterId,
         ]
@@ -207,27 +235,6 @@ export default function PlayTable(props: PlayTableProps) {
         // Initial load / campaign change only; focus changes call refresh explicitly.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [props.campaignId, props.rosterSessionId, viewerCharacterId]);
-
-    useEffect(() => {
-        if (!props.canRunTable) {
-            setArcNames({});
-            return;
-        }
-        let cancelled = false;
-        void loadCampaignShelf(props.campaignId)
-            .then((shelf) => {
-                if (cancelled) return;
-                const next: Record<string, string> = {};
-                for (const arc of shelf.arcs) next[arc.id] = arc.name;
-                setArcNames(next);
-            })
-            .catch(() => {
-                if (!cancelled) setArcNames({});
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, [props.campaignId, props.canRunTable]);
 
     useEffect(() => {
         return subscribePlayTable({
@@ -276,26 +283,6 @@ export default function PlayTable(props: PlayTableProps) {
             roll.playEncounterId === openEncounter.id
     );
 
-    const revealedNames = new Set(
-        (snapshot?.runLog ?? []).map((entry) => entry.name)
-    );
-    const closedThisSession = (snapshot?.encounters ?? []).filter(
-        (encounter) =>
-            encounter.status === "closed" && !revealedNames.has(encounter.name)
-    );
-    const revealedArcIds = new Set<string>();
-    for (const encounter of snapshot?.encounters ?? []) {
-        if (
-            encounter.campaignArcId &&
-            (encounter.status === "open" || encounter.status === "closed")
-        ) {
-            revealedArcIds.add(encounter.campaignArcId);
-        }
-    }
-    for (const entry of snapshot?.runLog ?? []) {
-        if (entry.campaignArcId) revealedArcIds.add(entry.campaignArcId);
-    }
-
     function startPreview(
         encounter: ShelfEncounter,
         campaignArcId: string | null
@@ -303,18 +290,23 @@ export default function PlayTable(props: PlayTableProps) {
         setPreview({ encounter, campaignArcId });
     }
 
-    function previewPlanItem(item: PlaySessionPlanItem) {
-        startPreview(
-            {
-                id: item.campaignEncounterId,
-                campaignId: props.campaignId,
-                name: item.name,
-                kind: item.kind,
-                summary: null,
-                systemKey: props.systemKey,
-            },
-            item.campaignArcId
-        );
+    function openReading(item: CampaignIndexItem) {
+        setReadingTarget(item);
+    }
+
+    function openQueueReading(item: PlaySessionPlanItem) {
+        const summary =
+            shelf?.encounters.find(
+                (row) => row.id === item.campaignEncounterId
+            )?.summary ?? null;
+        openReading({
+            kind: "encounter",
+            id: item.campaignEncounterId,
+            name: item.name.trim() ? item.name : t("untitledEncounter"),
+            summary,
+            section: "queue",
+            visibility: "guide",
+        });
     }
 
     const selfCharacterId = props.selfCharacterIds[0] ?? null;
@@ -324,144 +316,79 @@ export default function PlayTable(props: PlayTableProps) {
                 (row) => row.characterId === selfCharacterId
             )
     );
-    const showPlayerNow =
-        Boolean(openEncounter) &&
-        (props.canRunTable || playerInFocusedEncounter);
+    const indexLabels = {
+        untitledEncounter: t("untitledEncounter"),
+        untitledArc: t("untitledArc"),
+    };
+    const indexItems = props.canRunTable
+        ? buildGuideIndex({
+              openEncounters,
+              planItems: snapshot?.planItems ?? [],
+              shelf,
+              labels: indexLabels,
+          })
+        : buildPlayerIndex({
+              openEncounter,
+              playerInFocusedEncounter,
+              encounters: snapshot?.encounters ?? [],
+              runLog: snapshot?.runLog ?? [],
+              arcNames,
+              labels: indexLabels,
+          });
 
     return (
         <div data-testid="play-table">
+            {readingTarget ? (
+                <div
+                    hidden
+                    data-testid="campaign-open-reading"
+                    data-kind={readingTarget.kind}
+                    data-id={readingTarget.id}
+                    data-name={readingTarget.name}
+                    data-section={readingTarget.section}
+                />
+            ) : null}
             <CampaignPlayLayout
                 rail={
                     <>
-                        {selfCharacterId ? (
-                            <Button asChild variant="secondary">
-                                <Link
-                                    href={`/campaigns/${props.campaignId}/characters/${selfCharacterId}`}
-                                >
-                                    {t("yourSheet")}
-                                </Link>
-                            </Button>
-                        ) : null}
-
-                        {props.rosterSeats.length > 0 ? (
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="font-serif text-xl">
-                                        {t("partyTitle")}
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <ul className="flex flex-col gap-2 text-sm">
-                                        {props.rosterSeats.map((seat) => {
-                                            const here = seat.userId
-                                                ? presentIds.has(seat.userId)
-                                                : false;
-                                            return (
-                                                <li
-                                                    key={`${seat.userId ?? "seat"}:${seat.characterId}`}
-                                                    className="flex items-center gap-2"
-                                                >
-                                                    <span
-                                                        className={
-                                                            here
-                                                                ? "size-2.5 rounded-full bg-emerald-500"
-                                                                : "size-2.5 rounded-full bg-muted-foreground/40"
-                                                        }
-                                                        aria-label={
-                                                            here
-                                                                ? t("seatPresent")
-                                                                : t("seatAway")
-                                                        }
-                                                    />
-                                                    <span>{seat.label}</span>
-                                                </li>
+                        <CampaignIndex
+                            canRunTable={props.canRunTable}
+                            items={indexItems}
+                            query={indexQuery}
+                            onQueryChange={setIndexQuery}
+                            onOpenReading={openReading}
+                            sheetHref={
+                                selfCharacterId
+                                    ? `/campaigns/${props.campaignId}/characters/${selfCharacterId}`
+                                    : null
+                            }
+                            seats={props.rosterSeats}
+                            presentIds={presentIds}
+                            queue={
+                                openSession && props.canRunTable ? (
+                                    <SessionAgenda
+                                        campaignId={props.campaignId}
+                                        systemKey={props.systemKey}
+                                        playSessionId={openSession.id}
+                                        canRunTable={props.canRunTable}
+                                        planItems={snapshot?.planItems ?? []}
+                                        runLog={snapshot?.runLog ?? []}
+                                        busy={busy}
+                                        onBusy={setBusy}
+                                        onError={(message) => setError(message)}
+                                        onRefresh={() => refresh()}
+                                        onRanEncounter={(playEncounterId) => {
+                                            setPreview(null);
+                                            setFocusedEncounterId(
+                                                playEncounterId
                                             );
-                                        })}
-                                    </ul>
-                                </CardContent>
-                            </Card>
-                        ) : null}
-
-                        {showPlayerNow && openEncounter ? (
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="font-serif text-xl">
-                                        {t("nowTitle")}
-                                    </CardTitle>
-                                    <CardDescription>
-                                        {openEncounter.name}
-                                        {openEncounter.campaignArcId &&
-                                        (props.canRunTable ||
-                                            revealedArcIds.has(
-                                                openEncounter.campaignArcId
-                                            )) &&
-                                        arcNames[openEncounter.campaignArcId]
-                                            ? ` · ${arcNames[openEncounter.campaignArcId]}`
-                                            : ""}
-                                    </CardDescription>
-                                </CardHeader>
-                            </Card>
-                        ) : null}
-
-                        {!props.canRunTable &&
-                        !openSession &&
-                        closedThisSession.length === 0 &&
-                        !showPlayerNow ? (
-                            <p className="text-sm text-muted-foreground">
-                                {t("revealedEmpty")}
-                            </p>
-                        ) : null}
-
-                        {openSession ? (
-                            <SessionAgenda
-                                campaignId={props.campaignId}
-                                systemKey={props.systemKey}
-                                playSessionId={openSession.id}
-                                canRunTable={props.canRunTable}
-                                planItems={snapshot?.planItems ?? []}
-                                runLog={snapshot?.runLog ?? []}
-                                busy={busy}
-                                onBusy={setBusy}
-                                onError={(message) => setError(message)}
-                                onRefresh={() => refresh()}
-                                onRanEncounter={(playEncounterId) => {
-                                    setPreview(null);
-                                    setFocusedEncounterId(playEncounterId);
-                                }}
-                                onPreview={
-                                    props.canRunTable
-                                        ? previewPlanItem
-                                        : undefined
-                                }
-                            />
-                        ) : null}
-
-                        {!props.canRunTable && closedThisSession.length > 0 ? (
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="font-serif text-xl">
-                                        {t("revealedTitle")}
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <ol className="flex flex-col gap-2 text-sm">
-                                        {closedThisSession.map((encounter) => (
-                                            <li key={encounter.id}>
-                                                {encounter.name}{" "}
-                                                <span className="text-muted-foreground">
-                                                    (
-                                                    {kindLabel(
-                                                        t,
-                                                        encounter.kind
-                                                    )}
-                                                    )
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ol>
-                                </CardContent>
-                            </Card>
-                        ) : null}
+                                        }}
+                                        onOpenReading={openQueueReading}
+                                        nameQuery={indexQuery}
+                                    />
+                                ) : null
+                            }
+                        />
 
                         {props.canRunTable ? (
                             <CampaignShelf

@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import PlayTable from "../components/campaigns/PlayTable";
@@ -963,13 +963,15 @@ describe("play table", () => {
         );
 
         renderTable(false);
-        expect(await screen.findByText("Played this session")).toBeTruthy();
-        expect(screen.getByText("Gate")).toBeTruthy();
+        const revealed = await screen.findByTestId("campaign-index-revealed");
+        expect(within(revealed).getByText("Gate")).toBeTruthy();
         expect(
             screen.queryByRole("heading", { name: "Campaign shelf" })
         ).toBeNull();
         expect(screen.queryByText("Session queue")).toBeNull();
+        expect(screen.queryByTestId("campaign-index-shelf")).toBeNull();
         expect(screen.getByRole("link", { name: "Your sheet" })).toBeTruthy();
+        expect(screen.getByTestId("campaign-index-npcs-empty")).toBeTruthy();
     });
 
     it("lets the guide preview a shelf encounter without opening it for the table", async () => {
@@ -1005,7 +1007,7 @@ describe("play table", () => {
         );
 
         renderTable(true);
-        expect(await screen.findByText("Ambush")).toBeTruthy();
+        expect((await screen.findAllByText("Ambush")).length).toBeGreaterThan(0);
         await user.click(screen.getByRole("button", { name: "Preview" }));
 
         expect(await screen.findByTestId("encounter-preview")).toBeTruthy();
@@ -1022,6 +1024,219 @@ describe("play table", () => {
         );
         expect(screen.queryByTestId("encounter-preview")).toBeNull();
         expect(api.openPlayEncounter).not.toHaveBeenCalled();
+    });
+
+    it("opens reading from the index without changing the stage or opening the encounter", async () => {
+        const user = userEvent.setup();
+        const openSession = {
+            id: "play-1",
+            campaignId: "camp",
+            name: "Harbor night",
+            playedOn: "2026-12-08",
+            status: "open" as const,
+            openedAt: "2026-12-08T20:00:00Z",
+            closedAt: null,
+        };
+        const live = {
+            id: "enc-1",
+            playSessionId: "play-1",
+            campaignId: "camp",
+            name: "Gate",
+            kind: "combat" as const,
+            status: "open" as const,
+            turnState: "setup" as const,
+            turnIndex: null,
+            combatantSecrets: false,
+            openedAt: "2026-12-08T21:00:00Z",
+            closedAt: null,
+        };
+        shelfApi.loadCampaignShelf.mockResolvedValue({
+            encounters: [
+                {
+                    id: "shelf-1",
+                    campaignId: "camp",
+                    name: "Ambush",
+                    kind: "combat",
+                    summary: "Hidden path",
+                    systemKey: "dnd",
+                },
+            ],
+            arcs: [
+                {
+                    id: "arc-1",
+                    campaignId: "camp",
+                    name: "Into the castle",
+                    summary: "The keep",
+                    systemKey: "dnd",
+                },
+            ],
+            members: [],
+        });
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession,
+                sessions: [openSession],
+                openEncounter: live,
+                openEncounters: [live],
+                encounters: [live],
+                participants: [{ characterId: "hero", initiative: null }],
+                planItems: [
+                    {
+                        id: "plan-1",
+                        playSessionId: "play-1",
+                        campaignEncounterId: "shelf-1",
+                        campaignArcId: "arc-1",
+                        position: 0,
+                        name: "Ambush",
+                        kind: "combat",
+                    },
+                ],
+            })
+        );
+
+        renderTable(true);
+        const index = await screen.findByTestId("campaign-index");
+        expect(screen.getByTestId("campaign-index-live")).toBeTruthy();
+        expect(screen.getByTestId("campaign-index-shelf")).toBeTruthy();
+        expect(screen.getByTestId("campaign-index-npcs-empty")).toBeTruthy();
+        expect(within(index).getByText("Into the castle")).toBeTruthy();
+
+        await user.click(
+            within(screen.getByTestId("campaign-index-shelf")).getByRole(
+                "button",
+                { name: "Ambush" }
+            )
+        );
+        const reading = await screen.findByTestId("campaign-open-reading");
+        expect(reading.getAttribute("data-name")).toBe("Ambush");
+        expect(screen.queryByTestId("encounter-preview")).toBeNull();
+        expect(screen.getByTestId("play-encounter-card")).toBeTruthy();
+        expect(api.openPlayEncounter).not.toHaveBeenCalled();
+        expect(api.runPlanItem).not.toHaveBeenCalled();
+
+        await user.click(
+            within(screen.getByTestId("campaign-index-queue")).getByRole(
+                "button",
+                { name: "Ambush" }
+            )
+        );
+        expect(
+            screen.getByTestId("campaign-open-reading").getAttribute("data-section")
+        ).toBe("queue");
+        expect(api.openPlayEncounter).not.toHaveBeenCalled();
+        expect(api.runPlanItem).not.toHaveBeenCalled();
+
+        await user.click(
+            within(screen.getByTestId("campaign-index-live")).getByRole(
+                "button",
+                { name: "Gate" }
+            )
+        );
+        expect(
+            screen.getByTestId("campaign-open-reading").getAttribute("data-kind")
+        ).toBe("live");
+        expect(api.openPlayEncounter).not.toHaveBeenCalled();
+        expect(screen.getByRole("tab", { name: /Gate/ })).toHaveAttribute(
+            "aria-selected",
+            "true"
+        );
+    });
+
+    it("filters the index by name and says when nothing matches", async () => {
+        const user = userEvent.setup();
+        shelfApi.loadCampaignShelf.mockResolvedValue({
+            encounters: [
+                {
+                    id: "shelf-1",
+                    campaignId: "camp",
+                    name: "Ambush",
+                    kind: "combat",
+                    summary: "Hidden path",
+                    systemKey: "dnd",
+                },
+                {
+                    id: "shelf-2",
+                    campaignId: "camp",
+                    name: "Harbor talk",
+                    kind: "social",
+                    summary: null,
+                    systemKey: "dnd",
+                },
+            ],
+            arcs: [],
+            members: [],
+        });
+        api.loadPlayTable.mockResolvedValue(snapshot({}));
+
+        renderTable(true);
+        const index = await screen.findByTestId("campaign-index");
+        expect(within(index).getByText("Ambush")).toBeTruthy();
+        expect(within(index).getByText("Harbor talk")).toBeTruthy();
+
+        await user.type(
+            screen.getByTestId("campaign-index-search"),
+            "ambush"
+        );
+        expect(within(index).getByText("Ambush")).toBeTruthy();
+        expect(within(index).queryByText("Harbor talk")).toBeNull();
+
+        await user.clear(screen.getByTestId("campaign-index-search"));
+        await user.type(
+            screen.getByTestId("campaign-index-search"),
+            "dragon"
+        );
+        expect(
+            screen.getByTestId("campaign-index-empty-search")
+        ).toHaveTextContent("Nothing matches that name.");
+    });
+
+    it("lets a player open a revealed encounter from the index", async () => {
+        const user = userEvent.setup();
+        const openSession = {
+            id: "play-1",
+            campaignId: "camp",
+            name: "Harbor night",
+            playedOn: "2026-12-08",
+            status: "open" as const,
+            openedAt: "2026-12-08T20:00:00Z",
+            closedAt: null,
+        };
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession,
+                sessions: [openSession],
+                runLog: [
+                    {
+                        id: "log-1",
+                        playSessionId: "play-1",
+                        name: "Gate",
+                        kind: "combat",
+                        loggedAt: "2026-12-08T22:00:00Z",
+                        playEncounterId: "enc-1",
+                        campaignEncounterId: "shelf-1",
+                        campaignArcId: null,
+                    },
+                ],
+            })
+        );
+
+        renderTable(false);
+        const revealed = await screen.findByTestId("campaign-index-revealed");
+        expect(
+            within(revealed).getByRole("button", { name: "Gate" })
+        ).toBeTruthy();
+        expect(screen.queryByText("Session queue")).toBeNull();
+        expect(screen.queryByTestId("campaign-index-shelf")).toBeNull();
+        expect(screen.getByTestId("campaign-index-npcs-empty")).toBeTruthy();
+
+        await user.click(
+            within(revealed).getByRole("button", { name: "Gate" })
+        );
+        expect(
+            screen.getByTestId("campaign-open-reading").getAttribute("data-name")
+        ).toBe("Gate");
+        expect(api.openPlayEncounter).not.toHaveBeenCalled();
+        expect(screen.queryByTestId("encounter-preview")).toBeNull();
     });
 });
 

@@ -319,7 +319,18 @@
     "nowTitle": "Cena atual",
     "preview": "Prévia",
     "partyTitle": "Grupo",
-    "yourSheet": "Sua ficha"
+    "yourSheet": "Sua ficha",
+    "indexSearch": "Pesquisar o índice",
+    "indexSearchPlaceholder": "Pesquisar pelo nome",
+    "indexSearchEmpty": "Nada corresponde a esse nome.",
+    "indexLive": "Ao vivo",
+    "indexLiveEmpty": "Nenhum encontro aberto.",
+    "indexShelf": "Estante",
+    "indexShelfEmpty": "A estante está vazia.",
+    "indexNpcs": "NPCs",
+    "indexNpcsEmpty": "Nenhum NPC ainda.",
+    "indexPartyEmpty": "Ninguém está sentado ainda.",
+    "untitledArc": "Arco sem título"
   },
   "syncBadge": {
     "guest": "Local · Sem conta",
