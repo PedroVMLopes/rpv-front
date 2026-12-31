@@ -52,11 +52,13 @@ function renderAgenda(args: {
     runLog?: PlaySessionRunLogEntry[];
     onRanEncounter?: jest.Mock;
     onRefresh?: jest.Mock;
+    onOpenLogReading?: jest.Mock;
 }) {
     const onBusy = jest.fn();
     const onError = jest.fn();
     const onRefresh = args.onRefresh ?? jest.fn().mockResolvedValue(undefined);
     const onRanEncounter = args.onRanEncounter ?? jest.fn();
+    const onOpenLogReading = args.onOpenLogReading ?? jest.fn();
     render(
         <NextIntlClientProvider locale="en" messages={enMessages}>
             <SessionAgenda
@@ -71,10 +73,11 @@ function renderAgenda(args: {
                 onError={onError}
                 onRefresh={onRefresh}
                 onRanEncounter={onRanEncounter}
+                onOpenLogReading={args.onOpenLogReading}
             />
         </NextIntlClientProvider>
     );
-    return { onBusy, onError, onRefresh, onRanEncounter };
+    return { onBusy, onError, onRefresh, onRanEncounter, onOpenLogReading };
 }
 
 describe("session agenda", () => {
@@ -120,6 +123,29 @@ describe("session agenda", () => {
         expect(screen.queryByText("Session queue")).toBeNull();
         expect(screen.getByText("Played this session")).toBeTruthy();
         expect(screen.getByText("Gate")).toBeTruthy();
+    });
+
+    it("opens the reader from a player log row", async () => {
+        const user = userEvent.setup();
+        const entry = {
+            id: "log-1",
+            playSessionId: "play-1",
+            name: "Gate",
+            kind: "combat" as const,
+            loggedAt: "2026-12-08T22:00:00Z",
+            playEncounterId: "enc-1",
+            campaignEncounterId: "shelf-1",
+            campaignArcId: null,
+        };
+        const onOpenLogReading = jest.fn();
+        renderAgenda({
+            canRunTable: false,
+            runLog: [entry],
+            onOpenLogReading,
+        });
+
+        await user.click(screen.getByRole("button", { name: /Gate/ }));
+        expect(onOpenLogReading).toHaveBeenCalledWith(entry);
     });
 
     it("runs a queued shelf encounter", async () => {

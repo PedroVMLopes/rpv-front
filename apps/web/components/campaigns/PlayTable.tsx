@@ -18,10 +18,7 @@ import {
 } from "@/components/characters/PlayerSheet/SheetAccess";
 import { localizeUserFacingError } from "@/lib/campaigns/userFacingError";
 import { loadCampaignShelf } from "@/lib/campaigns/shelfApi";
-import type {
-    CampaignShelfSnapshot,
-    ShelfEncounter,
-} from "@/lib/campaigns/shelfTypes";
+import type { CampaignShelfSnapshot } from "@/lib/campaigns/shelfTypes";
 import { setActivePlayStamp } from "@/lib/play/activePlay";
 import {
     buildGuideIndex,
@@ -33,7 +30,6 @@ import {
 import CampaignIndex from "@/components/campaigns/CampaignIndex";
 import CampaignPlayLayout from "@/components/campaigns/CampaignPlayLayout";
 import CampaignReaderModal from "@/components/campaigns/CampaignReaderModal";
-import CampaignShelf from "@/components/campaigns/CampaignShelf";
 import GuideRestPanel from "@/components/campaigns/GuideRestPanel";
 import SessionAgenda from "@/components/campaigns/SessionAgenda";
 import {
@@ -76,6 +72,7 @@ import type {
     PlayRoll,
     PlaySession,
     PlaySessionPlanItem,
+    PlaySessionRunLogEntry,
     PlayTableSnapshot,
     PlayTurn,
     PlayTurnEntry,
@@ -286,23 +283,6 @@ export default function PlayTable(props: PlayTableProps) {
         setReadingArcId(null);
     }
 
-    function startPreview(
-        encounter: ShelfEncounter,
-        campaignArcId: string | null
-    ) {
-        setReadingArcId(campaignArcId);
-        setReadingTarget({
-            kind: "encounter",
-            id: encounter.id,
-            name: encounter.name.trim()
-                ? encounter.name
-                : t("untitledEncounter"),
-            summary: encounter.summary,
-            section: "shelf",
-            visibility: "guide",
-        });
-    }
-
     function openReading(item: CampaignIndexItem) {
         if (!canOpenCampaignReading(item)) return;
         setReadingArcId(null);
@@ -322,6 +302,21 @@ export default function PlayTable(props: PlayTableProps) {
             summary,
             section: "queue",
             visibility: "guide",
+        });
+    }
+
+    function openLogReading(entry: PlaySessionRunLogEntry) {
+        setReadingArcId(entry.campaignArcId);
+        setReadingTarget({
+            kind: "encounter",
+            id:
+                entry.playEncounterId ??
+                entry.campaignEncounterId ??
+                entry.id,
+            name: entry.name.trim() ? entry.name : t("untitledEncounter"),
+            summary: null,
+            section: props.canRunTable ? "queue" : "revealed",
+            visibility: props.canRunTable ? "guide" : "revealed",
         });
     }
 
@@ -450,17 +445,31 @@ export default function PlayTable(props: PlayTableProps) {
                                             );
                                         }}
                                         onOpenReading={openQueueReading}
+                                        onOpenLogReading={openLogReading}
                                         nameQuery={indexQuery}
                                     />
                                 ) : null
                             }
                         />
 
-                        {props.canRunTable ? (
-                            <CampaignShelf
+                        {openSession && !props.canRunTable ? (
+                            <SessionAgenda
                                 campaignId={props.campaignId}
                                 systemKey={props.systemKey}
-                                onPreview={startPreview}
+                                playSessionId={openSession.id}
+                                canRunTable={false}
+                                planItems={snapshot?.planItems ?? []}
+                                runLog={snapshot?.runLog ?? []}
+                                busy={busy}
+                                onBusy={setBusy}
+                                onError={(message) => setError(message)}
+                                onRefresh={() => refresh()}
+                                onRanEncounter={(playEncounterId) => {
+                                    closeReading();
+                                    setFocusedEncounterId(playEncounterId);
+                                }}
+                                onOpenLogReading={openLogReading}
+                                nameQuery={indexQuery}
                             />
                         ) : null}
                     </>
@@ -821,37 +830,30 @@ function SessionCard({
     const [playedOn, setPlayedOn] = useState(todayInputValue);
     const openNames = openEncounters.map((encounter) => encounter.name).join(", ");
 
+    const [historyOpen, setHistoryOpen] = useState(false);
+
     return (
-        <Card data-testid="play-session-card">
-            <CardHeader>
-                <CardTitle className="font-serif text-2xl">{t("sessionTitle")}</CardTitle>
-                <CardDescription>
-                    {openSession
-                        ? `${openSession.name} · ${formatDay(openSession.playedOn, locale)}`
-                        : t("sessionClosed")}
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-                {openSession && canRunTable ? (
-                    <div className="flex flex-col gap-2">
-                        {confirmClose && openEncounters.length === 1 ? (
-                            <p className="text-sm">
-                                {t("closeSessionConfirm", {
-                                    name: openEncounters[0]!.name,
-                                })}
-                            </p>
-                        ) : null}
-                        {confirmClose && openEncounters.length > 1 ? (
-                            <p className="text-sm">
-                                {t("closeSessionConfirmMany", {
-                                    count: openEncounters.length,
-                                    names: openNames,
-                                })}
-                            </p>
-                        ) : null}
-                        <div className="flex flex-wrap gap-2">
+        <div
+            className="flex flex-col gap-2 rounded-md border border-border px-3 py-2"
+            data-testid="play-session-card"
+        >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">
+                        {t("sessionTitle")}
+                    </p>
+                    <p className="truncate text-sm font-medium">
+                        {openSession
+                            ? `${openSession.name} · ${formatDay(openSession.playedOn, locale)}`
+                            : t("sessionClosed")}
+                    </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    {openSession && canRunTable ? (
+                        <>
                             <Button
                                 type="button"
+                                size="sm"
                                 variant="outline"
                                 disabled={busy === "close-session"}
                                 onClick={confirmClose ? onClose : onAskClose}
@@ -865,80 +867,110 @@ function SessionCard({
                             {confirmClose ? (
                                 <Button
                                     type="button"
+                                    size="sm"
                                     variant="ghost"
                                     onClick={onCancelClose}
                                 >
                                     {cancel("cancel")}
                                 </Button>
                             ) : null}
-                        </div>
-                    </div>
-                ) : null}
-                {!openSession && canRunTable ? (
-                    <form
-                        className="flex flex-col gap-3"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            if (!name.trim()) return;
-                            onOpen(name.trim(), playedOn);
-                        }}
-                    >
-                        <label className="flex flex-col gap-1 text-sm">
-                            {t("sessionName")}
-                            <Input
-                                value={name}
-                                onChange={(event) => setName(event.target.value)}
-                                placeholder={t("sessionNamePlaceholder")}
-                                required
-                            />
-                        </label>
-                        <label className="flex flex-col gap-1 text-sm">
-                            {t("sessionDate")}
-                            <Input
-                                type="date"
-                                value={playedOn}
-                                onChange={(event) => setPlayedOn(event.target.value)}
-                                required
-                            />
-                        </label>
-                        <Button type="submit" disabled={busy === "open-session"}>
-                            {busy === "open-session"
-                                ? t("openingSession")
-                                : t("openSession")}
+                        </>
+                    ) : null}
+                    {history.length > 0 ? (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            aria-expanded={historyOpen}
+                            onClick={() => setHistoryOpen((open) => !open)}
+                        >
+                            {t("history")}
                         </Button>
-                    </form>
-                ) : null}
-                {history.length > 0 ? (
-                    <div className="flex flex-col gap-1">
-                        <p className="text-sm text-muted-foreground">{t("history")}</p>
-                        <ul className="flex flex-col gap-2 text-sm">
-                            {history.map((session) => (
-                                <li
-                                    key={session.id}
-                                    className="flex flex-wrap items-center gap-2"
+                    ) : null}
+                </div>
+            </div>
+            {openSession && canRunTable && confirmClose && openEncounters.length === 1 ? (
+                <p className="text-sm">
+                    {t("closeSessionConfirm", {
+                        name: openEncounters[0]!.name,
+                    })}
+                </p>
+            ) : null}
+            {openSession && canRunTable && confirmClose && openEncounters.length > 1 ? (
+                <p className="text-sm">
+                    {t("closeSessionConfirmMany", {
+                        count: openEncounters.length,
+                        names: openNames,
+                    })}
+                </p>
+            ) : null}
+            {!openSession && canRunTable ? (
+                <form
+                    className="flex flex-wrap items-end gap-2"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        if (!name.trim()) return;
+                        onOpen(name.trim(), playedOn);
+                    }}
+                >
+                    <label className="flex min-w-[10rem] flex-1 flex-col gap-1 text-sm">
+                        {t("sessionName")}
+                        <Input
+                            className="h-8"
+                            value={name}
+                            onChange={(event) => setName(event.target.value)}
+                            placeholder={t("sessionNamePlaceholder")}
+                            required
+                        />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                        {t("sessionDate")}
+                        <Input
+                            className="h-8"
+                            type="date"
+                            value={playedOn}
+                            onChange={(event) => setPlayedOn(event.target.value)}
+                            required
+                        />
+                    </label>
+                    <Button
+                        type="submit"
+                        size="sm"
+                        disabled={busy === "open-session"}
+                    >
+                        {busy === "open-session"
+                            ? t("openingSession")
+                            : t("openSession")}
+                    </Button>
+                </form>
+            ) : null}
+            {historyOpen && history.length > 0 ? (
+                <ul className="flex flex-col gap-1 text-sm">
+                    {history.map((session) => (
+                        <li
+                            key={session.id}
+                            className="flex flex-wrap items-center gap-2"
+                        >
+                            <span>
+                                {session.name} ·{" "}
+                                {formatDay(session.playedOn, locale)}
+                            </span>
+                            {canRunTable && !openSession ? (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={busy === "reopen-session"}
+                                    onClick={() => onReopen(session.id)}
                                 >
-                                    <span>
-                                        {session.name} ·{" "}
-                                        {formatDay(session.playedOn, locale)}
-                                    </span>
-                                    {canRunTable && !openSession ? (
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            disabled={busy === "reopen-session"}
-                                            onClick={() => onReopen(session.id)}
-                                        >
-                                            {t("reopenSession")}
-                                        </Button>
-                                    ) : null}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                ) : null}
-            </CardContent>
-        </Card>
+                                    {t("reopenSession")}
+                                </Button>
+                            ) : null}
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+        </div>
     );
 }
 

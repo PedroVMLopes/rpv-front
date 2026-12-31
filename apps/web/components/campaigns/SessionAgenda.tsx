@@ -63,6 +63,7 @@ export default function SessionAgenda(props: {
     onRanEncounter: (playEncounterId: string) => void;
     onPreview?: (item: PlaySessionPlanItem) => void;
     onOpenReading?: (item: PlaySessionPlanItem) => void;
+    onOpenLogReading?: (entry: PlaySessionRunLogEntry) => void;
     nameQuery?: string;
 }) {
     const t = useTranslations("play");
@@ -500,19 +501,39 @@ export default function SessionAgenda(props: {
                     </p>
                 ) : (
                     <ol className="flex flex-col text-sm">
-                        {props.runLog.map((entry) => (
-                            <li
-                                key={entry.id}
-                                className="flex flex-wrap items-baseline justify-between gap-2 px-2 py-1"
-                            >
-                                <span>
-                                    {entry.name}{" "}
-                                    <span className="text-muted-foreground">
-                                        ({kindLabel(t, entry.kind)})
-                                    </span>
-                                </span>
-                            </li>
-                        ))}
+                        {props.runLog.map((entry) => {
+                            const label = entry.name.trim()
+                                ? entry.name
+                                : t("untitledEncounter");
+                            return (
+                                <li
+                                    key={entry.id}
+                                    className="flex flex-wrap items-baseline justify-between gap-2 px-2 py-1"
+                                >
+                                    {props.onOpenLogReading ? (
+                                        <button
+                                            type="button"
+                                            className="min-w-0 truncate text-left text-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                            onClick={() =>
+                                                props.onOpenLogReading?.(entry)
+                                            }
+                                        >
+                                            {label}{" "}
+                                            <span className="font-normal text-muted-foreground">
+                                                ({kindLabel(t, entry.kind)})
+                                            </span>
+                                        </button>
+                                    ) : (
+                                        <span>
+                                            {label}{" "}
+                                            <span className="text-muted-foreground">
+                                                ({kindLabel(t, entry.kind)})
+                                            </span>
+                                        </span>
+                                    )}
+                                </li>
+                            );
+                        })}
                     </ol>
                 )}
             </div>
