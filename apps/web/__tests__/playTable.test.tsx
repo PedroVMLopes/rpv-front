@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import PlayTable from "../components/campaigns/PlayTable";
 import enMessages from "../messages/en.json";
+import ptMessages from "../messages/pt-BR.json";
 import { setActivePlayStamp } from "../lib/play/activePlay";
 import { withCombatantSuffix } from "../lib/play/combatantName";
 import type { PlayEncounter, PlayTableSnapshot } from "../lib/play/types";
@@ -128,9 +129,10 @@ function snapshot(partial: SnapshotInput): PlayTableSnapshot {
     };
 }
 
-function renderTable(canRunTable: boolean) {
+function renderTable(canRunTable: boolean, locale: "en" | "pt-BR" = "en") {
+    const messages = locale === "pt-BR" ? ptMessages : enMessages;
     return render(
-        <NextIntlClientProvider locale="en" messages={enMessages}>
+        <NextIntlClientProvider locale={locale} messages={messages}>
             <PlayTable
                 campaignId="camp"
                 systemKey="dnd"
@@ -947,6 +949,11 @@ describe("play table", () => {
             screen.queryByRole("heading", { name: "Campaign shelf" })
         ).toBeNull();
         expect(screen.queryByRole("button", { name: "Preview" })).toBeNull();
+        expect(screen.getByRole("heading", { name: "Live" })).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "Shelf" })).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "NPCs" })).toBeTruthy();
+        expect(screen.getByText("No NPCs yet.")).toBeTruthy();
+        expect(screen.getByLabelText("Search the index")).toBeTruthy();
     });
 
     it("hides unrevealed shelf content from a player and shows the run log", async () => {
@@ -988,6 +995,12 @@ describe("play table", () => {
         expect(screen.queryByTestId("campaign-index-shelf")).toBeNull();
         expect(screen.getByRole("link", { name: "Your sheet" })).toBeTruthy();
         expect(screen.getByTestId("campaign-index-npcs-empty")).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "NPCs" })).toBeTruthy();
+        expect(screen.getByText("No NPCs yet.")).toBeTruthy();
+        expect(screen.queryByRole("heading", { name: "Shelf" })).toBeNull();
+        expect(
+            screen.queryByRole("button", { name: "Run for the table" })
+        ).toBeNull();
     });
 
     it("lets the guide preview a shelf encounter without opening it for the table", async () => {
@@ -1494,6 +1507,77 @@ describe("play table", () => {
         ).toBeGreaterThan(0);
         expect(api.openPlayEncounter).not.toHaveBeenCalled();
         expect(screen.queryByTestId("campaign-index-shelf")).toBeNull();
+        expect(screen.queryByText("Session queue")).toBeNull();
+    });
+
+    it("shows Portuguese search, section, empty NPC, and reader copy", async () => {
+        const user = userEvent.setup();
+        const openSession = {
+            id: "play-1",
+            campaignId: "camp",
+            name: "Harbor night",
+            playedOn: "2026-12-08",
+            status: "open" as const,
+            openedAt: "2026-12-08T20:00:00Z",
+            closedAt: null,
+        };
+        shelfApi.loadCampaignShelf.mockResolvedValue({
+            encounters: [
+                {
+                    id: "shelf-1",
+                    campaignId: "camp",
+                    name: "Ambush",
+                    kind: "combat",
+                    summary: "Hidden path",
+                    systemKey: "dnd",
+                },
+            ],
+            arcs: [],
+            members: [],
+        });
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession,
+                sessions: [openSession],
+            })
+        );
+
+        renderTable(true, "pt-BR");
+        expect(
+            await screen.findByPlaceholderText("Pesquisar pelo nome")
+        ).toBeTruthy();
+        expect(
+            await within(
+                await screen.findByTestId("campaign-index-shelf")
+            ).findByRole("button", { name: "Ambush" })
+        ).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "Ao vivo" })).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "Estante" })).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "NPCs" })).toBeTruthy();
+        expect(screen.getByText("Nenhum NPC ainda.")).toBeTruthy();
+        expect(
+            screen.getByRole("heading", { name: "Fila da sessão" })
+        ).toBeTruthy();
+
+        await user.click(
+            within(screen.getByTestId("campaign-index-shelf")).getByRole(
+                "button",
+                { name: "Ambush" }
+            )
+        );
+        const reader = await screen.findByTestId("campaign-reader");
+        expect(
+            within(reader).getByText(
+                "Só você vê isto. A mesa continua no encontro ao vivo até você rodar."
+            )
+        ).toBeTruthy();
+        expect(
+            within(reader).getByRole("button", { name: "Rodar para a mesa" })
+        ).toBeTruthy();
+        expect(
+            within(reader).getByRole("button", { name: "Voltar à mesa ao vivo" })
+        ).toBeTruthy();
+        expect(api.openPlayEncounter).not.toHaveBeenCalled();
     });
 });
 
