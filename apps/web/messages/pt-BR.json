@@ -330,7 +330,13 @@
     "indexNpcs": "NPCs",
     "indexNpcsEmpty": "Nenhum NPC ainda.",
     "indexPartyEmpty": "Ninguém está sentado ainda.",
-    "untitledArc": "Arco sem título"
+    "untitledArc": "Arco sem título",
+    "readingGuideOnly": "Só você vê isto. A mesa continua no encontro ao vivo até você rodar.",
+    "readingClose": "Fechar",
+    "readingKindArc": "Arco",
+    "readingKindEncounter": "Encontro",
+    "readingArcEncounters": "Encontros",
+    "readingArcEncountersEmpty": "Nenhum encontro que você possa ver neste arco."
   },
   "syncBadge": {
     "guest": "Local · Sem conta",

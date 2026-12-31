@@ -1,5 +1,6 @@
 import type { CampaignShelfSnapshot } from "@/lib/campaigns/shelfTypes";
 import type {
+    EncounterKind,
     PlayEncounter,
     PlaySessionPlanItem,
     PlaySessionRunLogEntry,
@@ -273,4 +274,299 @@ export function itemsInSection(
     section: CampaignIndexSection
 ): CampaignIndexItem[] {
     return items.filter((item) => item.section === section);
+}
+
+export function canOpenCampaignReading(item: CampaignIndexItem): boolean {
+    return item.kind !== "npc";
+}
+
+export type CampaignReadingDetails = {
+    item: CampaignIndexItem;
+    encounterKind: EncounterKind | null;
+    campaignEncounterId: string | null;
+    campaignArcId: string | null;
+    arcEncounters: CampaignIndexItem[];
+};
+
+type ReadingLookup = {
+    item: CampaignIndexItem;
+    shelf: CampaignShelfSnapshot | null;
+    encounters: PlayEncounter[];
+    openEncounters: PlayEncounter[];
+    planItems: PlaySessionPlanItem[];
+    runLog: PlaySessionRunLogEntry[];
+    visibleItems: CampaignIndexItem[];
+    canRunTable: boolean;
+    playerInFocusedEncounter: boolean;
+    campaignArcIdHint?: string | null;
+    labels: CampaignIndexLabels;
+};
+
+function findPlayEncounter(
+    lookup: ReadingLookup,
+    id: string
+): PlayEncounter | undefined {
+    return (
+        lookup.openEncounters.find((row) => row.id === id) ??
+        lookup.encounters.find((row) => row.id === id) ??
+        lookup.openEncounters.find((row) => row.campaignEncounterId === id) ??
+        lookup.encounters.find((row) => row.campaignEncounterId === id)
+    );
+}
+
+function findPlanItem(
+    lookup: ReadingLookup,
+    campaignEncounterId: string
+): PlaySessionPlanItem | undefined {
+    return lookup.planItems.find(
+        (row) => row.campaignEncounterId === campaignEncounterId
+    );
+}
+
+function findRunLog(
+    lookup: ReadingLookup,
+    id: string
+): PlaySessionRunLogEntry | undefined {
+    return lookup.runLog.find(
+        (row) =>
+            row.playEncounterId === id ||
+            row.campaignEncounterId === id ||
+            row.id === id
+    );
+}
+
+function arcIdForEncounter(
+    lookup: ReadingLookup,
+    campaignEncounterId: string | null
+): string | null {
+    if (lookup.campaignArcIdHint) return lookup.campaignArcIdHint;
+    if (!campaignEncounterId) return null;
+    const planned = findPlanItem(lookup, campaignEncounterId);
+    if (planned?.campaignArcId) return planned.campaignArcId;
+    const played =
+        findPlayEncounter(lookup, campaignEncounterId) ??
+        lookup.encounters.find(
+            (row) => row.campaignEncounterId === campaignEncounterId
+        );
+    if (played?.campaignArcId) return played.campaignArcId;
+    const member = lookup.shelf?.members.find(
+        (row) => row.campaignEncounterId === campaignEncounterId
+    );
+    return member?.campaignArcId ?? null;
+}
+
+function guideArcEncounters(
+    lookup: ReadingLookup,
+    arcId: string
+): CampaignIndexItem[] {
+    const shelf = lookup.shelf;
+    if (!shelf) return [];
+    return shelf.members
+        .filter((row) => row.campaignArcId === arcId)
+        .slice()
+        .sort((left, right) => left.position - right.position)
+        .flatMap((member) => {
+            const encounter = shelf.encounters.find(
+                (row) => row.id === member.campaignEncounterId
+            );
+            if (!encounter) return [];
+            return [
+                encounterItem({
+                    id: encounter.id,
+                    name: encounter.name,
+                    summary: encounter.summary,
+                    section: "shelf",
+                    visibility: "guide",
+                    fallback: lookup.labels.untitledEncounter,
+                }),
+            ];
+        });
+}
+
+function playerCanSeeEncounter(
+    lookup: ReadingLookup,
+    encounter: {
+        id?: string | null;
+        campaignEncounterId?: string | null;
+        name: string;
+    }
+): boolean {
+    const name = encounter.name.trim().toLocaleLowerCase();
+    return lookup.visibleItems.some((item) => {
+        if (item.kind === "arc" || item.kind === "npc") return false;
+        if (encounter.id && item.id === encounter.id) return true;
+        if (
+            encounter.campaignEncounterId &&
+            item.id === encounter.campaignEncounterId
+        ) {
+            return true;
+        }
+        return item.name.trim().toLocaleLowerCase() === name;
+    });
+}
+
+function playerArcEncounters(
+    lookup: ReadingLookup,
+    arcId: string
+): CampaignIndexItem[] {
+    const items: CampaignIndexItem[] = [];
+    const seen = new Set<string>();
+
+    function remember(id: string, name: string) {
+        seen.add(`id:${id}`);
+        seen.add(`name:${name.trim().toLocaleLowerCase()}`);
+    }
+
+    function alreadySeen(id: string, name: string): boolean {
+        return (
+            seen.has(`id:${id}`) ||
+            seen.has(`name:${name.trim().toLocaleLowerCase()}`)
+        );
+    }
+
+    for (const encounter of lookup.openEncounters) {
+        if (encounter.campaignArcId !== arcId) continue;
+        if (!lookup.playerInFocusedEncounter) continue;
+        if (!playerCanSeeEncounter(lookup, encounter)) continue;
+        items.push(
+            encounterItem({
+                id: encounter.id,
+                name: encounter.name,
+                summary: null,
+                section: "revealed",
+                visibility: "revealed",
+                kind: "live",
+                fallback: lookup.labels.untitledEncounter,
+            })
+        );
+        remember(encounter.id, encounter.name);
+        if (encounter.campaignEncounterId) {
+            remember(encounter.campaignEncounterId, encounter.name);
+        }
+    }
+
+    for (const entry of lookup.runLog) {
+        if (entry.campaignArcId !== arcId) continue;
+        const id =
+            entry.playEncounterId ?? entry.campaignEncounterId ?? entry.id;
+        if (alreadySeen(id, entry.name)) continue;
+        if (!playerCanSeeEncounter(lookup, entry)) continue;
+        items.push(
+            encounterItem({
+                id,
+                name: entry.name,
+                summary: null,
+                section: "revealed",
+                visibility: "revealed",
+                fallback: lookup.labels.untitledEncounter,
+            })
+        );
+        remember(id, entry.name);
+    }
+
+    for (const encounter of lookup.encounters) {
+        if (encounter.status !== "closed") continue;
+        if (encounter.campaignArcId !== arcId) continue;
+        if (alreadySeen(encounter.id, encounter.name)) continue;
+        if (!playerCanSeeEncounter(lookup, encounter)) continue;
+        items.push(
+            encounterItem({
+                id: encounter.id,
+                name: encounter.name,
+                summary: null,
+                section: "revealed",
+                visibility: "revealed",
+                fallback: lookup.labels.untitledEncounter,
+            })
+        );
+        remember(encounter.id, encounter.name);
+    }
+
+    return items;
+}
+
+export function resolveCampaignReading(
+    lookup: ReadingLookup
+): CampaignReadingDetails {
+    const item = lookup.item;
+    if (item.kind === "arc") {
+        const arc = lookup.shelf?.arcs.find((row) => row.id === item.id);
+        return {
+            item: {
+                ...item,
+                name: displayName(
+                    arc?.name ?? item.name,
+                    lookup.labels.untitledArc
+                ),
+                summary: item.summary ?? arc?.summary ?? null,
+            },
+            encounterKind: null,
+            campaignEncounterId: null,
+            campaignArcId: item.id,
+            arcEncounters: lookup.canRunTable
+                ? guideArcEncounters(lookup, item.id)
+                : playerArcEncounters(lookup, item.id),
+        };
+    }
+
+    if (item.kind === "live") {
+        const live = findPlayEncounter(lookup, item.id);
+        const campaignEncounterId = live?.campaignEncounterId ?? null;
+        return {
+            item: {
+                ...item,
+                name: displayName(
+                    live?.name ?? item.name,
+                    lookup.labels.untitledEncounter
+                ),
+                summary:
+                    item.summary ??
+                    shelfSummary(lookup.shelf, campaignEncounterId),
+            },
+            encounterKind: live?.kind ?? null,
+            campaignEncounterId,
+            campaignArcId: live?.campaignArcId ?? null,
+            arcEncounters: [],
+        };
+    }
+
+    const shelfEncounter = lookup.shelf?.encounters.find(
+        (row) => row.id === item.id
+    );
+    const planned = findPlanItem(lookup, item.id);
+    const played = findPlayEncounter(lookup, item.id);
+    const logged = findRunLog(lookup, item.id);
+    const campaignEncounterId =
+        shelfEncounter?.id ??
+        planned?.campaignEncounterId ??
+        played?.campaignEncounterId ??
+        logged?.campaignEncounterId ??
+        (item.kind === "encounter" ? item.id : null);
+
+    return {
+        item: {
+            ...item,
+            name: displayName(
+                shelfEncounter?.name ??
+                    planned?.name ??
+                    played?.name ??
+                    logged?.name ??
+                    item.name,
+                lookup.labels.untitledEncounter
+            ),
+            summary:
+                item.summary ??
+                shelfEncounter?.summary ??
+                shelfSummary(lookup.shelf, campaignEncounterId),
+        },
+        encounterKind:
+            shelfEncounter?.kind ??
+            planned?.kind ??
+            played?.kind ??
+            logged?.kind ??
+            null,
+        campaignEncounterId,
+        campaignArcId: arcIdForEncounter(lookup, campaignEncounterId),
+        arcEncounters: [],
+    };
 }

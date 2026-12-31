@@ -1,7 +1,9 @@
 import {
     buildGuideIndex,
     buildPlayerIndex,
+    canOpenCampaignReading,
     filterCampaignIndex,
+    resolveCampaignReading,
 } from "../lib/play/campaignIndex";
 import type { CampaignShelfSnapshot } from "../lib/campaigns/shelfTypes";
 import type { PlayEncounter } from "../lib/play/types";
@@ -185,5 +187,75 @@ describe("campaign index model", () => {
             ["Ambush"]
         );
         expect(filterCampaignIndex(items, "dragon")).toEqual([]);
+    });
+
+    it("resolves encounter, arc, and live reading without opening NPCs", () => {
+        const live = encounter({
+            id: "enc-1",
+            name: "Gate",
+            campaignEncounterId: "shelf-1",
+            campaignArcId: "arc-1",
+        });
+        const withMembers = {
+            ...shelf,
+            members: [
+                {
+                    campaignArcId: "arc-1",
+                    campaignEncounterId: "shelf-1",
+                    position: 0,
+                    progress: "pending" as const,
+                },
+            ],
+        };
+        const guideItems = buildGuideIndex({
+            openEncounters: [live],
+            planItems: [],
+            shelf: withMembers,
+            labels,
+        });
+
+        const arc = resolveCampaignReading({
+            item: guideItems.find((item) => item.kind === "arc")!,
+            shelf: withMembers,
+            encounters: [live],
+            openEncounters: [live],
+            planItems: [],
+            runLog: [],
+            visibleItems: guideItems,
+            canRunTable: true,
+            playerInFocusedEncounter: false,
+            labels,
+        });
+        expect(arc.item.summary).toBe("The keep");
+        expect(arc.arcEncounters.map((item) => item.name)).toEqual(["Ambush"]);
+
+        const shelfEncounter = resolveCampaignReading({
+            item: guideItems.find(
+                (item) => item.kind === "encounter" && item.id === "shelf-1"
+            )!,
+            shelf: withMembers,
+            encounters: [live],
+            openEncounters: [live],
+            planItems: [],
+            runLog: [],
+            visibleItems: guideItems,
+            canRunTable: true,
+            playerInFocusedEncounter: false,
+            labels,
+        });
+        expect(shelfEncounter.encounterKind).toBe("combat");
+        expect(shelfEncounter.campaignEncounterId).toBe("shelf-1");
+        expect(shelfEncounter.campaignArcId).toBe("arc-1");
+
+        expect(
+            canOpenCampaignReading({
+                kind: "npc",
+                id: "npc-1",
+                name: "Innkeep",
+                summary: null,
+                section: "npc",
+                visibility: "guide",
+            })
+        ).toBe(false);
     });
 });
