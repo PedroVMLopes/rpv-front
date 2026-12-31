@@ -208,6 +208,9 @@ describe("play table", () => {
         );
         const user = userEvent.setup();
         renderTable(true);
+        await user.click(
+            await screen.findByRole("button", { name: "Earlier sessions" })
+        );
         expect(await screen.findByText(/Last week/)).toBeTruthy();
         await user.type(
             screen.getByPlaceholderText("Saturday at the harbor"),
@@ -861,6 +864,9 @@ describe("play table", () => {
         api.reopenPlaySession.mockResolvedValue(undefined);
 
         renderTable(true);
+        await user.click(
+            await screen.findByRole("button", { name: "Earlier sessions" })
+        );
         expect(await screen.findByText(/Harbor night/)).toBeTruthy();
         await user.click(
             screen.getByRole("button", { name: "Reopen session" })
@@ -931,6 +937,16 @@ describe("play table", () => {
             screen.queryByRole("heading", { name: "Campaign shelf" })
         ).toBeNull();
         expect(screen.queryByText("Session queue")).toBeNull();
+    });
+
+    it("keeps shelf preparation off the play index", async () => {
+        api.loadPlayTable.mockResolvedValue(snapshot({}));
+        renderTable(true);
+        expect(await screen.findByTestId("campaign-index")).toBeTruthy();
+        expect(
+            screen.queryByRole("heading", { name: "Campaign shelf" })
+        ).toBeNull();
+        expect(screen.queryByRole("button", { name: "Preview" })).toBeNull();
     });
 
     it("hides unrevealed shelf content from a player and shows the run log", async () => {
@@ -1007,8 +1023,12 @@ describe("play table", () => {
         );
 
         renderTable(true);
-        expect((await screen.findAllByText("Ambush")).length).toBeGreaterThan(0);
-        await user.click(screen.getByRole("button", { name: "Preview" }));
+        await user.click(
+            within(await screen.findByTestId("campaign-index-shelf")).getByRole(
+                "button",
+                { name: "Ambush" }
+            )
+        );
 
         const reader = await screen.findByTestId("campaign-reader");
         expect(reader).toBeTruthy();
