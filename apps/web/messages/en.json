@@ -330,7 +330,13 @@
     "indexNpcs": "NPCs",
     "indexNpcsEmpty": "No NPCs yet.",
     "indexPartyEmpty": "No one is seated yet.",
-    "untitledArc": "Untitled arc"
+    "untitledArc": "Untitled arc",
+    "readingGuideOnly": "Only you can see this. The table stays on the live encounter until you run it.",
+    "readingClose": "Close",
+    "readingKindArc": "Arc",
+    "readingKindEncounter": "Encounter",
+    "readingArcEncounters": "Encounters",
+    "readingArcEncountersEmpty": "No encounters you can see in this arc."
   },
   "syncBadge": {
     "guest": "Local · No account",

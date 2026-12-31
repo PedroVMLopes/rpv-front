@@ -26,12 +26,14 @@ import { setActivePlayStamp } from "@/lib/play/activePlay";
 import {
     buildGuideIndex,
     buildPlayerIndex,
+    canOpenCampaignReading,
+    resolveCampaignReading,
     type CampaignIndexItem,
 } from "@/lib/play/campaignIndex";
 import CampaignIndex from "@/components/campaigns/CampaignIndex";
 import CampaignPlayLayout from "@/components/campaigns/CampaignPlayLayout";
+import CampaignReaderModal from "@/components/campaigns/CampaignReaderModal";
 import CampaignShelf from "@/components/campaigns/CampaignShelf";
-import EncounterPreviewCard from "@/components/campaigns/EncounterPreviewCard";
 import GuideRestPanel from "@/components/campaigns/GuideRestPanel";
 import SessionAgenda from "@/components/campaigns/SessionAgenda";
 import {
@@ -143,12 +145,9 @@ export default function PlayTable(props: PlayTableProps) {
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
     const [confirmClose, setConfirmClose] = useState(false);
-    const [preview, setPreview] = useState<{
-        encounter: ShelfEncounter;
-        campaignArcId: string | null;
-    } | null>(null);
     const [readingTarget, setReadingTarget] =
         useState<CampaignIndexItem | null>(null);
+    const [readingArcId, setReadingArcId] = useState<string | null>(null);
     const [indexQuery, setIndexQuery] = useState("");
     const [shelf, setShelf] = useState<CampaignShelfSnapshot | null>(null);
     const [arcNames, setArcNames] = useState<Record<string, string>>({});
@@ -183,7 +182,6 @@ export default function PlayTable(props: PlayTableProps) {
             );
             setSnapshot(next);
             setFocusedEncounterId(next.openEncounter?.id ?? null);
-            if (!next.openSession) setPreview(null);
             if (props.canRunTable) {
                 try {
                     const nextShelf = await loadCampaignShelf(props.campaignId);
@@ -283,14 +281,31 @@ export default function PlayTable(props: PlayTableProps) {
             roll.playEncounterId === openEncounter.id
     );
 
+    function closeReading() {
+        setReadingTarget(null);
+        setReadingArcId(null);
+    }
+
     function startPreview(
         encounter: ShelfEncounter,
         campaignArcId: string | null
     ) {
-        setPreview({ encounter, campaignArcId });
+        setReadingArcId(campaignArcId);
+        setReadingTarget({
+            kind: "encounter",
+            id: encounter.id,
+            name: encounter.name.trim()
+                ? encounter.name
+                : t("untitledEncounter"),
+            summary: encounter.summary,
+            section: "shelf",
+            visibility: "guide",
+        });
     }
 
     function openReading(item: CampaignIndexItem) {
+        if (!canOpenCampaignReading(item)) return;
+        setReadingArcId(null);
         setReadingTarget(item);
     }
 
@@ -299,7 +314,8 @@ export default function PlayTable(props: PlayTableProps) {
             shelf?.encounters.find(
                 (row) => row.id === item.campaignEncounterId
             )?.summary ?? null;
-        openReading({
+        setReadingArcId(item.campaignArcId);
+        setReadingTarget({
             kind: "encounter",
             id: item.campaignEncounterId,
             name: item.name.trim() ? item.name : t("untitledEncounter"),
@@ -335,6 +351,46 @@ export default function PlayTable(props: PlayTableProps) {
               arcNames,
               labels: indexLabels,
           });
+    const readingDetails = readingTarget
+        ? resolveCampaignReading({
+              item: readingTarget,
+              shelf,
+              encounters: snapshot?.encounters ?? [],
+              openEncounters,
+              planItems: snapshot?.planItems ?? [],
+              runLog: snapshot?.runLog ?? [],
+              visibleItems: indexItems,
+              canRunTable: props.canRunTable,
+              playerInFocusedEncounter,
+              campaignArcIdHint: readingArcId,
+              labels: indexLabels,
+          })
+        : null;
+
+    function runReadingEncounter() {
+        if (!openSession || !readingDetails?.campaignEncounterId) return;
+        const campaignEncounterId = readingDetails.campaignEncounterId;
+        const name = readingDetails.item.name;
+        const kind = readingDetails.encounterKind ?? "other";
+        const campaignArcId = readingDetails.campaignArcId;
+        void run("reading-run", async () => {
+            const planned = (snapshot?.planItems ?? []).find(
+                (item) => item.campaignEncounterId === campaignEncounterId
+            );
+            const playEncounterId = planned
+                ? await runPlanItem({
+                      playSessionId: openSession.id,
+                      item: planned,
+                      remainingItems: snapshot?.planItems ?? [],
+                  })
+                : await openPlayEncounter(openSession.id, name, kind, {
+                      campaignEncounterId,
+                      campaignArcId,
+                  });
+            closeReading();
+            return playEncounterId;
+        });
+    }
 
     return (
         <div data-testid="play-table">
@@ -348,6 +404,16 @@ export default function PlayTable(props: PlayTableProps) {
                     data-section={readingTarget.section}
                 />
             ) : null}
+            <CampaignReaderModal
+                open={readingTarget !== null}
+                canRunTable={props.canRunTable}
+                details={readingDetails}
+                sessionOpen={Boolean(openSession)}
+                busy={busy !== null}
+                onClose={closeReading}
+                onRun={runReadingEncounter}
+                onOpenEncounter={openReading}
+            />
             <CampaignPlayLayout
                 rail={
                     <>
@@ -378,7 +444,7 @@ export default function PlayTable(props: PlayTableProps) {
                                         onError={(message) => setError(message)}
                                         onRefresh={() => refresh()}
                                         onRanEncounter={(playEncounterId) => {
-                                            setPreview(null);
+                                            closeReading();
                                             setFocusedEncounterId(
                                                 playEncounterId
                                             );
@@ -478,50 +544,7 @@ export default function PlayTable(props: PlayTableProps) {
                             />
                         ) : null}
 
-                        {preview && props.canRunTable ? (
-                            <EncounterPreviewCard
-                                encounter={preview.encounter}
-                                sessionOpen={Boolean(openSession)}
-                                busy={busy !== null}
-                                onClose={() => setPreview(null)}
-                                onRun={() => {
-                                    if (!openSession) return;
-                                    const current = preview;
-                                    void run("preview-run", async () => {
-                                        const planned = (
-                                            snapshot?.planItems ?? []
-                                        ).find(
-                                            (item) =>
-                                                item.campaignEncounterId ===
-                                                current.encounter.id
-                                        );
-                                        const playEncounterId = planned
-                                            ? await runPlanItem({
-                                                  playSessionId:
-                                                      openSession.id,
-                                                  item: planned,
-                                                  remainingItems:
-                                                      snapshot?.planItems ??
-                                                      [],
-                                              })
-                                            : await openPlayEncounter(
-                                                  openSession.id,
-                                                  current.encounter.name,
-                                                  current.encounter.kind,
-                                                  {
-                                                      campaignEncounterId:
-                                                          current.encounter
-                                                              .id,
-                                                      campaignArcId:
-                                                          current.campaignArcId,
-                                                  }
-                                              );
-                                        setPreview(null);
-                                        return playEncounterId;
-                                    });
-                                }}
-                            />
-                        ) : openSession ? (
+                        {openSession ? (
                             <EncounterCard
                                 t={t}
                     canRunTable={props.canRunTable}
