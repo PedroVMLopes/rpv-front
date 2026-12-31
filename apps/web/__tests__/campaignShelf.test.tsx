@@ -260,4 +260,40 @@ describe("campaign shelf", () => {
         });
         expect(await screen.findByText("Into the castle")).toBeTruthy();
     });
+
+    it("previews a shelf encounter without changing the live table", async () => {
+        const user = userEvent.setup();
+        const onPreview = jest.fn();
+        api.loadCampaignShelf.mockResolvedValue(
+            shelf({
+                encounters: [
+                    {
+                        id: "e1",
+                        campaignId: "camp",
+                        name: "Ambush",
+                        kind: "combat",
+                        summary: null,
+                        systemKey: "dnd",
+                    },
+                ],
+            })
+        );
+
+        render(
+            <NextIntlClientProvider locale="en" messages={enMessages}>
+                <CampaignShelf
+                    campaignId="camp"
+                    systemKey="dnd"
+                    onPreview={onPreview}
+                />
+            </NextIntlClientProvider>
+        );
+
+        expect(await screen.findByText("Ambush")).toBeTruthy();
+        await user.click(screen.getByRole("button", { name: "Preview" }));
+        expect(onPreview).toHaveBeenCalledWith(
+            expect.objectContaining({ id: "e1", name: "Ambush" }),
+            null
+        );
+    });
 });

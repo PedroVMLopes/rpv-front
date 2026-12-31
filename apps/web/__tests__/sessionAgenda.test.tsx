@@ -118,7 +118,7 @@ describe("session agenda", () => {
         });
 
         expect(screen.queryByText("Session queue")).toBeNull();
-        expect(screen.getByText("Played tonight")).toBeTruthy();
+        expect(screen.getByText("Played this session")).toBeTruthy();
         expect(screen.getByText("Gate")).toBeTruthy();
     });
 

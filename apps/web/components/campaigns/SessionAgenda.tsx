@@ -68,6 +68,7 @@ export default function SessionAgenda(props: {
     onError: (message: string | null) => void;
     onRefresh: () => Promise<void>;
     onRanEncounter: (playEncounterId: string) => void;
+    onPreview?: (item: PlaySessionPlanItem) => void;
 }) {
     const t = useTranslations("play");
     const [shelfEncounters, setShelfEncounters] = useState<ShelfEncounter[]>(
@@ -220,6 +221,19 @@ export default function SessionAgenda(props: {
                                             </p>
                                         </div>
                                         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                                            {props.onPreview ? (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="w-full sm:w-auto"
+                                                    onClick={() =>
+                                                        props.onPreview?.(item)
+                                                    }
+                                                >
+                                                    {t("preview")}
+                                                </Button>
+                                            ) : null}
                                             <Button
                                                 type="button"
                                                 size="sm"

@@ -96,7 +96,9 @@
     "sheetWaiting": "A ficha ainda está chegando.",
     "gmBanner": "Você pode alterar pontos de vida e condições. O resto da ficha é de quem a criou.",
     "readBanner": "Você está vendo a ficha de outra pessoa.",
-    "error": "Isso não funcionou."
+    "error": "Isso não funcionou.",
+    "tablePanel": "Ajustes da campanha",
+    "tablePanelHint": "Convite, assentos e papéis ficam aqui para a mesa continuar na sessão."
   },
   "library": {
     "title": "Biblioteca de conteúdo",
@@ -177,6 +179,7 @@
     "encountersEmpty": "Ainda não há encontros na estante.",
     "allEncounters": "Todos os encontros da estante",
     "rename": "Renomear",
+    "preview": "Prévia",
     "save": "Salvar",
     "cancel": "Cancelar",
     "moveUp": "Subir",
@@ -263,7 +266,7 @@
     "statusTurn": "Vez de {name}",
     "statusLink": "Ver a mesa",
     "planTitle": "Fila da sessão",
-    "planDescription": "Agenda leve desta noite. Rode um encontro da estante quando a mesa estiver pronta.",
+    "planDescription": "Agenda leve desta sessão. Rode um encontro da estante quando a mesa estiver pronta.",
     "planEmpty": "Nada na fila ainda. Acrescente da estante ou crie um agora.",
     "planRun": "Rodar",
     "planRemove": "Tirar",
@@ -275,7 +278,7 @@
     "planNowHint": "Cria na estante e abre a cena em um passo.",
     "planNow": "Criar e rodar",
     "planNowBusy": "Abrindo…",
-    "runLogTitle": "Jogados nesta noite",
+    "runLogTitle": "Jogados nesta sessão",
     "runLogDescription": "O que esta sessão já rodou. Visível para toda a mesa.",
     "runLogEmpty": "Ainda não há nada no log.",
     "untitledEncounter": "Encontro sem nome",
@@ -304,7 +307,19 @@
     "restoreCombatant": "Restaurar",
     "removedCombatants": "Inimigos removidos",
     "reopenEncounter": "Reabrir encontro",
-    "reopenSession": "Reabrir sessão"
+    "reopenSession": "Reabrir sessão",
+    "railLabel": "Índice da mesa",
+    "openRail": "Abrir índice da mesa",
+    "previewBanner": "Só você vê esta prévia. A mesa continua no encontro ao vivo até você rodar.",
+    "previewNeedSession": "Abra uma sessão antes de rodar este encontro.",
+    "previewRun": "Rodar para a mesa",
+    "previewClose": "Voltar à mesa ao vivo",
+    "revealedTitle": "Revelado",
+    "revealedEmpty": "Nada foi revelado ainda.",
+    "nowTitle": "Cena atual",
+    "preview": "Prévia",
+    "partyTitle": "Grupo",
+    "yourSheet": "Sua ficha"
   },
   "syncBadge": {
     "guest": "Local · Sem conta",

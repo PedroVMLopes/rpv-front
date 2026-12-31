@@ -37,9 +37,13 @@ import {
     type RealtimePeer,
 } from "@/lib/supabase/realtimeSession";
 import { useAuthStore } from "@/store/useAuthStore";
-import CampaignShelf from "@/components/campaigns/CampaignShelf";
 import InviteShareCard from "@/components/campaigns/InviteShareCard";
 import PlayTable from "@/components/campaigns/PlayTable";
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 
 function roleLabel(
     t: ReturnType<typeof useTranslations<"campaigns">>,
@@ -193,7 +197,7 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
 
     if (status !== "authenticated") {
         return (
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8">
+            <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8">
                 <p className="text-sm text-muted-foreground">{t("signInPrompt")}</p>
                 <AccountSyncSection />
             </div>
@@ -202,7 +206,7 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
 
     if (missing) {
         return (
-            <div className="mx-auto w-full max-w-3xl px-4 py-8">
+            <div className="mx-auto w-full max-w-6xl px-4 py-8">
                 <p>{t("notFound")}</p>
             </div>
         );
@@ -210,14 +214,14 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
 
     if (!detail) {
         return (
-            <div className="mx-auto w-full max-w-3xl px-4 py-8">
+            <div className="mx-auto w-full max-w-6xl px-4 py-8">
                 <p className="text-sm text-muted-foreground">{t("loading")}</p>
             </div>
         );
     }
 
     return (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
             <header className="flex flex-col gap-2">
                 <Link
                     href="/campaigns"
@@ -256,159 +260,191 @@ export default function CampaignTable({ campaignId }: { campaignId: string }) {
                 presentUserIds={presentIds}
             />
 
-            {canRunTable ? (
-                <CampaignShelf
-                    campaignId={campaignId}
-                    systemKey={detail.campaign.systemKey}
-                />
-            ) : null}
-
-            {isOwner ? (
-                <InviteShareCard
-                    code={code}
-                    busy={busy === "invite"}
-                    onRegenerate={() => {
-                        void onRegenerate();
-                    }}
-                />
-            ) : null}
-
-            {mine ? (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{t("yourCharacter")}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-3">
-                        <label className="flex flex-col gap-2 text-sm">
-                            {t("changeCharacter")}
-                            <select
-                                className="h-10 rounded-md border bg-background px-3"
-                                value={mine.characterId ?? ""}
-                                disabled={busy === "character" || candidates.length === 0}
-                                onChange={(event) => {
-                                    if (event.target.value) {
-                                        void onChangeCharacter(event.target.value);
-                                    }
-                                }}
-                            >
-                                <option value="">{t("noCharacter")}</option>
-                                {candidates.map((character) => (
-                                    <option key={character.id} value={character.id}>
-                                        {character.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        {!isOwner ? (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={onLeave}
-                                disabled={busy === "leave"}
-                            >
-                                {busy === "leave" ? t("leaving") : t("leave")}
-                            </Button>
-                        ) : null}
-                    </CardContent>
-                </Card>
-            ) : null}
-
             {error ? (
                 <p className="text-sm text-destructive" role="alert">
                     {error}
                 </p>
             ) : null}
 
-            <ul className="flex flex-col gap-3">
-                {detail.seats.map((seat) => {
-                    const linked = seat.characterId
-                        ? selectStoredCharacter(
-                              { characters, tableCharacters },
-                              seat.characterId
-                          )
-                        : undefined;
-                    const here = presentIds.has(seat.userId);
-                    return (
-                        <li key={seat.userId} data-testid="campaign-seat">
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2 text-xl">
-                                        <span
-                                            className={
-                                                here
-                                                    ? "size-2.5 rounded-full bg-emerald-500"
-                                                    : "size-2.5 rounded-full bg-muted-foreground/40"
+            <Collapsible defaultOpen className="flex flex-col gap-3">
+                <CollapsibleTrigger asChild>
+                    <Button type="button" variant="outline" className="w-full sm:w-auto">
+                        {t("tablePanel")}
+                    </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="flex flex-col gap-4">
+                    <p className="text-sm text-muted-foreground">
+                        {t("tablePanelHint")}
+                    </p>
+                    {isOwner ? (
+                        <InviteShareCard
+                            code={code}
+                            busy={busy === "invite"}
+                            onRegenerate={() => {
+                                void onRegenerate();
+                            }}
+                        />
+                    ) : null}
+
+                    {mine ? (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>{t("yourCharacter")}</CardTitle>
+                            </CardHeader>
+                            <CardContent className="flex flex-col gap-3">
+                                <label className="flex flex-col gap-2 text-sm">
+                                    {t("changeCharacter")}
+                                    <select
+                                        className="h-10 rounded-md border bg-background px-3"
+                                        value={mine.characterId ?? ""}
+                                        disabled={
+                                            busy === "character" ||
+                                            candidates.length === 0
+                                        }
+                                        onChange={(event) => {
+                                            if (event.target.value) {
+                                                void onChangeCharacter(
+                                                    event.target.value
+                                                );
                                             }
-                                            aria-label={here ? t("present") : t("away")}
-                                        />
-                                        {seat.displayName || seat.userId}
-                                    </CardTitle>
-                                    <CardDescription>
-                                        {roleLabel(t, seat.role)}
-                                        {" · "}
-                                        {linked?.name ?? t("noCharacter")}
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent className="flex flex-wrap gap-2">
-                                    {seat.characterId ? (
-                                        <Button asChild variant="secondary">
-                                            <Link
-                                                href={`/campaigns/${campaignId}/characters/${seat.characterId}`}
+                                        }}
+                                    >
+                                        <option value="">{t("noCharacter")}</option>
+                                        {candidates.map((character) => (
+                                            <option
+                                                key={character.id}
+                                                value={character.id}
                                             >
-                                                {t("openSheet")}
-                                            </Link>
-                                        </Button>
-                                    ) : null}
-                                    {isOwner &&
-                                    seat.userId !== user?.id &&
-                                    seat.userId !== detail.campaign.ownerId ? (
-                                        <>
-                                            {seat.role === "player" ? (
-                                                <Button
-                                                    type="button"
-                                                    variant="secondary"
-                                                    disabled={busy === `role:${seat.userId}`}
-                                                    onClick={() =>
-                                                        void onSetRole(seat.userId, "gm")
+                                                {character.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                {!isOwner ? (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={onLeave}
+                                        disabled={busy === "leave"}
+                                    >
+                                        {busy === "leave" ? t("leaving") : t("leave")}
+                                    </Button>
+                                ) : null}
+                            </CardContent>
+                        </Card>
+                    ) : null}
+
+                    <ul className="flex flex-col gap-3">
+                        {detail.seats.map((seat) => {
+                            const linked = seat.characterId
+                                ? selectStoredCharacter(
+                                      { characters, tableCharacters },
+                                      seat.characterId
+                                  )
+                                : undefined;
+                            const here = presentIds.has(seat.userId);
+                            return (
+                                <li key={seat.userId} data-testid="campaign-seat">
+                                    <Card>
+                                        <CardHeader>
+                                            <CardTitle className="flex items-center gap-2 text-xl">
+                                                <span
+                                                    className={
+                                                        here
+                                                            ? "size-2.5 rounded-full bg-emerald-500"
+                                                            : "size-2.5 rounded-full bg-muted-foreground/40"
                                                     }
-                                                >
-                                                    {busy === `role:${seat.userId}`
-                                                        ? t("promoting")
-                                                        : t("makeGuide")}
+                                                    aria-label={
+                                                        here ? t("present") : t("away")
+                                                    }
+                                                />
+                                                {seat.displayName || seat.userId}
+                                            </CardTitle>
+                                            <CardDescription>
+                                                {roleLabel(t, seat.role)}
+                                                {" · "}
+                                                {linked?.name ?? t("noCharacter")}
+                                            </CardDescription>
+                                        </CardHeader>
+                                        <CardContent className="flex flex-wrap gap-2">
+                                            {seat.characterId ? (
+                                                <Button asChild variant="secondary">
+                                                    <Link
+                                                        href={`/campaigns/${campaignId}/characters/${seat.characterId}`}
+                                                    >
+                                                        {t("openSheet")}
+                                                    </Link>
                                                 </Button>
                                             ) : null}
-                                            {seat.role === "gm" ? (
-                                                <Button
-                                                    type="button"
-                                                    variant="secondary"
-                                                    disabled={busy === `role:${seat.userId}`}
-                                                    onClick={() =>
-                                                        void onSetRole(seat.userId, "player")
-                                                    }
-                                                >
-                                                    {busy === `role:${seat.userId}`
-                                                        ? t("demoting")
-                                                        : t("makePlayer")}
-                                                </Button>
+                                            {isOwner &&
+                                            seat.userId !== user?.id &&
+                                            seat.userId !==
+                                                detail.campaign.ownerId ? (
+                                                <>
+                                                    {seat.role === "player" ? (
+                                                        <Button
+                                                            type="button"
+                                                            variant="secondary"
+                                                            disabled={
+                                                                busy ===
+                                                                `role:${seat.userId}`
+                                                            }
+                                                            onClick={() =>
+                                                                void onSetRole(
+                                                                    seat.userId,
+                                                                    "gm"
+                                                                )
+                                                            }
+                                                        >
+                                                            {busy ===
+                                                            `role:${seat.userId}`
+                                                                ? t("promoting")
+                                                                : t("makeGuide")}
+                                                        </Button>
+                                                    ) : null}
+                                                    {seat.role === "gm" ? (
+                                                        <Button
+                                                            type="button"
+                                                            variant="secondary"
+                                                            disabled={
+                                                                busy ===
+                                                                `role:${seat.userId}`
+                                                            }
+                                                            onClick={() =>
+                                                                void onSetRole(
+                                                                    seat.userId,
+                                                                    "player"
+                                                                )
+                                                            }
+                                                        >
+                                                            {busy ===
+                                                            `role:${seat.userId}`
+                                                                ? t("demoting")
+                                                                : t("makePlayer")}
+                                                        </Button>
+                                                    ) : null}
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        disabled={busy === seat.userId}
+                                                        onClick={() =>
+                                                            onKick(seat.userId)
+                                                        }
+                                                    >
+                                                        {busy === seat.userId
+                                                            ? t("kicking")
+                                                            : t("kick")}
+                                                    </Button>
+                                                </>
                                             ) : null}
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                disabled={busy === seat.userId}
-                                                onClick={() => onKick(seat.userId)}
-                                            >
-                                                {busy === seat.userId
-                                                    ? t("kicking")
-                                                    : t("kick")}
-                                            </Button>
-                                        </>
-                                    ) : null}
-                                </CardContent>
-                            </Card>
-                        </li>
-                    );
-                })}
-            </ul>
+                                        </CardContent>
+                                    </Card>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </CollapsibleContent>
+            </Collapsible>
         </div>
     );
 }
