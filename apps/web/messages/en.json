@@ -96,7 +96,9 @@
     "sheetWaiting": "The sheet is still arriving.",
     "gmBanner": "You can change hit points and conditions. The rest of the sheet belongs to its player.",
     "readBanner": "You are looking at someone else's sheet.",
-    "error": "That did not work."
+    "error": "That did not work.",
+    "tablePanel": "Campaign settings",
+    "tablePanelHint": "Invite, seats, and roles stay here so the table stays focused on the session."
   },
   "library": {
     "title": "Content library",
@@ -177,6 +179,7 @@
     "encountersEmpty": "No shelf encounters yet.",
     "allEncounters": "All shelf encounters",
     "rename": "Rename",
+    "preview": "Preview",
     "save": "Save",
     "cancel": "Cancel",
     "moveUp": "Up",
@@ -263,7 +266,7 @@
     "statusTurn": "{name}'s turn",
     "statusLink": "Back to the table",
     "planTitle": "Session queue",
-    "planDescription": "Light agenda for tonight. Run a shelf encounter when the table is ready.",
+    "planDescription": "Light agenda for this session. Run a shelf encounter when the table is ready.",
     "planEmpty": "Nothing queued yet. Add from the shelf or create one now.",
     "planRun": "Run",
     "planRemove": "Remove",
@@ -275,7 +278,7 @@
     "planNowHint": "Creates it on the shelf and opens the scene in one step.",
     "planNow": "Create and run",
     "planNowBusy": "Opening…",
-    "runLogTitle": "Played tonight",
+    "runLogTitle": "Played this session",
     "runLogDescription": "What this sitting has already run. Visible to the whole table.",
     "runLogEmpty": "Nothing logged yet.",
     "untitledEncounter": "Untitled encounter",
@@ -304,7 +307,19 @@
     "restoreCombatant": "Restore",
     "removedCombatants": "Removed enemies",
     "reopenEncounter": "Reopen encounter",
-    "reopenSession": "Reopen session"
+    "reopenSession": "Reopen session",
+    "railLabel": "Table index",
+    "openRail": "Open table index",
+    "previewBanner": "Only you can see this preview. The table stays on the live encounter until you run it.",
+    "previewNeedSession": "Open a session before running this encounter.",
+    "previewRun": "Run for the table",
+    "previewClose": "Back to the live table",
+    "revealedTitle": "Revealed",
+    "revealedEmpty": "Nothing has been revealed yet.",
+    "nowTitle": "Current scene",
+    "preview": "Preview",
+    "partyTitle": "Party",
+    "yourSheet": "Your sheet"
   },
   "syncBadge": {
     "guest": "Local · No account",

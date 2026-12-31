@@ -63,6 +63,10 @@ function moveId(ids: string[], index: number, delta: number): string[] {
 export default function CampaignShelf(props: {
     campaignId: string;
     systemKey: string;
+    onPreview?: (
+        encounter: ShelfEncounter,
+        campaignArcId: string | null
+    ) => void;
 }) {
     const t = useTranslations("shelf");
     const [shelf, setShelf] = useState<CampaignShelfSnapshot>(emptyShelf);
@@ -210,6 +214,23 @@ export default function CampaignShelf(props: {
         setEditingArcId(arcId);
         setEditArcName(name);
         setEditArcSummary(summary ?? "");
+    }
+
+    function previewButton(
+        encounter: ShelfEncounter,
+        campaignArcId: string | null
+    ) {
+        if (!props.onPreview) return null;
+        return (
+            <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => props.onPreview?.(encounter, campaignArcId)}
+            >
+                {t("preview")}
+            </Button>
+        );
     }
 
     if (loading) {
@@ -532,6 +553,10 @@ export default function CampaignShelf(props: {
                                                                         </p>
                                                                     </div>
                                                                     <div className="flex flex-wrap gap-2">
+                                                                        {previewButton(
+                                                                            encounter,
+                                                                            arc.id
+                                                                        )}
                                                                         <Button
                                                                             type="button"
                                                                             size="sm"
@@ -986,7 +1011,11 @@ export default function CampaignShelf(props: {
                                                         ? ` · ${encounter.summary}`
                                                         : ""}
                                                 </CardDescription>
-                                                <div className="pt-2">
+                                                <div className="flex flex-wrap gap-2 pt-2">
+                                                    {previewButton(
+                                                        encounter,
+                                                        null
+                                                    )}
                                                     <Button
                                                         type="button"
                                                         size="sm"
@@ -1129,18 +1158,28 @@ export default function CampaignShelf(props: {
                                                     )
                                                 </span>
                                             </span>
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={() =>
-                                                    startEditEncounter(
-                                                        encounter
-                                                    )
-                                                }
-                                            >
-                                                {t("rename")}
-                                            </Button>
+                                            <div className="flex flex-wrap gap-2">
+                                                {previewButton(
+                                                    encounter,
+                                                    shelf.members.find(
+                                                        (member) =>
+                                                            member.campaignEncounterId ===
+                                                            encounter.id
+                                                    )?.campaignArcId ?? null
+                                                )}
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        startEditEncounter(
+                                                            encounter
+                                                        )
+                                                    }
+                                                >
+                                                    {t("rename")}
+                                                </Button>
+                                            </div>
                                         </div>
                                     )}
                                 </li>

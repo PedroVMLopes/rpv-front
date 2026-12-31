@@ -51,7 +51,18 @@ jest.mock("../lib/campaigns/shelfApi", () => ({
         members: [],
     }),
     createCampaignEncounter: jest.fn(),
+    createCampaignArc: jest.fn(),
+    updateCampaignEncounter: jest.fn(),
+    updateCampaignArc: jest.fn(),
+    setCampaignArcMembers: jest.fn(),
+    markCampaignArcMemberProgress: jest.fn(),
+    detachArcMember: jest.fn(),
+    forkCampaignEncounter: jest.fn(),
 }));
+
+const shelfApi = jest.requireMock("../lib/campaigns/shelfApi") as {
+    loadCampaignShelf: jest.Mock;
+};
 
 jest.mock("../lib/play/realtime", () => ({
     subscribePlayTable: jest.fn(() => ({ dispose: jest.fn() })),
@@ -68,6 +79,7 @@ const api = jest.requireMock("../lib/play/api") as {
     closePlayEncounter: jest.Mock;
     reopenPlayEncounter: jest.Mock;
     openPlayEncounter: jest.Mock;
+    runPlanItem: jest.Mock;
     moveEncounterParticipant: jest.Mock;
     startEncounterTurns: jest.Mock;
     addEncounterCombatant: jest.Mock;
@@ -161,6 +173,13 @@ describe("play table", () => {
         api.addEncounterCombatant.mockReset();
         api.restoreEncounterCombatant.mockReset();
         api.startEncounterTurns.mockReset();
+        api.openPlayEncounter.mockReset();
+        shelfApi.loadCampaignShelf.mockReset();
+        shelfApi.loadCampaignShelf.mockResolvedValue({
+            encounters: [],
+            arcs: [],
+            members: [],
+        });
         subscribePlayTable.mockReset();
         window.confirm = jest.fn(() => true);
         subscribePlayTable.mockImplementation(
@@ -447,7 +466,7 @@ describe("play table", () => {
         api.openPlayEncounter.mockResolvedValue("enc-2");
         const user = userEvent.setup();
         renderTable(true);
-        expect(await screen.findByText("Gate")).toBeTruthy();
+        expect((await screen.findAllByText("Gate")).length).toBeGreaterThan(0);
         expect(
             screen.getByRole("button", { name: "Open another encounter" })
         ).toBeTruthy();
@@ -897,6 +916,112 @@ describe("play table", () => {
         await waitFor(() => {
             expect(api.restoreEncounterCombatant).toHaveBeenCalledWith("foe-1");
         });
+    });
+
+    it("loads a player table with that character so party-split focus can follow them", async () => {
+        api.loadPlayTable.mockResolvedValue(snapshot({}));
+        renderTable(false);
+        await waitFor(() => {
+            expect(api.loadPlayTable).toHaveBeenCalledWith("camp", {
+                focusEncounterId: null,
+                viewerCharacterId: "hero",
+            });
+        });
+        expect(
+            screen.queryByRole("heading", { name: "Campaign shelf" })
+        ).toBeNull();
+        expect(screen.queryByText("Session queue")).toBeNull();
+    });
+
+    it("hides unrevealed shelf content from a player and shows the run log", async () => {
+        const openSession = {
+            id: "play-1",
+            campaignId: "camp",
+            name: "Harbor night",
+            playedOn: "2026-12-08",
+            status: "open" as const,
+            openedAt: "2026-12-08T20:00:00Z",
+            closedAt: null,
+        };
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession,
+                sessions: [openSession],
+                runLog: [
+                    {
+                        id: "log-1",
+                        playSessionId: "play-1",
+                        name: "Gate",
+                        kind: "combat",
+                        loggedAt: "2026-12-08T22:00:00Z",
+                        playEncounterId: "enc-1",
+                        campaignEncounterId: "shelf-1",
+                        campaignArcId: null,
+                    },
+                ],
+            })
+        );
+
+        renderTable(false);
+        expect(await screen.findByText("Played this session")).toBeTruthy();
+        expect(screen.getByText("Gate")).toBeTruthy();
+        expect(
+            screen.queryByRole("heading", { name: "Campaign shelf" })
+        ).toBeNull();
+        expect(screen.queryByText("Session queue")).toBeNull();
+        expect(screen.getByRole("link", { name: "Your sheet" })).toBeTruthy();
+    });
+
+    it("lets the guide preview a shelf encounter without opening it for the table", async () => {
+        const user = userEvent.setup();
+        const openSession = {
+            id: "play-1",
+            campaignId: "camp",
+            name: "Harbor night",
+            playedOn: "2026-12-08",
+            status: "open" as const,
+            openedAt: "2026-12-08T20:00:00Z",
+            closedAt: null,
+        };
+        shelfApi.loadCampaignShelf.mockResolvedValue({
+            encounters: [
+                {
+                    id: "shelf-1",
+                    campaignId: "camp",
+                    name: "Ambush",
+                    kind: "combat",
+                    summary: "Hidden path",
+                    systemKey: "dnd",
+                },
+            ],
+            arcs: [],
+            members: [],
+        });
+        api.loadPlayTable.mockResolvedValue(
+            snapshot({
+                openSession,
+                sessions: [openSession],
+            })
+        );
+
+        renderTable(true);
+        expect(await screen.findByText("Ambush")).toBeTruthy();
+        await user.click(screen.getByRole("button", { name: "Preview" }));
+
+        expect(await screen.findByTestId("encounter-preview")).toBeTruthy();
+        expect(
+            screen.getByText(
+                "Only you can see this preview. The table stays on the live encounter until you run it."
+            )
+        ).toBeTruthy();
+        expect(api.openPlayEncounter).not.toHaveBeenCalled();
+        expect(api.runPlanItem).not.toHaveBeenCalled();
+
+        await user.click(
+            screen.getByRole("button", { name: "Back to the live table" })
+        );
+        expect(screen.queryByTestId("encounter-preview")).toBeNull();
+        expect(api.openPlayEncounter).not.toHaveBeenCalled();
     });
 });
 

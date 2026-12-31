@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +18,12 @@ import {
     type SheetAccess,
 } from "@/components/characters/PlayerSheet/SheetAccess";
 import { localizeUserFacingError } from "@/lib/campaigns/userFacingError";
+import { loadCampaignShelf } from "@/lib/campaigns/shelfApi";
+import type { ShelfEncounter } from "@/lib/campaigns/shelfTypes";
 import { setActivePlayStamp } from "@/lib/play/activePlay";
+import CampaignPlayLayout from "@/components/campaigns/CampaignPlayLayout";
+import CampaignShelf from "@/components/campaigns/CampaignShelf";
+import EncounterPreviewCard from "@/components/campaigns/EncounterPreviewCard";
 import GuideRestPanel from "@/components/campaigns/GuideRestPanel";
 import SessionAgenda from "@/components/campaigns/SessionAgenda";
 import {
@@ -39,6 +45,7 @@ import {
     reopenPlaySession,
     restoreEncounterCombatant,
     rewindEncounterTurn,
+    runPlanItem,
     setCombatantHp,
     setCombatantNote,
     setEncounterCombatantSecrets,
@@ -58,6 +65,7 @@ import type {
     PlayParticipant,
     PlayRoll,
     PlaySession,
+    PlaySessionPlanItem,
     PlayTableSnapshot,
     PlayTurn,
     PlayTurnEntry,
@@ -127,8 +135,17 @@ export default function PlayTable(props: PlayTableProps) {
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
     const [confirmClose, setConfirmClose] = useState(false);
+    const [preview, setPreview] = useState<{
+        encounter: ShelfEncounter;
+        campaignArcId: string | null;
+    } | null>(null);
+    const [arcNames, setArcNames] = useState<Record<string, string>>({});
     const [connectionStatus, setConnectionStatus] =
         useState<RealtimeConnectionStatus>("connecting");
+
+    const viewerCharacterId = props.canRunTable
+        ? null
+        : (props.selfCharacterIds[0] ?? null);
 
     const presentIds = useMemo(() => {
         if (!props.presentUserIds) return new Set<string>();
@@ -143,11 +160,18 @@ export default function PlayTable(props: PlayTableProps) {
                 opts && "focusEncounterId" in opts
                     ? opts.focusEncounterId
                     : focusedEncounterId;
-            const next = await loadPlayTable(props.campaignId, {
-                focusEncounterId: preferred,
-            });
+            const next = await loadPlayTable(
+                props.campaignId,
+                viewerCharacterId
+                    ? {
+                          focusEncounterId: preferred,
+                          viewerCharacterId,
+                      }
+                    : { focusEncounterId: preferred }
+            );
             setSnapshot(next);
             setFocusedEncounterId(next.openEncounter?.id ?? null);
+            if (!next.openSession) setPreview(null);
             if (next.openSession) {
                 setActivePlayStamp({
                     campaignId: props.campaignId,
@@ -159,7 +183,12 @@ export default function PlayTable(props: PlayTableProps) {
                 setActivePlayStamp(null);
             }
         },
-        [focusedEncounterId, props.campaignId, props.rosterSessionId]
+        [
+            focusedEncounterId,
+            props.campaignId,
+            props.rosterSessionId,
+            viewerCharacterId,
+        ]
     );
 
     function playError(cause: unknown): string {
@@ -177,7 +206,28 @@ export default function PlayTable(props: PlayTableProps) {
         };
         // Initial load / campaign change only; focus changes call refresh explicitly.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [props.campaignId, props.rosterSessionId]);
+    }, [props.campaignId, props.rosterSessionId, viewerCharacterId]);
+
+    useEffect(() => {
+        if (!props.canRunTable) {
+            setArcNames({});
+            return;
+        }
+        let cancelled = false;
+        void loadCampaignShelf(props.campaignId)
+            .then((shelf) => {
+                if (cancelled) return;
+                const next: Record<string, string> = {};
+                for (const arc of shelf.arcs) next[arc.id] = arc.name;
+                setArcNames(next);
+            })
+            .catch(() => {
+                if (!cancelled) setArcNames({});
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [props.campaignId, props.canRunTable]);
 
     useEffect(() => {
         return subscribePlayTable({
@@ -226,130 +276,327 @@ export default function PlayTable(props: PlayTableProps) {
             roll.playEncounterId === openEncounter.id
     );
 
+    const revealedNames = new Set(
+        (snapshot?.runLog ?? []).map((entry) => entry.name)
+    );
+    const closedThisSession = (snapshot?.encounters ?? []).filter(
+        (encounter) =>
+            encounter.status === "closed" && !revealedNames.has(encounter.name)
+    );
+    const revealedArcIds = new Set<string>();
+    for (const encounter of snapshot?.encounters ?? []) {
+        if (
+            encounter.campaignArcId &&
+            (encounter.status === "open" || encounter.status === "closed")
+        ) {
+            revealedArcIds.add(encounter.campaignArcId);
+        }
+    }
+    for (const entry of snapshot?.runLog ?? []) {
+        if (entry.campaignArcId) revealedArcIds.add(entry.campaignArcId);
+    }
+
+    function startPreview(
+        encounter: ShelfEncounter,
+        campaignArcId: string | null
+    ) {
+        setPreview({ encounter, campaignArcId });
+    }
+
+    function previewPlanItem(item: PlaySessionPlanItem) {
+        startPreview(
+            {
+                id: item.campaignEncounterId,
+                campaignId: props.campaignId,
+                name: item.name,
+                kind: item.kind,
+                summary: null,
+                systemKey: props.systemKey,
+            },
+            item.campaignArcId
+        );
+    }
+
+    const selfCharacterId = props.selfCharacterIds[0] ?? null;
+    const playerInFocusedEncounter = Boolean(
+        selfCharacterId &&
+            (snapshot?.participants ?? []).some(
+                (row) => row.characterId === selfCharacterId
+            )
+    );
+    const showPlayerNow =
+        Boolean(openEncounter) &&
+        (props.canRunTable || playerInFocusedEncounter);
+
     return (
-        <div className="flex flex-col gap-4" data-testid="play-table">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <p
-                    className="text-sm text-muted-foreground"
-                    data-testid="play-connection-status"
-                >
-                    {connectionLabel(t, connectionStatus)}
-                </p>
-                <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={busy === "refresh"}
-                    onClick={() =>
-                        void run("refresh", async () => {
-                            await refresh();
-                        })
-                    }
-                >
-                    {t("refreshTable")}
-                </Button>
-            </div>
+        <div data-testid="play-table">
+            <CampaignPlayLayout
+                rail={
+                    <>
+                        {selfCharacterId ? (
+                            <Button asChild variant="secondary">
+                                <Link
+                                    href={`/campaigns/${props.campaignId}/characters/${selfCharacterId}`}
+                                >
+                                    {t("yourSheet")}
+                                </Link>
+                            </Button>
+                        ) : null}
 
-            {props.rosterSeats.some((seat) => seat.userId) ? (
-                <ul className="flex flex-wrap gap-3 text-sm">
-                    {props.rosterSeats.map((seat) => {
-                        const here = seat.userId
-                            ? presentIds.has(seat.userId)
-                            : false;
-                        return (
-                            <li
-                                key={`${seat.userId ?? "seat"}:${seat.characterId}`}
-                                className="flex items-center gap-2"
+                        {props.rosterSeats.length > 0 ? (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="font-serif text-xl">
+                                        {t("partyTitle")}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <ul className="flex flex-col gap-2 text-sm">
+                                        {props.rosterSeats.map((seat) => {
+                                            const here = seat.userId
+                                                ? presentIds.has(seat.userId)
+                                                : false;
+                                            return (
+                                                <li
+                                                    key={`${seat.userId ?? "seat"}:${seat.characterId}`}
+                                                    className="flex items-center gap-2"
+                                                >
+                                                    <span
+                                                        className={
+                                                            here
+                                                                ? "size-2.5 rounded-full bg-emerald-500"
+                                                                : "size-2.5 rounded-full bg-muted-foreground/40"
+                                                        }
+                                                        aria-label={
+                                                            here
+                                                                ? t("seatPresent")
+                                                                : t("seatAway")
+                                                        }
+                                                    />
+                                                    <span>{seat.label}</span>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                </CardContent>
+                            </Card>
+                        ) : null}
+
+                        {showPlayerNow && openEncounter ? (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="font-serif text-xl">
+                                        {t("nowTitle")}
+                                    </CardTitle>
+                                    <CardDescription>
+                                        {openEncounter.name}
+                                        {openEncounter.campaignArcId &&
+                                        (props.canRunTable ||
+                                            revealedArcIds.has(
+                                                openEncounter.campaignArcId
+                                            )) &&
+                                        arcNames[openEncounter.campaignArcId]
+                                            ? ` · ${arcNames[openEncounter.campaignArcId]}`
+                                            : ""}
+                                    </CardDescription>
+                                </CardHeader>
+                            </Card>
+                        ) : null}
+
+                        {!props.canRunTable &&
+                        !openSession &&
+                        closedThisSession.length === 0 &&
+                        !showPlayerNow ? (
+                            <p className="text-sm text-muted-foreground">
+                                {t("revealedEmpty")}
+                            </p>
+                        ) : null}
+
+                        {openSession ? (
+                            <SessionAgenda
+                                campaignId={props.campaignId}
+                                systemKey={props.systemKey}
+                                playSessionId={openSession.id}
+                                canRunTable={props.canRunTable}
+                                planItems={snapshot?.planItems ?? []}
+                                runLog={snapshot?.runLog ?? []}
+                                busy={busy}
+                                onBusy={setBusy}
+                                onError={(message) => setError(message)}
+                                onRefresh={() => refresh()}
+                                onRanEncounter={(playEncounterId) => {
+                                    setPreview(null);
+                                    setFocusedEncounterId(playEncounterId);
+                                }}
+                                onPreview={
+                                    props.canRunTable
+                                        ? previewPlanItem
+                                        : undefined
+                                }
+                            />
+                        ) : null}
+
+                        {!props.canRunTable && closedThisSession.length > 0 ? (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="font-serif text-xl">
+                                        {t("revealedTitle")}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <ol className="flex flex-col gap-2 text-sm">
+                                        {closedThisSession.map((encounter) => (
+                                            <li key={encounter.id}>
+                                                {encounter.name}{" "}
+                                                <span className="text-muted-foreground">
+                                                    (
+                                                    {kindLabel(
+                                                        t,
+                                                        encounter.kind
+                                                    )}
+                                                    )
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                </CardContent>
+                            </Card>
+                        ) : null}
+
+                        {props.canRunTable ? (
+                            <CampaignShelf
+                                campaignId={props.campaignId}
+                                systemKey={props.systemKey}
+                                onPreview={startPreview}
+                            />
+                        ) : null}
+                    </>
+                }
+                stage={
+                    <>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            <p
+                                className="text-sm text-muted-foreground"
+                                data-testid="play-connection-status"
                             >
-                                <span
-                                    className={
-                                        here
-                                            ? "size-2.5 rounded-full bg-emerald-500"
-                                            : "size-2.5 rounded-full bg-muted-foreground/40"
-                                    }
-                                    aria-label={
-                                        here ? t("seatPresent") : t("seatAway")
-                                    }
-                                />
-                                <span>{seat.label}</span>
-                            </li>
-                        );
-                    })}
-                </ul>
-            ) : null}
+                                {connectionLabel(t, connectionStatus)}
+                            </p>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={busy === "refresh"}
+                                onClick={() =>
+                                    void run("refresh", async () => {
+                                        await refresh();
+                                    })
+                                }
+                            >
+                                {t("refreshTable")}
+                            </Button>
+                        </div>
 
-            <SessionCard
-                t={t}
-                locale={locale}
-                canRunTable={props.canRunTable}
-                openSession={openSession}
-                history={(snapshot?.sessions ?? []).filter(
-                    (session) => session.status === "closed"
-                )}
-                openEncounters={openEncounters}
-                confirmClose={confirmClose}
-                busy={busy}
-                onAskClose={() => {
-                    if (openEncounters.length > 0) {
-                        setConfirmClose(true);
-                        return;
-                    }
-                    if (openSession) {
-                        void run("close-session", () =>
-                            closePlaySession(openSession.id)
-                        );
-                    }
-                }}
-                onCancelClose={() => setConfirmClose(false)}
-                onClose={() => {
-                    if (!openSession) return;
-                    setConfirmClose(false);
-                    void run("close-session", () => closePlaySession(openSession.id));
-                }}
-                onOpen={(name, playedOn) =>
-                    void run("open-session", () =>
-                        openPlaySession(props.campaignId, name, playedOn).then(
-                            () => undefined
-                        )
-                    )
-                }
-                onReopen={(playSessionId) =>
-                    void run("reopen-session", () =>
-                        reopenPlaySession(playSessionId)
-                    )
-                }
-            />
+                        <SessionCard
+                            t={t}
+                            locale={locale}
+                            canRunTable={props.canRunTable}
+                            openSession={openSession}
+                            history={(snapshot?.sessions ?? []).filter(
+                                (session) => session.status === "closed"
+                            )}
+                            openEncounters={openEncounters}
+                            confirmClose={confirmClose}
+                            busy={busy}
+                            onAskClose={() => {
+                                if (openEncounters.length > 0) {
+                                    setConfirmClose(true);
+                                    return;
+                                }
+                                if (openSession) {
+                                    void run("close-session", () =>
+                                        closePlaySession(openSession.id)
+                                    );
+                                }
+                            }}
+                            onCancelClose={() => setConfirmClose(false)}
+                            onClose={() => {
+                                if (!openSession) return;
+                                setConfirmClose(false);
+                                void run("close-session", () =>
+                                    closePlaySession(openSession.id)
+                                );
+                            }}
+                            onOpen={(name, playedOn) =>
+                                void run("open-session", () =>
+                                    openPlaySession(
+                                        props.campaignId,
+                                        name,
+                                        playedOn
+                                    ).then(() => undefined)
+                                )
+                            }
+                            onReopen={(playSessionId) =>
+                                void run("reopen-session", () =>
+                                    reopenPlaySession(playSessionId)
+                                )
+                            }
+                        />
 
-            {openSession ? (
-                <SessionAgenda
-                    campaignId={props.campaignId}
-                    systemKey={props.systemKey}
-                    playSessionId={openSession.id}
-                    canRunTable={props.canRunTable}
-                    planItems={snapshot?.planItems ?? []}
-                    runLog={snapshot?.runLog ?? []}
-                    busy={busy}
-                    onBusy={setBusy}
-                    onError={(message) => setError(message)}
-                    onRefresh={() => refresh()}
-                    onRanEncounter={(playEncounterId) => {
-                        setFocusedEncounterId(playEncounterId);
-                    }}
-                />
-            ) : null}
+                        {openSession && props.canRunTable ? (
+                            <GuideRestPanel
+                                rosterSeats={props.rosterSeats}
+                                busy={busy}
+                                onBusy={setBusy}
+                                onError={(message) => setError(message)}
+                            />
+                        ) : null}
 
-            {openSession && props.canRunTable ? (
-                <GuideRestPanel
-                    rosterSeats={props.rosterSeats}
-                    busy={busy}
-                    onBusy={setBusy}
-                    onError={(message) => setError(message)}
-                />
-            ) : null}
-
-            {openSession ? (
-                <EncounterCard
-                    t={t}
+                        {preview && props.canRunTable ? (
+                            <EncounterPreviewCard
+                                encounter={preview.encounter}
+                                sessionOpen={Boolean(openSession)}
+                                busy={busy !== null}
+                                onClose={() => setPreview(null)}
+                                onRun={() => {
+                                    if (!openSession) return;
+                                    const current = preview;
+                                    void run("preview-run", async () => {
+                                        const planned = (
+                                            snapshot?.planItems ?? []
+                                        ).find(
+                                            (item) =>
+                                                item.campaignEncounterId ===
+                                                current.encounter.id
+                                        );
+                                        const playEncounterId = planned
+                                            ? await runPlanItem({
+                                                  playSessionId:
+                                                      openSession.id,
+                                                  item: planned,
+                                                  remainingItems:
+                                                      snapshot?.planItems ??
+                                                      [],
+                                              })
+                                            : await openPlayEncounter(
+                                                  openSession.id,
+                                                  current.encounter.name,
+                                                  current.encounter.kind,
+                                                  {
+                                                      campaignEncounterId:
+                                                          current.encounter
+                                                              .id,
+                                                      campaignArcId:
+                                                          current.campaignArcId,
+                                                  }
+                                              );
+                                        setPreview(null);
+                                        return playEncounterId;
+                                    });
+                                }}
+                            />
+                        ) : openSession ? (
+                            <EncounterCard
+                                t={t}
                     canRunTable={props.canRunTable}
                     selfUserId={props.selfUserId}
                     selfCharacterIds={props.selfCharacterIds}
@@ -575,14 +822,17 @@ export default function PlayTable(props: PlayTableProps) {
                         if (!openEncounter) return;
                         void run("rewind", () => rewindEncounterTurn(openEncounter.id));
                     }}
-                />
-            ) : null}
+                            />
+                        ) : null}
 
-            {error ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {error}
-                </p>
-            ) : null}
+                        {error ? (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        ) : null}
+                    </>
+                }
+            />
         </div>
     );
 }
