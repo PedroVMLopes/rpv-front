@@ -261,9 +261,7 @@ describe("campaign shelf", () => {
         expect(await screen.findByText("Into the castle")).toBeTruthy();
     });
 
-    it("previews a shelf encounter without changing the live table", async () => {
-        const user = userEvent.setup();
-        const onPreview = jest.fn();
+    it("keeps shelf preparation as create, rename, and progress without a Preview button", async () => {
         api.loadCampaignShelf.mockResolvedValue(
             shelf({
                 encounters: [
@@ -276,24 +274,41 @@ describe("campaign shelf", () => {
                         systemKey: "dnd",
                     },
                 ],
+                arcs: [
+                    {
+                        id: "a1",
+                        campaignId: "camp",
+                        name: "Into the castle",
+                        summary: null,
+                        systemKey: "dnd",
+                    },
+                ],
+                members: [
+                    {
+                        campaignArcId: "a1",
+                        campaignEncounterId: "e1",
+                        position: 0,
+                        progress: "pending",
+                    },
+                ],
             })
         );
 
-        render(
-            <NextIntlClientProvider locale="en" messages={enMessages}>
-                <CampaignShelf
-                    campaignId="camp"
-                    systemKey="dnd"
-                    onPreview={onPreview}
-                />
-            </NextIntlClientProvider>
-        );
+        renderShelf();
 
-        expect(await screen.findByText("Ambush")).toBeTruthy();
-        await user.click(screen.getByRole("button", { name: "Preview" }));
-        expect(onPreview).toHaveBeenCalledWith(
-            expect.objectContaining({ id: "e1", name: "Ambush" }),
-            null
-        );
+        expect(
+            await screen.findByRole("heading", { name: "Campaign shelf" })
+        ).toBeTruthy();
+        expect(screen.getAllByText("Ambush").length).toBeGreaterThan(0);
+        expect(screen.getByText("Into the castle")).toBeTruthy();
+        expect(
+            screen.getByRole("button", { name: "Add encounter" })
+        ).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Add arc" })).toBeTruthy();
+        expect(
+            screen.getAllByRole("button", { name: "Rename" }).length
+        ).toBeGreaterThan(0);
+        expect(screen.getByRole("button", { name: "Mark done" })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Preview" })).toBeNull();
     });
 });

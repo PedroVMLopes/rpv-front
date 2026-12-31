@@ -52,12 +52,15 @@ function renderAgenda(args: {
     runLog?: PlaySessionRunLogEntry[];
     onRanEncounter?: jest.Mock;
     onRefresh?: jest.Mock;
+    onOpenReading?: jest.Mock;
     onOpenLogReading?: jest.Mock;
+    nameQuery?: string;
 }) {
     const onBusy = jest.fn();
     const onError = jest.fn();
     const onRefresh = args.onRefresh ?? jest.fn().mockResolvedValue(undefined);
     const onRanEncounter = args.onRanEncounter ?? jest.fn();
+    const onOpenReading = args.onOpenReading ?? jest.fn();
     const onOpenLogReading = args.onOpenLogReading ?? jest.fn();
     render(
         <NextIntlClientProvider locale="en" messages={enMessages}>
@@ -73,11 +76,20 @@ function renderAgenda(args: {
                 onError={onError}
                 onRefresh={onRefresh}
                 onRanEncounter={onRanEncounter}
+                onOpenReading={args.onOpenReading}
                 onOpenLogReading={args.onOpenLogReading}
+                nameQuery={args.nameQuery}
             />
         </NextIntlClientProvider>
     );
-    return { onBusy, onError, onRefresh, onRanEncounter, onOpenLogReading };
+    return {
+        onBusy,
+        onError,
+        onRefresh,
+        onRanEncounter,
+        onOpenReading,
+        onOpenLogReading,
+    };
 }
 
 describe("session agenda", () => {
@@ -146,6 +158,76 @@ describe("session agenda", () => {
 
         await user.click(screen.getByRole("button", { name: /Gate/ }));
         expect(onOpenLogReading).toHaveBeenCalledWith(entry);
+    });
+
+    it("opens the reader from a queued name without running the encounter", async () => {
+        const user = userEvent.setup();
+        const item = planItem({
+            id: "plan-1",
+            campaignEncounterId: "shelf-1",
+            name: "Gate",
+        });
+        const onOpenReading = jest.fn();
+        renderAgenda({
+            planItems: [item],
+            onOpenReading,
+        });
+
+        await user.click(await screen.findByRole("button", { name: "Gate" }));
+        expect(onOpenReading).toHaveBeenCalledWith(item);
+        expect(playApi.runPlanItem).not.toHaveBeenCalled();
+        expect(playApi.openPlayEncounter).not.toHaveBeenCalled();
+        expect(
+            await screen.findByText(/No shelf encounters left to queue/i)
+        ).toBeTruthy();
+    });
+
+    it("hides queued names that do not match the index search", async () => {
+        renderAgenda({
+            planItems: [
+                planItem({
+                    id: "plan-1",
+                    campaignEncounterId: "shelf-1",
+                    name: "Gate",
+                    position: 0,
+                }),
+                planItem({
+                    id: "plan-2",
+                    campaignEncounterId: "shelf-2",
+                    name: "Dock",
+                    position: 1,
+                }),
+            ],
+            nameQuery: "gate",
+        });
+
+        expect(await screen.findByText("Gate")).toBeTruthy();
+        expect(screen.queryByText("Dock")).toBeNull();
+        expect(screen.queryByText("Nothing matches that name.")).toBeNull();
+        expect(
+            await screen.findByText(/No shelf encounters left to queue/i)
+        ).toBeTruthy();
+    });
+
+    it("says when the queue search matches nothing", async () => {
+        renderAgenda({
+            planItems: [
+                planItem({
+                    id: "plan-1",
+                    campaignEncounterId: "shelf-1",
+                    name: "Gate",
+                }),
+            ],
+            nameQuery: "dragon",
+        });
+
+        expect(
+            await screen.findByText("Nothing matches that name.")
+        ).toBeTruthy();
+        expect(screen.queryByText("Gate")).toBeNull();
+        expect(
+            await screen.findByText(/No shelf encounters left to queue/i)
+        ).toBeTruthy();
     });
 
     it("runs a queued shelf encounter", async () => {
