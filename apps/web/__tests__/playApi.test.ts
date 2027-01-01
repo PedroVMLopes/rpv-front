@@ -13,7 +13,10 @@ import {
     openPlaySession,
     removeEncounterCombatant,
     removeEncounterParticipant,
+    reopenPlayEncounter,
+    reopenPlaySession,
     resolvePlayEncounterFocus,
+    restoreEncounterCombatant,
     rewindEncounterTurn,
     setCombatantHp,
     setCombatantNote,
@@ -640,6 +643,16 @@ describe("play session commands", () => {
                 args: { p_encounter_id: "enc-1" },
             },
             {
+                run: () => reopenPlaySession("play-1"),
+                name: "reopen_play_session",
+                args: { p_play_session_id: "play-1" },
+            },
+            {
+                run: () => reopenPlayEncounter("enc-1"),
+                name: "reopen_play_encounter",
+                args: { p_encounter_id: "enc-1" },
+            },
+            {
                 run: () => removeEncounterParticipant("enc-1", "hero"),
                 name: "remove_encounter_participant",
                 args: { p_encounter_id: "enc-1", p_character_id: "hero" },
@@ -685,6 +698,11 @@ describe("play session commands", () => {
                 args: { p_combatant_id: "gob" },
             },
             {
+                run: () => restoreEncounterCombatant("gob"),
+                name: "restore_encounter_combatant",
+                args: { p_combatant_id: "gob" },
+            },
+            {
                 run: () =>
                     setEncounterOrder("enc-1", [
                         { kind: "combatant", id: "gob" },
@@ -727,6 +745,21 @@ describe("play session commands", () => {
             });
             await entry.run();
             expect(rpcCalls).toEqual([{ name: entry.name, args: entry.args }]);
+        }
+    });
+
+    it("rejects reopen and restore with the database message", async () => {
+        const runs = [
+            () => reopenPlaySession("play-1"),
+            () => reopenPlayEncounter("enc-1"),
+            () => restoreEncounterCombatant("gob"),
+        ];
+
+        for (const run of runs) {
+            createClient({
+                rpcResult: { data: null, error: { message: "not a guide" } },
+            });
+            await expect(run()).rejects.toThrow("not a guide");
         }
     });
 });
